@@ -7,7 +7,333 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const h = react.createElement;
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 
-		const CLIENT_BUILD_ID = "50142a401b7391bf";
+		const CLIENT_BUILD_ID = "ffbd5d8ca4b68382";
+      const [freshnessPage, setFreshnessPage] = React.useState(0)
+      const freshnessPageSize = 100
+      const [freshnessFilter, setFreshnessFilter] = React.useState('')
+      const [freshnessSourceFilter, setFreshnessSourceFilter] = React.useState('')
+      const [freshnessVerificationFilter, setFreshnessVerificationFilter] = React.useState('')
+      const [freshnessState, setFreshnessState] = React.useState({
+        loading: false, error: null, total: 0, items: [], summary: null,
+      })
+      React.useEffect(() => { setFreshnessPage(0) }, [eng])
+      React.useEffect(() => {
+        if (!eng) {
+          setFreshnessState({ loading: false, error: null, total: 0, items: [], summary: null })
+          return undefined
+        }
+        let live = true
+        setFreshnessState({ loading: true, error: null, total: 0, items: [], summary: null })
+        api({
+          op: 'assetFreshness', engagement: eng,
+          freshness: freshnessFilter || undefined,
+          source: freshnessSourceFilter || undefined,
+          verification_status: freshnessVerificationFilter || undefined,
+          limit: freshnessPageSize, offset: freshnessPage * freshnessPageSize,
+        }).then((r) => {
+          if (!live) return
+          if (!r || r.ok === false) {
+            setFreshnessState({ loading: false, error: (r && r.error) || '新鲜度查询失败', total: 0, items: [], summary: null })
+            return
+          }
+          setFreshnessState({
+            loading: false, error: null, total: Number(r.total) || 0,
+            items: Array.isArray(r.items) ? r.items : [],
+            summary: r.summary || null,
+          })
+        }, (e) => {
+          if (live) setFreshnessState({
+            loading: false, error: String((e && e.message) || e), total: 0, items: [], summary: null,
+          })
+        })
+        return () => { live = false }
+      }, [eng, refreshKey, freshnessPage, freshnessFilter, freshnessSourceFilter, freshnessVerificationFilter])
+      const [qualityState, setQualityState] = React.useState({ loading: false, error: null, report: null })
+      React.useEffect(() => {
+        if (!eng || view !== 'quality') return undefined
+        let live = true
+        setQualityState({ loading: true, error: null, report: null })
+        api({ op: 'dataQuality', engagement: eng }).then((r) => {
+          if (!live) return
+          if (!r || r.ok === false) {
+            setQualityState({ loading: false, error: (r && r.error) || '数据质量检查失败', report: null })
+            return
+          }
+          setQualityState({ loading: false, error: null, report: r })
+        }, (e) => {
+          if (live) setQualityState({ loading: false, error: String((e && e.message) || e), report: null })
+        })
+        return () => { live = false }
+      }, [eng, view, refreshKey])
+      const [graphState, setGraphState] = React.useState({ loading: false, error: null, nodes: [], edges: [] })
+      React.useEffect(() => {
+        if (!eng || view !== 'graph') return undefined
+        if (!cidr) {
+          setGraphState({ loading: false, error: null, nodes: [], edges: [] })
+          return undefined
+        }
+        let live = true
+        setGraphState({ loading: true, error: null, nodes: [], edges: [] })
+        api({ op: 'graph', engagement: eng, cidr, maxNodes: 300 }).then((r) => {
+          if (!live) return
+          if (!r || r.ok === false) {
+            setGraphState({ loading: false, error: (r && r.error) || '关系图谱加载失败', nodes: [], edges: [] })
+            return
+          }
+          setGraphState({
+            loading: false, error: null,
+            nodes: Array.isArray(r.nodes) ? r.nodes : [],
+            edges: Array.isArray(r.edges) ? r.edges : [],
+          })
+        }, (e) => {
+          if (live) setGraphState({ loading: false, error: String((e && e.message) || e), nodes: [], edges: [] })
+        })
+        return () => { live = false }
+      }, [eng, view, cidr, refreshKey])
+      const freshnessPane = h('div', { className: 'rt-table' },
+        h('div', { className: 'rt-toolbar' },
+          h('select', { className: 'rt-input', value: freshnessFilter, onChange: (e) => { setFreshnessFilter(e.target.value); setFreshnessPage(0) } },
+            h('option', { value: '' }, '全部新鲜度'),
+            h('option', { value: 'fresh' }, '新鲜（≤7 天）'),
+            h('option', { value: 'aging' }, '临近过期（8–30 天）'),
+            h('option', { value: 'stale' }, '已过期（>30 天）'),
+            h('option', { value: 'unknown' }, '时间未知')),
+          h('select', { className: 'rt-input', value: freshnessSourceFilter, onChange: (e) => { setFreshnessSourceFilter(e.target.value); setFreshnessPage(0) } },
+            h('option', { value: '' }, '全部来源'),
+            h('option', { value: 'active' }, '主动发现'),
+            h('option', { value: 'passive' }, '被动发现'),
+            h('option', { value: 'mixed' }, '混合来源'),
+            h('option', { value: 'unknown' }, '来源未知')),
+          h('select', { className: 'rt-input', value: freshnessVerificationFilter, onChange: (e) => { setFreshnessVerificationFilter(e.target.value); setFreshnessPage(0) } },
+            h('option', { value: '' }, '全部测试状态'),
+            h('option', { value: 'untested' }, '未测试'),
+            h('option', { value: 'testing' }, '测试中'),
+            h('option', { value: 'tested' }, '已测试'),
+            h('option', { value: 'blocked' }, '被封禁'),
+            h('option', { value: 'abandoned' }, '已放弃'),
+            h('option', { value: 'no_surface' }, '无攻击面'),
+            h('option', { value: 'unknown' }, '状态未知'))),
+        h('div', { className: 'rt-row head', style: { gridTemplateColumns: '1.35fr 1.15fr 105px 85px 105px' } },
+          h('span', null, '资产'), h('span', null, '最近观察'), h('span', null, '新鲜度'),
+          h('span', null, '来源'), h('span', null, '测试状态')),
+        freshnessState.error ? h('div', { className: 'rt-err' }, freshnessState.error) : null,
+        freshnessState.loading && !freshnessState.items.length
+          ? h('div', { className: 'rt-empty' }, '正在读取本地观察记录…') : null,
+        freshnessState.items.map((it) => {
+          const freshnessLabel = it.freshness === 'fresh' ? '新鲜'
+            : it.freshness === 'aging' ? '临近过期'
+              : it.freshness === 'stale' ? '已过期' : '未知'
+          const freshnessClass = it.freshness === 'fresh' ? 'rt-tag-live'
+            : it.freshness === 'aging' ? 'rt-tag-active'
+              : it.freshness === 'stale' ? 'rt-tag-warn' : ''
+          const sourceLabel = it.source === 'active' ? '主动'
+            : it.source === 'passive' ? '被动'
+              : it.source === 'mixed' ? '混合' : '未知'
+          const sourceClass = it.source === 'active' ? 'rt-tag-active'
+            : it.source === 'passive' ? 'rt-tag-passive' : ''
+          const ageLabel = it.age_days === null || it.age_days === undefined
+            ? '时间未知' : (it.age_days === 0 ? '今天' : it.age_days + ' 天前')
+          const observed = it.timestamp_anomaly ? '时间异常' : fmt(it.last_observed_at)
+          const verification = it.verification_status || 'unknown'
+          const verificationLabels = {
+            tested: '已测试', testing: '测试中', untested: '未测试',
+            blocked: '被封禁', abandoned: '已放弃', no_surface: '无攻击面', unknown: '未知',
+          }
+          return h('div', Object.assign({
+            key: 'fresh-' + it.id, className: 'rt-row',
+            style: { gridTemplateColumns: '1.35fr 1.15fr 105px 85px 105px', cursor: 'pointer' },
+            title: '打开本地资产详情；此处仅展示已保存的观察记录',
+          }, clickable(() => { setView('list'); setFocusAssetId(it.id) }, { label: '查看资产 ' + it.ip })),
+            h('span', { style: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 } },
+              h('span', { className: 'rt-mono' }, it.ip || '—'),
+              h('span', { style: { fontSize: 10.5, color: 'var(--dsw-alias-label-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' } },
+                it.primary_name || '无主机名')),
+            h('span', { title: it.timestamp_anomaly || it.last_observed_at || '没有可用观察时间' },
+              observed, h('span', { style: { display: 'block', fontSize: 10.5, color: 'var(--dsw-alias-label-secondary)' } }, ageLabel)),
+            h('span', null, h('span', { className: 'rt-tag ' + freshnessClass }, freshnessLabel)),
+            h('span', null, h('span', { className: 'rt-tag ' + sourceClass }, sourceLabel)),
+            h('span', null, verification === 'unknown'
+              ? h('span', { className: 'rt-tag' }, verificationLabels[verification])
+              : h(TestTag, { s: verification })))
+        }),
+        !freshnessState.loading && !freshnessState.error && !freshnessState.items.length
+          ? h('div', { className: 'rt-empty' }, '当前靶标没有可展示的资产观察记录') : null)
+      const qualityReport = qualityState.report
+      const qualityLabels = {
+        missingEvidence: '候选漏洞缺少证据',
+        confirmedMissingEvidence: '已确认/利用漏洞缺少证据',
+        emptyHttpEvidence: 'HTTP 请求与响应均为空',
+        unlinkedHttpEvidence: '未关联漏洞的 HTTP 证据',
+        confirmedWithoutHttpEvidence: '已确认漏洞缺少 HTTP 证据',
+        orphanVulnerabilityAssets: '漏洞关联资产不存在',
+        orphanHttpVulnerabilities: 'HTTP 证据关联漏洞不存在',
+        orphanHttpAssets: 'HTTP 证据关联资产不存在',
+        orphanScreenshotVulnerabilities: '截图关联漏洞不存在',
+        orphanScreenshotAssets: '截图关联资产不存在',
+        duplicateServiceGroups: '重复服务组',
+        duplicateServiceRows: '重复服务多余记录',
+        duplicateFingerprintGroups: '重复指纹组',
+        duplicateFingerprintRows: '重复指纹多余记录',
+        orphanPorts: '孤儿端口',
+        orphanServices: '孤儿服务',
+        orphanFingerprints: '孤儿指纹',
+        orphanAssetNames: '孤儿域名',
+      }
+      const qualityPreview = qualityReport && qualityReport.preview || {}
+      const duplicateServices = Array.isArray(qualityPreview.duplicateServices) ? qualityPreview.duplicateServices : []
+      const duplicateFingerprints = Array.isArray(qualityPreview.duplicateFingerprints) ? qualityPreview.duplicateFingerprints : []
+      const orphanRecords = qualityPreview.orphanRecords || {}
+      const qualityPane = h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
+        qualityState.error ? h('div', { className: 'rt-err' }, qualityState.error) : null,
+        qualityState.loading && !qualityReport ? h('div', { className: 'rt-empty' }, '正在进行本地只读审计…') : null,
+        qualityReport && qualityReport.available === false
+          ? h('div', { className: 'rt-empty' }, '当前靶标没有可读取的资产库') : null,
+        qualityReport && qualityReport.available !== false ? h('div', null,
+          h('div', { className: 'rt-card' },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+              h('h4', null, '本地数据质量审计'),
+              h('span', { className: 'rt-tag ' + (qualityReport.status === 'attention' ? 'rt-tag-warn' : 'rt-tag-live') },
+                qualityReport.status === 'attention' ? '需要人工核对' : '未发现元数据问题')),
+            h('div', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.6 } },
+              '只读检查已保存的元数据、证据完整性和关联关系；不验证漏洞真实性，不合并、不删除、不修复记录。'),
+            h('div', { className: 'rt-concl', style: { margin: '8px -10px -10px', borderBottom: 0 } },
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.assets) || 0)), h('span', null, '资产')),
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.vulnerabilities) || 0)), h('span', null, '漏洞')),
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.httpEvidence) || 0)), h('span', null, 'HTTP 证据')),
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.screenshots) || 0)), h('span', null, '截图')))),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '问题计数'),
+            (qualityReport.issues || []).length
+              ? qualityReport.issues.map((issue) => h('div', { key: issue.code, className: 'rt-kv' },
+                  h('b', null, qualityLabels[issue.code] || issue.code),
+                  h('span', { className: 'rt-mono' }, String(issue.count))))
+              : h('div', { className: 'rt-empty' }, '没有检测到元数据缺件或孤儿关联。')),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '重复服务预览（最多 20 组）'),
+            duplicateServices.length ? duplicateServices.map((item) => h('div', {
+              key: 'service-' + item.canonical_candidate_id, className: 'rt-kv',
+              style: { alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
+            },
+              h('b', { style: { minWidth: 110 } }, [item.name, item.product, item.version].filter(Boolean).join(' ') || '未命名服务'),
+              h('span', null,
+                '端口记录 #' + item.port_id + ' · ' + item.record_count + ' 条（多余 ' + item.excess_rows + '）'
+                + ' · 候选记录 #' + item.canonical_candidate_id
+                + ' · 来源 ' + (item.provenance || '未知') + ' / ' + (item.tool || '未知工具')))
+            ) : h('div', { className: 'rt-empty' }, '没有重复服务组。')),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '重复指纹预览（最多 20 组）'),
+            duplicateFingerprints.length ? duplicateFingerprints.map((item) => h('div', {
+              key: 'fingerprint-' + item.canonical_candidate_id, className: 'rt-kv',
+              style: { alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
+            },
+              h('b', { style: { minWidth: 110 } }, [item.vendor, item.product, item.version].filter(Boolean).join(' ') || item.category || '未分类指纹'),
+              h('span', null,
+                '资产 #' + item.asset_id + (item.port_id == null ? '' : ' · 端口 #' + item.port_id)
+                + ' · ' + item.record_count + ' 条（多余 ' + item.excess_rows + '）'
+                + ' · 候选记录 #' + item.canonical_candidate_id
+                + ' · 最高置信度 ' + (item.strongest_confidence ?? '未知')))
+            ) : h('div', { className: 'rt-empty' }, '没有重复指纹组。')),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '孤儿关联预览（每类最多 20 条）'),
+            ...[
+              ['端口', orphanRecords.ports || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · ' + item.port + '/' + item.proto],
+              ['服务', orphanRecords.services || [], (item) => '#' + item.id + ' · 端口 #' + item.port_id + ' · ' + [item.name, item.product, item.version].filter(Boolean).join(' ')],
+              ['指纹', orphanRecords.fingerprints || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · 端口 ' + (item.port_id ?? '—') + ' · ' + [item.vendor, item.product, item.version].filter(Boolean).join(' ')],
+              ['域名', orphanRecords.assetNames || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · ' + item.name + ' (' + item.kind + ')'],
+            ].map(([label, items, describe]) => h('div', { key: label, style: { marginTop: 8 } },
+              h('div', { style: { fontWeight: 600, marginBottom: 4 } }, label + ' · ' + items.length),
+              items.length ? items.map((item) => h('div', { key: label + '-' + item.id, className: 'rt-kv' },
+                h('span', { className: 'rt-mono', style: { fontSize: 11 } }, describe(item)))
+              ) : h('div', { className: 'rt-foot' }, '无')))),
+          h('div', { className: 'rt-note' },
+            '安全边界：所有预览均为有限元数据样本，不包含原始指纹证据、凭据、HTTP 请求/响应或截图内容。当前版本只报告问题，不提供自动清理。')
+        ) : null)
+      const graphNodeMap = new Map(graphState.nodes.map((node) => [node.id, node]))
+      const graphRelationLabels = {
+        contains: '包含', resolves: '解析到', exposes: '开放', identified_as: '识别为',
+        fingerprinted_as: '指纹识别', shares_cert: '共享证书',
+      }
+      const graphAssets = graphState.nodes.filter((node) => node.kind === 'asset')
+      const graphCards = graphAssets.map((asset) => {
+        const aliases = graphState.edges
+          .filter((edge) => edge.target === asset.id && edge.relation === 'resolves')
+          .map((edge) => graphNodeMap.get(edge.source)).filter(Boolean)
+        const ports = graphState.edges
+          .filter((edge) => edge.source === asset.id && edge.relation === 'exposes')
+          .map((edge) => graphNodeMap.get(edge.target)).filter(Boolean)
+        return h('div', { key: asset.id, className: 'rt-card' },
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+            h('h4', null, asset.label),
+            h('span', { className: 'rt-tag' }, asset.meta && asset.meta.segment || '未知网段'),
+            h('span', { className: 'rt-tag' }, asset.meta && asset.meta.scope === 'internal' ? '内网' : '外网'),
+            h('button', { className: 'rt-btn', type: 'button',
+              onClick: () => { setView('list'); setFocusAssetId(Number(String(asset.id).slice(6))) } }, '查看详情')),
+          h('div', { className: 'rt-kv' },
+            h('b', null, '域名别名'),
+            h('span', null, aliases.length ? aliases.map((node) => node.label).join(' · ') : '—')),
+          ports.length ? ports.map((portNode) => {
+            const services = graphState.edges
+              .filter((edge) => edge.source === portNode.id && edge.relation === 'identified_as')
+              .map((edge) => graphNodeMap.get(edge.target)).filter(Boolean)
+            const fingerprints = graphState.edges
+              .filter((edge) => edge.source === portNode.id && edge.relation === 'fingerprinted_as')
+              .map((edge) => graphNodeMap.get(edge.target)).filter(Boolean)
+            return h('div', {
+              key: portNode.id,
+              style: { padding: '7px 0 3px', borderTop: '1px solid var(--dsw-alias-border-l1)' },
+            },
+              h('div', { className: 'rt-kv' },
+                h('b', null, '开放端口'),
+                h('span', { className: 'rt-mono' }, portNode.label)),
+              h('div', { className: 'rt-kv' },
+                h('b', null, '服务'),
+                h('span', null, services.length ? services.map((node) => node.label).join(' · ') : '—')),
+              h('div', { className: 'rt-kv' },
+                h('b', null, '产品指纹'),
+                h('span', null, fingerprints.length
+                  ? fingerprints.map((node) => node.label + (node.meta && node.meta.confidence != null
+                    ? '（置信度 ' + Math.round(node.meta.confidence * 100) + '%）' : '')).join(' · ')
+                  : '—')))
+          }) : h('div', { className: 'rt-foot', style: { marginTop: 6 } }, '没有已记录的开放端口'),
+          h('div', { className: 'rt-foot', style: { marginTop: 6 } },
+            '最近观察：' + fmt(asset.meta && asset.meta.last_seen) + ' · 资产状态：' + (asset.meta && asset.meta.state || '未知')))
+      })
+      const graphStructuralRelations = new Set(['contains', 'resolves', 'exposes', 'identified_as', 'fingerprinted_as'])
+      const graphExtraEdges = graphState.edges.filter((edge) => !graphStructuralRelations.has(edge.relation))
+      const graphPane = h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
+        !cidr ? h('div', { className: 'rt-note' }, '请先从左侧选择一个 C 段，再打开关系图谱。图谱只读取本地已保存记录，不会发起扫描或网络请求。') : null,
+        graphState.loading ? h('div', { className: 'rt-empty' }, '正在读取本地关系…') : null,
+        graphState.error ? h('div', { className: 'rt-err' }, graphState.error) : null,
+        !graphState.loading && !graphState.error && cidr && graphState.nodes.length
+          ? h('div', null,
+            h('div', { className: 'rt-card' },
+              h('h4', null, '资产关系图谱 · ' + cidr),
+              h('div', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' } },
+                graphState.nodes.length + ' 个节点 · ' + graphState.edges.length + ' 条关系 · 仅展示已保存元数据')),
+            graphCards,
+            graphExtraEdges.length ? h('div', { className: 'rt-card' },
+              h('h4', null, '其他已记录关系'),
+              graphExtraEdges.map((edge, index) => {
+                const from = graphNodeMap.get(edge.source)
+                const to = graphNodeMap.get(edge.target)
+                return h('div', { key: 'edge-' + index, className: 'rt-kv' },
+                  h('span', null, (from && from.label) || edge.source),
+                  h('b', null, graphRelationLabels[edge.relation] || edge.relation),
+                  h('span', null, (to && to.label) || edge.target),
+                  edge.confidence != null ? h('span', { className: 'rt-tag' }, Math.round(edge.confidence * 100) + '%') : null)
+              })) : null)
+          : null,
+        !graphState.loading && !graphState.error && cidr && !graphState.nodes.length
+          ? h('div', { className: 'rt-empty' }, '该 C 段没有可展示的资产关系。') : null)
+      let pane = listPane
+      if (view === 'testing') pane = h(TestingTab, { engagement: eng, refreshKey: refreshKey })
+      else if (view === 'graph') pane = graphPane
+      else if (view === 'freshness') pane = freshnessPane
+      else if (view === 'quality') pane = qualityPane
+      else if (view === 'domain') pane = domainPane
+      else if (view === 'web') pane = webPane
+      /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
+      else if (view === 'timeline') pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey })
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -8004,6 +8330,275 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         })
         return () => { live = false }
       }, [eng, view, refreshKey])
+      const [graphState, setGraphState] = React.useState({ loading: false, error: null, nodes: [], edges: [] })
+      React.useEffect(() => {
+        if (!eng || view !== 'graph') return undefined
+        if (!cidr) {
+          setGraphState({ loading: false, error: null, nodes: [], edges: [] })
+          return undefined
+        }
+        let live = true
+        setGraphState({ loading: true, error: null, nodes: [], edges: [] })
+        api({ op: 'graph', engagement: eng, cidr, maxNodes: 300 }).then((r) => {
+          if (!live) return
+          if (!r || r.ok === false) {
+            setGraphState({ loading: false, error: (r && r.error) || '关系图谱加载失败', nodes: [], edges: [] })
+            return
+          }
+          setGraphState({
+            loading: false, error: null,
+            nodes: Array.isArray(r.nodes) ? r.nodes : [],
+            edges: Array.isArray(r.edges) ? r.edges : [],
+          })
+        }, (e) => {
+          if (live) setGraphState({ loading: false, error: String((e && e.message) || e), nodes: [], edges: [] })
+        })
+        return () => { live = false }
+      }, [eng, view, cidr, refreshKey])
+      const freshnessPane = h('div', { className: 'rt-table' },
+        h('div', { className: 'rt-toolbar' },
+          h('select', { className: 'rt-input', value: freshnessFilter, onChange: (e) => { setFreshnessFilter(e.target.value); setFreshnessPage(0) } },
+            h('option', { value: '' }, '全部新鲜度'),
+            h('option', { value: 'fresh' }, '新鲜（≤7 天）'),
+            h('option', { value: 'aging' }, '临近过期（8–30 天）'),
+            h('option', { value: 'stale' }, '已过期（>30 天）'),
+            h('option', { value: 'unknown' }, '时间未知')),
+          h('select', { className: 'rt-input', value: freshnessSourceFilter, onChange: (e) => { setFreshnessSourceFilter(e.target.value); setFreshnessPage(0) } },
+            h('option', { value: '' }, '全部来源'),
+            h('option', { value: 'active' }, '主动发现'),
+            h('option', { value: 'passive' }, '被动发现'),
+            h('option', { value: 'mixed' }, '混合来源'),
+            h('option', { value: 'unknown' }, '来源未知')),
+          h('select', { className: 'rt-input', value: freshnessVerificationFilter, onChange: (e) => { setFreshnessVerificationFilter(e.target.value); setFreshnessPage(0) } },
+            h('option', { value: '' }, '全部测试状态'),
+            h('option', { value: 'untested' }, '未测试'),
+            h('option', { value: 'testing' }, '测试中'),
+            h('option', { value: 'tested' }, '已测试'),
+            h('option', { value: 'blocked' }, '被封禁'),
+            h('option', { value: 'abandoned' }, '已放弃'),
+            h('option', { value: 'no_surface' }, '无攻击面'),
+            h('option', { value: 'unknown' }, '状态未知'))),
+        h('div', { className: 'rt-row head', style: { gridTemplateColumns: '1.35fr 1.15fr 105px 85px 105px' } },
+          h('span', null, '资产'), h('span', null, '最近观察'), h('span', null, '新鲜度'),
+          h('span', null, '来源'), h('span', null, '测试状态')),
+        freshnessState.error ? h('div', { className: 'rt-err' }, freshnessState.error) : null,
+        freshnessState.loading && !freshnessState.items.length
+          ? h('div', { className: 'rt-empty' }, '正在读取本地观察记录…') : null,
+        freshnessState.items.map((it) => {
+          const freshnessLabel = it.freshness === 'fresh' ? '新鲜'
+            : it.freshness === 'aging' ? '临近过期'
+              : it.freshness === 'stale' ? '已过期' : '未知'
+          const freshnessClass = it.freshness === 'fresh' ? 'rt-tag-live'
+            : it.freshness === 'aging' ? 'rt-tag-active'
+              : it.freshness === 'stale' ? 'rt-tag-warn' : ''
+          const sourceLabel = it.source === 'active' ? '主动'
+            : it.source === 'passive' ? '被动'
+              : it.source === 'mixed' ? '混合' : '未知'
+          const sourceClass = it.source === 'active' ? 'rt-tag-active'
+            : it.source === 'passive' ? 'rt-tag-passive' : ''
+          const ageLabel = it.age_days === null || it.age_days === undefined
+            ? '时间未知' : (it.age_days === 0 ? '今天' : it.age_days + ' 天前')
+          const observed = it.timestamp_anomaly ? '时间异常' : fmt(it.last_observed_at)
+          const verification = it.verification_status || 'unknown'
+          const verificationLabels = {
+            tested: '已测试', testing: '测试中', untested: '未测试',
+            blocked: '被封禁', abandoned: '已放弃', no_surface: '无攻击面', unknown: '未知',
+          }
+          return h('div', Object.assign({
+            key: 'fresh-' + it.id, className: 'rt-row',
+            style: { gridTemplateColumns: '1.35fr 1.15fr 105px 85px 105px', cursor: 'pointer' },
+            title: '打开本地资产详情；此处仅展示已保存的观察记录',
+          }, clickable(() => { setView('list'); setFocusAssetId(it.id) }, { label: '查看资产 ' + it.ip })),
+            h('span', { style: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 } },
+              h('span', { className: 'rt-mono' }, it.ip || '—'),
+              h('span', { style: { fontSize: 10.5, color: 'var(--dsw-alias-label-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' } },
+                it.primary_name || '无主机名')),
+            h('span', { title: it.timestamp_anomaly || it.last_observed_at || '没有可用观察时间' },
+              observed, h('span', { style: { display: 'block', fontSize: 10.5, color: 'var(--dsw-alias-label-secondary)' } }, ageLabel)),
+            h('span', null, h('span', { className: 'rt-tag ' + freshnessClass }, freshnessLabel)),
+            h('span', null, h('span', { className: 'rt-tag ' + sourceClass }, sourceLabel)),
+            h('span', null, verification === 'unknown'
+              ? h('span', { className: 'rt-tag' }, verificationLabels[verification])
+              : h(TestTag, { s: verification })))
+        }),
+        !freshnessState.loading && !freshnessState.error && !freshnessState.items.length
+          ? h('div', { className: 'rt-empty' }, '当前靶标没有可展示的资产观察记录') : null)
+      const qualityReport = qualityState.report
+      const qualityLabels = {
+        missingEvidence: '候选漏洞缺少证据',
+        confirmedMissingEvidence: '已确认/利用漏洞缺少证据',
+        emptyHttpEvidence: 'HTTP 请求与响应均为空',
+        unlinkedHttpEvidence: '未关联漏洞的 HTTP 证据',
+        confirmedWithoutHttpEvidence: '已确认漏洞缺少 HTTP 证据',
+        orphanVulnerabilityAssets: '漏洞关联资产不存在',
+        orphanHttpVulnerabilities: 'HTTP 证据关联漏洞不存在',
+        orphanHttpAssets: 'HTTP 证据关联资产不存在',
+        orphanScreenshotVulnerabilities: '截图关联漏洞不存在',
+        orphanScreenshotAssets: '截图关联资产不存在',
+        duplicateServiceGroups: '重复服务组',
+        duplicateServiceRows: '重复服务多余记录',
+        duplicateFingerprintGroups: '重复指纹组',
+        duplicateFingerprintRows: '重复指纹多余记录',
+        orphanPorts: '孤儿端口',
+        orphanServices: '孤儿服务',
+        orphanFingerprints: '孤儿指纹',
+        orphanAssetNames: '孤儿域名',
+      }
+      const qualityPreview = qualityReport && qualityReport.preview || {}
+      const duplicateServices = Array.isArray(qualityPreview.duplicateServices) ? qualityPreview.duplicateServices : []
+      const duplicateFingerprints = Array.isArray(qualityPreview.duplicateFingerprints) ? qualityPreview.duplicateFingerprints : []
+      const orphanRecords = qualityPreview.orphanRecords || {}
+      const qualityPane = h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
+        qualityState.error ? h('div', { className: 'rt-err' }, qualityState.error) : null,
+        qualityState.loading && !qualityReport ? h('div', { className: 'rt-empty' }, '正在进行本地只读审计…') : null,
+        qualityReport && qualityReport.available === false
+          ? h('div', { className: 'rt-empty' }, '当前靶标没有可读取的资产库') : null,
+        qualityReport && qualityReport.available !== false ? h('div', null,
+          h('div', { className: 'rt-card' },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+              h('h4', null, '本地数据质量审计'),
+              h('span', { className: 'rt-tag ' + (qualityReport.status === 'attention' ? 'rt-tag-warn' : 'rt-tag-live') },
+                qualityReport.status === 'attention' ? '需要人工核对' : '未发现元数据问题')),
+            h('div', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.6 } },
+              '只读检查已保存的元数据、证据完整性和关联关系；不验证漏洞真实性，不合并、不删除、不修复记录。'),
+            h('div', { className: 'rt-concl', style: { margin: '8px -10px -10px', borderBottom: 0 } },
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.assets) || 0)), h('span', null, '资产')),
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.vulnerabilities) || 0)), h('span', null, '漏洞')),
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.httpEvidence) || 0)), h('span', null, 'HTTP 证据')),
+              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.screenshots) || 0)), h('span', null, '截图')))),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '问题计数'),
+            (qualityReport.issues || []).length
+              ? qualityReport.issues.map((issue) => h('div', { key: issue.code, className: 'rt-kv' },
+                  h('b', null, qualityLabels[issue.code] || issue.code),
+                  h('span', { className: 'rt-mono' }, String(issue.count))))
+              : h('div', { className: 'rt-empty' }, '没有检测到元数据缺件或孤儿关联。')),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '重复服务预览（最多 20 组）'),
+            duplicateServices.length ? duplicateServices.map((item) => h('div', {
+              key: 'service-' + item.canonical_candidate_id, className: 'rt-kv',
+              style: { alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
+            },
+              h('b', { style: { minWidth: 110 } }, [item.name, item.product, item.version].filter(Boolean).join(' ') || '未命名服务'),
+              h('span', null,
+                '端口记录 #' + item.port_id + ' · ' + item.record_count + ' 条（多余 ' + item.excess_rows + '）'
+                + ' · 候选记录 #' + item.canonical_candidate_id
+                + ' · 来源 ' + (item.provenance || '未知') + ' / ' + (item.tool || '未知工具')))
+            ) : h('div', { className: 'rt-empty' }, '没有重复服务组。')),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '重复指纹预览（最多 20 组）'),
+            duplicateFingerprints.length ? duplicateFingerprints.map((item) => h('div', {
+              key: 'fingerprint-' + item.canonical_candidate_id, className: 'rt-kv',
+              style: { alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
+            },
+              h('b', { style: { minWidth: 110 } }, [item.vendor, item.product, item.version].filter(Boolean).join(' ') || item.category || '未分类指纹'),
+              h('span', null,
+                '资产 #' + item.asset_id + (item.port_id == null ? '' : ' · 端口 #' + item.port_id)
+                + ' · ' + item.record_count + ' 条（多余 ' + item.excess_rows + '）'
+                + ' · 候选记录 #' + item.canonical_candidate_id
+                + ' · 最高置信度 ' + (item.strongest_confidence ?? '未知')))
+            ) : h('div', { className: 'rt-empty' }, '没有重复指纹组。')),
+          h('div', { className: 'rt-card' },
+            h('h4', null, '孤儿关联预览（每类最多 20 条）'),
+            ...[
+              ['端口', orphanRecords.ports || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · ' + item.port + '/' + item.proto],
+              ['服务', orphanRecords.services || [], (item) => '#' + item.id + ' · 端口 #' + item.port_id + ' · ' + [item.name, item.product, item.version].filter(Boolean).join(' ')],
+              ['指纹', orphanRecords.fingerprints || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · 端口 ' + (item.port_id ?? '—') + ' · ' + [item.vendor, item.product, item.version].filter(Boolean).join(' ')],
+              ['域名', orphanRecords.assetNames || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · ' + item.name + ' (' + item.kind + ')'],
+            ].map(([label, items, describe]) => h('div', { key: label, style: { marginTop: 8 } },
+              h('div', { style: { fontWeight: 600, marginBottom: 4 } }, label + ' · ' + items.length),
+              items.length ? items.map((item) => h('div', { key: label + '-' + item.id, className: 'rt-kv' },
+                h('span', { className: 'rt-mono', style: { fontSize: 11 } }, describe(item)))
+              ) : h('div', { className: 'rt-foot' }, '无')))),
+          h('div', { className: 'rt-note' },
+            '安全边界：所有预览均为有限元数据样本，不包含原始指纹证据、凭据、HTTP 请求/响应或截图内容。当前版本只报告问题，不提供自动清理。')
+        ) : null)
+      const graphNodeMap = new Map(graphState.nodes.map((node) => [node.id, node]))
+      const graphRelationLabels = {
+        contains: '包含', resolves: '解析到', exposes: '开放', identified_as: '识别为',
+        fingerprinted_as: '指纹识别', shares_cert: '共享证书',
+      }
+      const graphAssets = graphState.nodes.filter((node) => node.kind === 'asset')
+      const graphCards = graphAssets.map((asset) => {
+        const aliases = graphState.edges
+          .filter((edge) => edge.target === asset.id && edge.relation === 'resolves')
+          .map((edge) => graphNodeMap.get(edge.source)).filter(Boolean)
+        const ports = graphState.edges
+          .filter((edge) => edge.source === asset.id && edge.relation === 'exposes')
+          .map((edge) => graphNodeMap.get(edge.target)).filter(Boolean)
+        return h('div', { key: asset.id, className: 'rt-card' },
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+            h('h4', null, asset.label),
+            h('span', { className: 'rt-tag' }, asset.meta && asset.meta.segment || '未知网段'),
+            h('span', { className: 'rt-tag' }, asset.meta && asset.meta.scope === 'internal' ? '内网' : '外网'),
+            h('button', { className: 'rt-btn', type: 'button',
+              onClick: () => { setView('list'); setFocusAssetId(Number(String(asset.id).slice(6))) } }, '查看详情')),
+          h('div', { className: 'rt-kv' },
+            h('b', null, '域名别名'),
+            h('span', null, aliases.length ? aliases.map((node) => node.label).join(' · ') : '—')),
+          ports.length ? ports.map((portNode) => {
+            const services = graphState.edges
+              .filter((edge) => edge.source === portNode.id && edge.relation === 'identified_as')
+              .map((edge) => graphNodeMap.get(edge.target)).filter(Boolean)
+            const fingerprints = graphState.edges
+              .filter((edge) => edge.source === portNode.id && edge.relation === 'fingerprinted_as')
+              .map((edge) => graphNodeMap.get(edge.target)).filter(Boolean)
+            return h('div', {
+              key: portNode.id,
+              style: { padding: '7px 0 3px', borderTop: '1px solid var(--dsw-alias-border-l1)' },
+            },
+              h('div', { className: 'rt-kv' },
+                h('b', null, '开放端口'),
+                h('span', { className: 'rt-mono' }, portNode.label)),
+              h('div', { className: 'rt-kv' },
+                h('b', null, '服务'),
+                h('span', null, services.length ? services.map((node) => node.label).join(' · ') : '—')),
+              h('div', { className: 'rt-kv' },
+                h('b', null, '产品指纹'),
+                h('span', null, fingerprints.length
+                  ? fingerprints.map((node) => node.label + (node.meta && node.meta.confidence != null
+                    ? '（置信度 ' + Math.round(node.meta.confidence * 100) + '%）' : '')).join(' · ')
+                  : '—')))
+          }) : h('div', { className: 'rt-foot', style: { marginTop: 6 } }, '没有已记录的开放端口'),
+          h('div', { className: 'rt-foot', style: { marginTop: 6 } },
+            '最近观察：' + fmt(asset.meta && asset.meta.last_seen) + ' · 资产状态：' + (asset.meta && asset.meta.state || '未知')))
+      })
+      const graphStructuralRelations = new Set(['contains', 'resolves', 'exposes', 'identified_as', 'fingerprinted_as'])
+      const graphExtraEdges = graphState.edges.filter((edge) => !graphStructuralRelations.has(edge.relation))
+      const graphPane = h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
+        !cidr ? h('div', { className: 'rt-note' }, '请先从左侧选择一个 C 段，再打开关系图谱。图谱只读取本地已保存记录，不会发起扫描或网络请求。') : null,
+        graphState.loading ? h('div', { className: 'rt-empty' }, '正在读取本地关系…') : null,
+        graphState.error ? h('div', { className: 'rt-err' }, graphState.error) : null,
+        !graphState.loading && !graphState.error && cidr && graphState.nodes.length
+          ? h('div', null,
+            h('div', { className: 'rt-card' },
+              h('h4', null, '资产关系图谱 · ' + cidr),
+              h('div', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' } },
+                graphState.nodes.length + ' 个节点 · ' + graphState.edges.length + ' 条关系 · 仅展示已保存元数据')),
+            graphCards,
+            graphExtraEdges.length ? h('div', { className: 'rt-card' },
+              h('h4', null, '其他已记录关系'),
+              graphExtraEdges.map((edge, index) => {
+                const from = graphNodeMap.get(edge.source)
+                const to = graphNodeMap.get(edge.target)
+                return h('div', { key: 'edge-' + index, className: 'rt-kv' },
+                  h('span', null, (from && from.label) || edge.source),
+                  h('b', null, graphRelationLabels[edge.relation] || edge.relation),
+                  h('span', null, (to && to.label) || edge.target),
+                  edge.confidence != null ? h('span', { className: 'rt-tag' }, Math.round(edge.confidence * 100) + '%') : null)
+              })) : null)
+          : null,
+        !graphState.loading && !graphState.error && cidr && !graphState.nodes.length
+          ? h('div', { className: 'rt-empty' }, '该 C 段没有可展示的资产关系。') : null)
+      let pane = listPane
+      if (view === 'testing') pane = h(TestingTab, { engagement: eng, refreshKey: refreshKey })
+      else if (view === 'graph') pane = graphPane
+      else if (view === 'freshness') pane = freshnessPane
+      else if (view === 'quality') pane = qualityPane
+      else if (view === 'domain') pane = domainPane
+      else if (view === 'web') pane = webPane
+      /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
+      else if (view === 'timeline') pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey })
       React.useEffect(() => { setPage(0); setOpenId(null); setDetail(null) },
         [eng, cidr, qApplied, service, port, prov, testStatus, priority, scope, assetState, sort])
       const [domains, setDomains] = React.useState(null)
@@ -8174,6 +8769,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         h('button', { className: 'rt-btn' + (view === 'freshness' ? ' rt-btn-primary' : ''), title: '按最近一次已保存观察时间查看新鲜度；不代表实时在线', onClick: () => { setFreshnessPage(0); setView('freshness') } }, '新鲜度'),
         h('button', { className: 'rt-btn' + (view === 'domain' ? ' rt-btn-primary' : ''), onClick: () => setView('domain') }, '域名'),
         h('button', { className: 'rt-btn' + (view === 'web' ? ' rt-btn-primary' : ''), onClick: () => setView('web') }, 'Web'),
+        h('button', { className: 'rt-btn' + (view === 'graph' ? ' rt-btn-primary' : ''), title: '按所选 C 段查看本地资产、域名、端口、服务与指纹关系', onClick: () => setView('graph') }, '关系图谱'),
         h('button', { className: 'rt-btn' + (view === 'sensitive' ? ' rt-btn-primary' : ''), onClick: () => setView('sensitive') }, '敏感情报'))
 
       /* ── 结论行：一屏看清家底，数字点一下就是筛选 ───────────────────── */
@@ -8386,172 +8982,6 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           : (!web.length ? h('div', { className: 'rt-empty' }, cidr ? '该 C 段下暂无 Web 资产' : '暂无 Web 资产（HTTP 探测后会写入 URL 与标题）') : null))
 
 
-      const freshnessPane = h('div', { className: 'rt-table' },
-        h('div', { className: 'rt-toolbar' },
-          h('select', { className: 'rt-input', value: freshnessFilter, onChange: (e) => { setFreshnessFilter(e.target.value); setFreshnessPage(0) } },
-            h('option', { value: '' }, '全部新鲜度'),
-            h('option', { value: 'fresh' }, '新鲜（≤7 天）'),
-            h('option', { value: 'aging' }, '临近过期（8–30 天）'),
-            h('option', { value: 'stale' }, '已过期（>30 天）'),
-            h('option', { value: 'unknown' }, '时间未知')),
-          h('select', { className: 'rt-input', value: freshnessSourceFilter, onChange: (e) => { setFreshnessSourceFilter(e.target.value); setFreshnessPage(0) } },
-            h('option', { value: '' }, '全部来源'),
-            h('option', { value: 'active' }, '主动发现'),
-            h('option', { value: 'passive' }, '被动发现'),
-            h('option', { value: 'mixed' }, '混合来源'),
-            h('option', { value: 'unknown' }, '来源未知')),
-          h('select', { className: 'rt-input', value: freshnessVerificationFilter, onChange: (e) => { setFreshnessVerificationFilter(e.target.value); setFreshnessPage(0) } },
-            h('option', { value: '' }, '全部测试状态'),
-            h('option', { value: 'untested' }, '未测试'),
-            h('option', { value: 'testing' }, '测试中'),
-            h('option', { value: 'tested' }, '已测试'),
-            h('option', { value: 'blocked' }, '被封禁'),
-            h('option', { value: 'abandoned' }, '已放弃'),
-            h('option', { value: 'no_surface' }, '无攻击面'),
-            h('option', { value: 'unknown' }, '状态未知'))),
-        h('div', { className: 'rt-row head', style: { gridTemplateColumns: '1.35fr 1.15fr 105px 85px 105px' } },
-          h('span', null, '资产'), h('span', null, '最近观察'), h('span', null, '新鲜度'),
-          h('span', null, '来源'), h('span', null, '测试状态')),
-        freshnessState.error ? h('div', { className: 'rt-err' }, freshnessState.error) : null,
-        freshnessState.loading && !freshnessState.items.length
-          ? h('div', { className: 'rt-empty' }, '正在读取本地观察记录…') : null,
-        freshnessState.items.map((it) => {
-          const freshnessLabel = it.freshness === 'fresh' ? '新鲜'
-            : it.freshness === 'aging' ? '临近过期'
-              : it.freshness === 'stale' ? '已过期' : '未知'
-          const freshnessClass = it.freshness === 'fresh' ? 'rt-tag-live'
-            : it.freshness === 'aging' ? 'rt-tag-active'
-              : it.freshness === 'stale' ? 'rt-tag-warn' : ''
-          const sourceLabel = it.source === 'active' ? '主动'
-            : it.source === 'passive' ? '被动'
-              : it.source === 'mixed' ? '混合' : '未知'
-          const sourceClass = it.source === 'active' ? 'rt-tag-active'
-            : it.source === 'passive' ? 'rt-tag-passive' : ''
-          const ageLabel = it.age_days === null || it.age_days === undefined
-            ? '时间未知' : (it.age_days === 0 ? '今天' : it.age_days + ' 天前')
-          const observed = it.timestamp_anomaly ? '时间异常' : fmt(it.last_observed_at)
-          const verification = it.verification_status || 'unknown'
-          const verificationLabels = {
-            tested: '已测试', testing: '测试中', untested: '未测试',
-            blocked: '被封禁', abandoned: '已放弃', no_surface: '无攻击面', unknown: '未知',
-          }
-          return h('div', Object.assign({
-            key: 'fresh-' + it.id, className: 'rt-row',
-            style: { gridTemplateColumns: '1.35fr 1.15fr 105px 85px 105px', cursor: 'pointer' },
-            title: '打开本地资产详情；此处仅展示已保存的观察记录',
-          }, clickable(() => { setView('list'); setFocusAssetId(it.id) }, { label: '查看资产 ' + it.ip })),
-            h('span', { style: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 } },
-              h('span', { className: 'rt-mono' }, it.ip || '—'),
-              h('span', { style: { fontSize: 10.5, color: 'var(--dsw-alias-label-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' } },
-                it.primary_name || '无主机名')),
-            h('span', { title: it.timestamp_anomaly || it.last_observed_at || '没有可用观察时间' },
-              observed, h('span', { style: { display: 'block', fontSize: 10.5, color: 'var(--dsw-alias-label-secondary)' } }, ageLabel)),
-            h('span', null, h('span', { className: 'rt-tag ' + freshnessClass }, freshnessLabel)),
-            h('span', null, h('span', { className: 'rt-tag ' + sourceClass }, sourceLabel)),
-            h('span', null, verification === 'unknown'
-              ? h('span', { className: 'rt-tag' }, verificationLabels[verification])
-              : h(TestTag, { s: verification })))
-        }),
-        !freshnessState.loading && !freshnessState.error && !freshnessState.items.length
-          ? h('div', { className: 'rt-empty' }, '当前靶标没有可展示的资产观察记录') : null)
-      const qualityReport = qualityState.report
-      const qualityLabels = {
-        missingEvidence: '候选漏洞缺少证据',
-        confirmedMissingEvidence: '已确认/利用漏洞缺少证据',
-        emptyHttpEvidence: 'HTTP 请求与响应均为空',
-        unlinkedHttpEvidence: '未关联漏洞的 HTTP 证据',
-        confirmedWithoutHttpEvidence: '已确认漏洞缺少 HTTP 证据',
-        orphanVulnerabilityAssets: '漏洞关联资产不存在',
-        orphanHttpVulnerabilities: 'HTTP 证据关联漏洞不存在',
-        orphanHttpAssets: 'HTTP 证据关联资产不存在',
-        orphanScreenshotVulnerabilities: '截图关联漏洞不存在',
-        orphanScreenshotAssets: '截图关联资产不存在',
-        duplicateServiceGroups: '重复服务组',
-        duplicateServiceRows: '重复服务多余记录',
-        duplicateFingerprintGroups: '重复指纹组',
-        duplicateFingerprintRows: '重复指纹多余记录',
-        orphanPorts: '孤儿端口',
-        orphanServices: '孤儿服务',
-        orphanFingerprints: '孤儿指纹',
-        orphanAssetNames: '孤儿域名',
-      }
-      const qualityPreview = qualityReport && qualityReport.preview || {}
-      const duplicateServices = Array.isArray(qualityPreview.duplicateServices) ? qualityPreview.duplicateServices : []
-      const duplicateFingerprints = Array.isArray(qualityPreview.duplicateFingerprints) ? qualityPreview.duplicateFingerprints : []
-      const orphanRecords = qualityPreview.orphanRecords || {}
-      const qualityPane = h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
-        qualityState.error ? h('div', { className: 'rt-err' }, qualityState.error) : null,
-        qualityState.loading && !qualityReport ? h('div', { className: 'rt-empty' }, '正在进行本地只读审计…') : null,
-        qualityReport && qualityReport.available === false
-          ? h('div', { className: 'rt-empty' }, '当前靶标没有可读取的资产库') : null,
-        qualityReport && qualityReport.available !== false ? h('div', null,
-          h('div', { className: 'rt-card' },
-            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-              h('h4', null, '本地数据质量审计'),
-              h('span', { className: 'rt-tag ' + (qualityReport.status === 'attention' ? 'rt-tag-warn' : 'rt-tag-live') },
-                qualityReport.status === 'attention' ? '需要人工核对' : '未发现元数据问题')),
-            h('div', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.6 } },
-              '只读检查已保存的元数据、证据完整性和关联关系；不验证漏洞真实性，不合并、不删除、不修复记录。'),
-            h('div', { className: 'rt-concl', style: { margin: '8px -10px -10px', borderBottom: 0 } },
-              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.assets) || 0)), h('span', null, '资产')),
-              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.vulnerabilities) || 0)), h('span', null, '漏洞')),
-              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.httpEvidence) || 0)), h('span', null, 'HTTP 证据')),
-              h('span', { className: 'rt-concl-i' }, h('b', null, String((qualityReport.totals && qualityReport.totals.screenshots) || 0)), h('span', null, '截图')))),
-          h('div', { className: 'rt-card' },
-            h('h4', null, '问题计数'),
-            (qualityReport.issues || []).length
-              ? qualityReport.issues.map((issue) => h('div', { key: issue.code, className: 'rt-kv' },
-                  h('b', null, qualityLabels[issue.code] || issue.code),
-                  h('span', { className: 'rt-mono' }, String(issue.count))))
-              : h('div', { className: 'rt-empty' }, '没有检测到元数据缺件或孤儿关联。')),
-          h('div', { className: 'rt-card' },
-            h('h4', null, '重复服务预览（最多 20 组）'),
-            duplicateServices.length ? duplicateServices.map((item) => h('div', {
-              key: 'service-' + item.canonical_candidate_id, className: 'rt-kv',
-              style: { alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
-            },
-              h('b', { style: { minWidth: 110 } }, [item.name, item.product, item.version].filter(Boolean).join(' ') || '未命名服务'),
-              h('span', null,
-                '端口记录 #' + item.port_id + ' · ' + item.record_count + ' 条（多余 ' + item.excess_rows + '）'
-                + ' · 候选记录 #' + item.canonical_candidate_id
-                + ' · 来源 ' + (item.provenance || '未知') + ' / ' + (item.tool || '未知工具')))
-            ) : h('div', { className: 'rt-empty' }, '没有重复服务组。')),
-          h('div', { className: 'rt-card' },
-            h('h4', null, '重复指纹预览（最多 20 组）'),
-            duplicateFingerprints.length ? duplicateFingerprints.map((item) => h('div', {
-              key: 'fingerprint-' + item.canonical_candidate_id, className: 'rt-kv',
-              style: { alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
-            },
-              h('b', { style: { minWidth: 110 } }, [item.vendor, item.product, item.version].filter(Boolean).join(' ') || item.category || '未分类指纹'),
-              h('span', null,
-                '资产 #' + item.asset_id + (item.port_id == null ? '' : ' · 端口 #' + item.port_id)
-                + ' · ' + item.record_count + ' 条（多余 ' + item.excess_rows + '）'
-                + ' · 候选记录 #' + item.canonical_candidate_id
-                + ' · 最高置信度 ' + (item.strongest_confidence ?? '未知')))
-            ) : h('div', { className: 'rt-empty' }, '没有重复指纹组。')),
-          h('div', { className: 'rt-card' },
-            h('h4', null, '孤儿关联预览（每类最多 20 条）'),
-            ...[
-              ['端口', orphanRecords.ports || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · ' + item.port + '/' + item.proto],
-              ['服务', orphanRecords.services || [], (item) => '#' + item.id + ' · 端口 #' + item.port_id + ' · ' + [item.name, item.product, item.version].filter(Boolean).join(' ')],
-              ['指纹', orphanRecords.fingerprints || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · 端口 ' + (item.port_id ?? '—') + ' · ' + [item.vendor, item.product, item.version].filter(Boolean).join(' ')],
-              ['域名', orphanRecords.assetNames || [], (item) => '#' + item.id + ' · 资产 #' + item.asset_id + ' · ' + item.name + ' (' + item.kind + ')'],
-            ].map(([label, items, describe]) => h('div', { key: label, style: { marginTop: 8 } },
-              h('div', { style: { fontWeight: 600, marginBottom: 4 } }, label + ' · ' + items.length),
-              items.length ? items.map((item) => h('div', { key: label + '-' + item.id, className: 'rt-kv' },
-                h('span', { className: 'rt-mono', style: { fontSize: 11 } }, describe(item)))
-              ) : h('div', { className: 'rt-foot' }, '无')))),
-          h('div', { className: 'rt-note' },
-            '安全边界：所有预览均为有限元数据样本，不包含原始指纹证据、凭据、HTTP 请求/响应或截图内容。当前版本只报告问题，不提供自动清理。')
-        ) : null)
-      let pane = listPane
-      if (view === 'testing') pane = h(TestingTab, { engagement: eng, refreshKey: refreshKey })
-      else if (view === 'freshness') pane = freshnessPane
-      else if (view === 'quality') pane = qualityPane
-      else if (view === 'domain') pane = domainPane
-      else if (view === 'web') pane = webPane
-      /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
-      else if (view === 'timeline') pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey })
 
       if (view === 'sensitive') return h(SensitiveIntelTab, {
         key: eng, engagement: eng, refreshKey,
