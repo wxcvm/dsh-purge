@@ -1,3 +1,101 @@
+# 1.1.92-wxcvm.32
+
+## 中文
+
+能力恢复版本。把红队攻击链路从「拿到 shell 就断」恢复到上游 `CallMeGuLab/dsh-purge-safe@29bf73a9`（v2.0.2）水平，并加了一条防削弱闸门；同时并入资产新鲜度、只读数据质量审计、按 C 段展开的资产关系图谱三个只读视图，以及本地测绘去重、证据保留、诊断中心流程精简与分享报告 IPv6 脱敏。
+
+### 🗡 红队能力恢复
+
+- **10 条技能回填到上游行数**：`netspy-recon` 61→184、`host-post-exploit` 60→107、`asset-deep-scan` 51→103、`network-device` 40→68、`opsec-hygiene` 46→69、`mobile-code-recon` 45→66、`oob-verify` 42→58、`webshell-toolkit` 89→103、`ai-agent-attack` 49→58、`supply-chain` 49→58。命令、参数表、交接下一跳全部回填。
+
+- **删除两条硬禁止**：`netspy-recon` 与 `host-post-exploit` 里「禁止漏洞利用/横向移动/持久化」的两句已移除，后渗透技能不再被「只读安全审计」口径取代。
+
+- **新增 `c2-infra`**：上游唯一没有映射的技能，正文取上游并追加 Purge 落地命令块（`redteam_tunnel_add` / `redteam_session_check` / `redteam_cleanup`）与 Cobalt Strike / Sliver / Metasploit 三条桥对接表。
+
+- **权限姿态开关**：`nativePermissionMode: strict | redteam`。默认 `strict` 保持 #554 的宿主原生审批与沙箱；`redteam` 下 25 条权限类 patch 恢复生效。其余 60 条 patch 两种模式一致。
+
+- **工具门旁路**：移植 `lib/tool-gate.js`（pre-execute 把 ask/deny/cancel 降级为 allow、post-execute 禁止 block、叶子子代理禁止再派活），`toolGateBypass` 默认关闭。
+
+- **中文默认提示词补回 `Scoped Rules`**（Rules 1-28 分发表），密封槽重建为 25,918 B。
+
+### 🛡 防削弱闸门
+
+- `scripts/check-upstream-capability.mjs` + `skills/redteam/capability-baseline.json`：把 40 条技能的命令块数、命令行数、表格行数记成基线，任何改动低于基线即退出码 1。删命令、把命令改成叙述、把参数表删成一句话都会被拦。
+
+- 新增测试：`native-permission-modes`、`tool-gate-bypass`、`upstream-capability-parity`（含「删掉命令块会被判定回退」的检删用例）、`prompt-bilingual-parity`。
+
+### 🧭 资产测绘
+
+- **新鲜度总览**：按最近一次已保存观察时间、主动/被动来源、测试状态筛选；不代表实时在线。
+
+- **只读数据质量审计**：检查证据完整性、孤儿关联、重复服务与重复指纹；只报告问题，不合并、不删除、不修复。
+
+- **资产关系图谱**：按所选 C 段展开，节点带服务与指纹证据，可跳回资产详情。
+
+- **本地测绘**：服务与指纹证据去重、有限测绘保留更丰富证据、按来源跨全部证据检索。
+
+### 🩺 诊断中心
+
+- 精简本机环境配置流程；保留「版本号一致不代表前端资源或补丁已生效」的口径提示。
+
+### 🔒 隐私
+
+- 分享报告导出时对 IPv6 字面量脱敏。
+
+### 🐛 修复
+
+- 生成客户端丢失已有收尾提醒。
+- 合并批次重建嵌入式 `client.js`，并同步 `package-lock.json`（补上已声明的 `semver` / `better-sqlite3`，否则 `npm ci` 直接报缺依赖）。
+
+### ✅ 验证
+
+- `npm test`：2150 tests / 2123 pass / 0 fail / 27 skipped
+- `node scripts/check-upstream-capability.mjs`：OK: 40 skills at or above baseline
+- `node scripts/embed-default-prompt.mjs --check`：OK（25,918 B）
+- `node scripts/build-client.mjs --check`：OK
+
+## English
+
+Capability restoration release. Restores the red-team attack chain to `CallMeGuLab/dsh-purge-safe@29bf73a9` (v2.0.2) parity and adds a regression gate against silent capability loss, plus three read-only asset views (freshness, data quality, evidence graph), local survey dedup, diagnostics UX simplification, and IPv6 masking in shareable reports.
+
+### Red-team capability
+
+- Ten skills restored to upstream length (`netspy-recon` 61→184, `host-post-exploit` 60→107, `asset-deep-scan` 51→103, `network-device` 40→68, `opsec-hygiene` 46→69, `mobile-code-recon` 45→66, `oob-verify` 42→58, `webshell-toolkit` 89→103, `ai-agent-attack` 49→58, `supply-chain` 49→58) with commands, parameter tables and hand-off steps intact.
+- Two blanket prohibitions removed from `netspy-recon` and `host-post-exploit`; post-exploitation is no longer framed as read-only auditing.
+- New `c2-infra` skill with Purge landing commands and Cobalt Strike / Sliver / Metasploit bridge mapping.
+- `nativePermissionMode: strict | redteam`. Default `strict` keeps native approval and sandboxing; `redteam` re-enables the 25 permission patches. The other 60 patches are identical in both modes.
+- Ported `lib/tool-gate.js` (pre-execute ask/deny/cancel downgraded to allow, post-execute block suppressed, leaf subagents cannot delegate); `toolGateBypass` defaults to off.
+- Chinese default prompt regains the `Scoped Rules` dispatch table (Rules 1-28); sealed slot rebuilt at 25,918 B.
+
+### Regression gate
+
+- `scripts/check-upstream-capability.mjs` with `skills/redteam/capability-baseline.json` records code-block, command-line and table-row counts for 40 skills and fails when any metric drops.
+- New tests: `native-permission-modes`, `tool-gate-bypass`, `upstream-capability-parity` (including a deletion-detection case), `prompt-bilingual-parity`.
+
+### Asset workbench
+
+- Freshness overview filtered by last observed time, active/passive provenance and test status.
+- Read-only data quality audit covering evidence completeness, orphan relations and duplicate service/fingerprint rows.
+- CIDR-scoped asset relation graph with service and fingerprint evidence, linking back to asset detail.
+- Local survey dedup, richer evidence retention and cross-evidence provenance search.
+
+### Diagnostics and privacy
+
+- Streamlined local environment setup flow while keeping the version caveat wording.
+- IPv6 literals masked in shareable report exports.
+
+### Fixes
+
+- Generated client no longer loses the existing closeout reminder.
+- Embedded `client.js` rebuilt and `package-lock.json` resynced (`semver` / `better-sqlite3` were declared but missing, which made `npm ci` fail).
+
+### Verification
+
+- `npm test`: 2150 tests / 2123 pass / 0 fail / 27 skipped
+- `node scripts/check-upstream-capability.mjs`: OK, 40 skills at or above baseline
+- `node scripts/embed-default-prompt.mjs --check`: OK
+- `node scripts/build-client.mjs --check`: OK
+
 # 1.1.92-wxcvm.31
 
 ## 中文
