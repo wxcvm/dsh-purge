@@ -1,3 +1,28 @@
+# 1.1.92-wxcvm.33
+
+## 中文
+
+修正版本。`.32` 发布时 `package.json` 里的安装地址仍指向 `v1.1.92-wxcvm.31`，导致 `scripts/check-packlist.mjs` 的打包契约校验在 master 上失败（`tarball install URL must point at v1.1.92-wxcvm.32`）。本版把版本号、两条安装地址和 `package-lock.json` 一次性对齐到 `.33`，功能与 `.32` 相同。
+
+### 🐛 修复
+
+- `package.json` 的 `dsh.install.tarball` / `dsh.install.zip` 指向 `v1.1.92-wxcvm.33`。
+- `package-lock.json` 版本同步为 `1.1.92-wxcvm.33`。
+- `.32` 的功能内容（红队能力恢复 + 防削弱闸门 + 资产三视图）全部包含在本版。
+
+### ✅ 验证
+
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `npm test`：全量通过
+
+## English
+
+Corrective release. `.32` shipped with `package.json` install URLs still pointing at `v1.1.92-wxcvm.31`, which failed the packlist contract on master. This release aligns the version, both install URLs and `package-lock.json` to `.33`. Feature content is identical to `.32`.
+
+- `dsh.install.tarball` / `dsh.install.zip` now target `v1.1.92-wxcvm.33`.
+- `package-lock.json` version synced.
+- `scripts/check-packlist.mjs` passes; full test suite passes.
+
 # 1.1.92-wxcvm.32
 
 ## 中文
