@@ -158,6 +158,7 @@ _每条资产必须带 provenance（passive/active）与 tool；assess 阶段用
 
 ### `redteam_asset_add`
 把一个资产及其端口/服务/指纹写入资产库（幂等 upsert）。每条发现必须标注 provenance：被动收集填 passive，主动探测填 active，并填写 tool（数据源或工具名）。
+重复导入同一端口的相同服务/指纹时，按资产端口、指纹字段、provenance 与 tool 识别同一来源记录，只刷新 `last_seen`，保留 `first_seen`；不同来源仍分别留档。`counts.services_added/refreshed` 与 `counts.fingerprints_added/refreshed` 区分新增和复用，原有 `services` / `fingerprints` 仍表示本批处理条数。扫描运行记录与资产写入处于同一 SQLite 事务，导入失败会一起回滚。
 
 参数：
 - `engagement` — 靶标 id；省略则用当前会话绑定的靶标
@@ -191,7 +192,7 @@ _每条资产必须带 provenance（passive/active）与 tool；assess 阶段用
 - `(service=http || port=8080) && scope=internal` — 已登记的内网服务
 - `cert="Example CA"` — 仅匹配已保存的证书观察值与 TLS 指纹描述
 
-支持字段：`domain`、`host`、`ip`、`port`、`title`、`banner`、`url`、`service`、`product`、`app`、`fingerprint`、`cert`、`protocol`、`scope`、`source`。组合运算 `&&` / `AND` 优先于 `||` / `OR`，支持括号与引号。默认按最近发现排序，结果分页；使用参数化 SQL，数据来自当前项目。尚未存储网页正文、地理标签等字段时，会明确提示不支持，不会声称覆盖 FOFA 的全网数据。
+支持字段：`domain`、`host`、`ip`、`port`、`title`、`banner`、`url`、`service`、`product`、`app`、`fingerprint`、`cert`、`protocol`、`scope`、`source`。`source=active|passive` 会综合检查资产名称、端口、服务、指纹及其历史观察，不再只看端口表中的单一来源。组合运算 `&&` / `AND` 优先于 `||` / `OR`，支持括号与引号。默认按最近发现排序，结果分页；使用参数化 SQL，数据来自当前项目。尚未存储网页正文、地理标签等字段时，会明确提示不支持，不会声称覆盖 FOFA 的全网数据。
 
 ### `redteam_asset_query`
 检索资产库。支持按 C 段、端口、服务、指纹、来源、内外网维度（scope）、排序（sort）、关键词（全文，覆盖 IP/域名/banner/服务/指纹）过滤。返回紧凑结果，含每个资产的开放端口与指纹及内外网归属。
@@ -311,6 +312,14 @@ AboutSecurity 下载/更新命令见 [独立集成说明](ABOUTSECURITY_INTEGRAT
 
 参数：
 - `engagement`
+
+### `redteam_asset_freshness`
+【本地只读】按最近一次已保存观察时间分类：`fresh`（≤7 天）、`aging`（8–30 天）、`stale`（>30 天）、`unknown`（缺失/无效时间）。同时单独返回来源（active / passive / mixed）和现有 `asset.test_status`（tested / testing / untested / blocked 等），不把时间新鲜度等同于资产当前在线，也不把工作流状态等同于漏洞验证。
+
+参数：
+- `engagement`
+- `limit` — 每页条数，默认 50，最多 200
+- `offset` — 分页起点，默认 0
 
 ### `redteam_asset_timeline`
 资产「发现时间」视图：按天聚合"哪天收了多少资产"（区分内网/外网），并列出最近发现的资产。用于回答"这个资产是什么时候发现的"、检查信息收集有没有断层，也用于本轮收集的收口核对。
