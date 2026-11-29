@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const h = react.createElement;
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 
-		const CLIENT_BUILD_ID = "ef74457bc00206c7";
+		const CLIENT_BUILD_ID = "78edd9b5551592ff";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -8367,15 +8367,6 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           : null,
         !graphState.loading && !graphState.error && cidr && !graphState.nodes.length
           ? h('div', { className: 'rt-empty' }, '该 C 段没有可展示的资产关系。') : null)
-      let pane = listPane
-      if (view === 'testing') pane = h(TestingTab, { engagement: eng, refreshKey: refreshKey })
-      else if (view === 'graph') pane = graphPane
-      else if (view === 'freshness') pane = freshnessPane
-      else if (view === 'quality') pane = qualityPane
-      else if (view === 'domain') pane = domainPane
-      else if (view === 'web') pane = webPane
-      /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
-      else if (view === 'timeline') pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey })
       React.useEffect(() => { setPage(0); setOpenId(null); setDetail(null) },
         [eng, cidr, qApplied, service, port, prov, testStatus, priority, scope, assetState, sort])
       const [domains, setDomains] = React.useState(null)
@@ -8765,6 +8756,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         onBack: () => setView('list'),
         onGotoAsset: (assetId) => { setFocusAssetId(assetId); setView('list') },
       })
+
+      let pane = listPane
+      if (view === 'testing') pane = h(TestingTab, { engagement: eng, refreshKey: refreshKey })
+      else if (view === 'graph') pane = graphPane
+      else if (view === 'freshness') pane = freshnessPane
+      else if (view === 'quality') pane = qualityPane
+      else if (view === 'domain') pane = domainPane
+      else if (view === 'web') pane = webPane
+      /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
+      else if (view === 'timeline') pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey })
 
       return h('div', { className: 'rt-split' }, side,
         h('div', { className: 'rt-main' },
