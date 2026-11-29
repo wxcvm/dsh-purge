@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)</h1>
 
-**Host support:** Minimum DeepSeek Harness version is `0.2.2-rc.5`. The declared compatibility list contains `0.2.2-rc.5` and `0.2.3-alpha.2`; other versions require separate verification. Older versions are no longer maintained.
+**Host support:** Minimum DeepSeek Harness version is `0.2.2-rc.5`. The declared compatibility list contains `0.2.2-rc.5`, `0.2.3-alpha.2`, and `0.2.3-alpha.3`; other versions require separate verification. Older versions are no longer maintained.
 
 <p align="center"><strong>Version 2.0.0</strong></p>
 

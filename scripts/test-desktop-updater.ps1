@@ -10,6 +10,20 @@ try {
   New-Item -Path (Join-Path $plugin 'lib\redteam\adapters') -ItemType Directory -Force | Out-Null
   New-Item -Path $bin -ItemType Directory -Force | Out-Null
   $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\package.json') -Raw | ConvertFrom-Json).version
+  $hostPkg = Join-Path $profile 'node_modules\@deepseek-ai\dsh'
+  New-Item -ItemType Directory -Path $hostPkg -Force | Out-Null
+  $hostManifest = Join-Path $hostPkg 'package.json'
+  Set-Content -LiteralPath $hostManifest -Value '{"name":"@deepseek-ai/dsh","version":"0.2.3-alpha.3"}' -NoNewline
+  # Use one verified local candidate for the transaction tests, without network.
+  $packageRoot = Join-Path $fixture 'local-source'
+  New-Item -ItemType Directory -Path (Join-Path $packageRoot 'package') -Force | Out-Null
+  $localManifest = Join-Path $packageRoot 'package\package.json'
+  $engines = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\package.json') -Raw | ConvertFrom-Json).engines
+  $candidate = @{name='dsh-purge';version=$version;engines=$engines} | ConvertTo-Json -Compress
+  Set-Content -LiteralPath $localManifest -Value $candidate -NoNewline
+  $localArchive = Join-Path $fixture 'local package.tgz'
+  & tar.exe -czf $localArchive -C $packageRoot package
+  if ($LASTEXITCODE -ne 0) { throw 'Could not create local archive fixture' }
   $manifest = '{"name":"dsh-profile-desktop","dsh":{"profile":{"bundles":["dsh-purge"]}},"dependencies":{"dsh-purge":"original-spec"}}'
   Set-Content -LiteralPath (Join-Path $profile 'package.json') -Value $manifest -NoNewline
   Set-Content -LiteralPath (Join-Path $profile 'cordis.patch.yml') -Value "- insert:`n    - id: dsh-purge" -NoNewline
@@ -70,9 +84,24 @@ exit /b 7
   $env:DSH_TEST_PLUGIN = $plugin
   $env:DSH_TEST_PROFILE = $profile
   $env:PATH = $bin + [IO.Path]::PathSeparator + $env:PATH
+  $stablePaths = @('package.json', 'pnpm-lock.yaml', 'cordis.patch.yml') | ForEach-Object { Join-Path $profile $_ }
+  $stablePaths += (Join-Path $plugin 'client.js')
+  $before = @($stablePaths | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash })
+  Set-Content -LiteralPath $hostManifest -Value '{"name":"@deepseek-ai/dsh","version":"0.2.2-rc.4"}' -NoNewline
+  $blocked = $false
+  try { & $script -DshHome $fixture -LocalPackage $localArchive } catch {
+    $blocked = $_.Exception.Message -like '*profile was not modified*'
+  }
+  $after = @($stablePaths | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash })
+  if (-not $blocked -or ($before -join ',') -ne ($after -join ',')) {
+    throw 'Retired host allowed an installer write'
+  }
+  Set-Content -LiteralPath $hostManifest -Value '{"name":"@deepseek-ai/dsh","version":"0.2.3-alpha.3"}' -NoNewline
   $failed = $false
-  try { & $script -DshHome $fixture } catch { $failed = $true }
-  if (-not $failed) { throw 'Expected simulated pnpm failure' }
+  try { & $script -DshHome $fixture -LocalPackage $localArchive } catch {
+    $failed = $_.Exception.Message -like '*pnpm add failed with code 9*'
+  }
+  if (-not $failed) { throw 'Expected simulated pnpm failure after the preflight' }
   if ((Get-Content -LiteralPath (Join-Path $profile 'package.json') -Raw) -ne $manifest) {
     throw 'Profile manifest was not restored'
   }
@@ -95,10 +124,11 @@ exit /b 7
   }
   if (-not $rejected) { throw 'Installer accepted a mutable branch as a commit pin' }
   # pnpm reports success but omits a runtime file: this must still roll back.
+  $env:DSH_TEST_SOURCE = 'file:' + $localArchive.Replace('\','/')
   $mockPartial = @'
 @echo off
 if /I "%~1"=="add" (
-  if not "%~2"=="https://codeload.github.com/wxcvm/dsh-purge/tar.gz/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" exit /b 8
+  if not "%~2"=="%DSH_TEST_SOURCE%" exit /b 8
   del /q "%DSH_TEST_PLUGIN%\scripts\vps-admin-check.mjs"
   exit /b 0
 )
@@ -106,22 +136,14 @@ exit /b 7
 '@
   Set-Content -LiteralPath (Join-Path $bin 'pnpm.cmd') -Value $mockPartial -Encoding Ascii
   $rejected = $false
-  try { & $script -DshHome $fixture -Commit ('a' * 40) } catch {
+  try { & $script -DshHome $fixture -LocalPackage $localArchive } catch {
     $rejected = $_.Exception.Message -like '*scripts*vps-admin-check.mjs*'
   }
   if (-not $rejected) { throw 'Successful pnpm exit concealed a missing runtime file' }
   if ((Get-Content -LiteralPath $runtimeScript -Raw) -ne 'runtime fixture') {
     throw 'Rollback failed to restore the runtime script'
   }
-  # A local authorized tarball must be passed to pnpm without a remote URL.
-  $packageRoot = Join-Path $fixture 'local-source'
-  New-Item -ItemType Directory -Path (Join-Path $packageRoot 'package') -Force | Out-Null
-  $localManifest = Join-Path $packageRoot 'package\package.json'
-  Set-Content -LiteralPath $localManifest -Value ('{"name":"dsh-purge","version":"' + $version + '"}') -NoNewline
-  $localArchive = Join-Path $fixture 'local package.tgz'
-  & tar.exe -czf $localArchive -C $packageRoot package
-  if ($LASTEXITCODE -ne 0) { throw 'Could not create local archive fixture' }
-  $env:DSH_TEST_SOURCE = 'file:' + $localArchive.Replace('\','/')
+  # A local tarball must be passed to pnpm without a remote URL.
   $mockLocal = @'
 @echo off
 if /I "%~1"=="add" (

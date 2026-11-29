@@ -7,6 +7,7 @@ import semver from "semver";
 
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const supported = [
+  "0.2.3-alpha.3",
   "0.2.3-alpha.2",
   "0.2.2-rc.5",
 ];
@@ -19,12 +20,16 @@ test("DSH compatibility is enforced by engines.dsh, not only informational targe
   assert.equal(manifest.engines.node, ">=18", "standalone plugin Node compatibility is unchanged");
   assert.ok(semver.satisfies("4.1.0", manifest.peerDependencies["@deepseek-ai/cordis"]));
   assert.ok(semver.satisfies("4.2.0-alpha.1", manifest.peerDependencies["@deepseek-ai/cordis"]));
-  assert.equal(semver.satisfies("4.2.0-alpha.2", manifest.peerDependencies["@deepseek-ai/cordis"]), false);
+  assert.ok(semver.satisfies("4.2.0-alpha.2", manifest.peerDependencies["@deepseek-ai/cordis"]));
+  assert.equal(semver.satisfies("4.2.0-alpha.3", manifest.peerDependencies["@deepseek-ai/cordis"]), false);
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  assert.deepEqual(lock.packages[""].engines, manifest.engines);
+  assert.deepEqual(lock.packages[""].peerDependencies, manifest.peerDependencies);
   assert.equal(semver.satisfies("0.2.3-alpha.1", manifest.engines.dsh), false);
 });
 
 test("host versions below rc.5 and unverified later versions are unsupported", () => {
-  for (const version of ["0.2.1", "0.2.1-rc.2", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.6", "0.2.2-rc.10", "0.2.2"]) {
+  for (const version of ["0.2.1", "0.2.1-rc.2", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.6", "0.2.2-rc.10", "0.2.2", "0.2.3-alpha.4"]) {
     assert.equal(semver.satisfies(version, manifest.engines.dsh), false, version);
   }
   for (const version of supported) assert.ok(semver.satisfies(version, manifest.engines.dsh), version);

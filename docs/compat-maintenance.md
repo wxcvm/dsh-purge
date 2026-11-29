@@ -1,6 +1,14 @@
 # 维护预览版：1.1.71-compat.2
 
-> 历史维护快照（2026-10-29），下文记录当时的测试结果，不代表当前支持范围。当前最低宿主版本为 `0.2.2-rc.5`，旧版夹具命令不再适用于主线。
+## 当前宿主兼容策略
+
+最低版本是 `0.2.2-rc.5`（含），`package.json#engines.dsh` 精确列出 RC5、`0.2.3-alpha.2` 和 `0.2.3-alpha.3`。RC5 仍是默认夹具；Alpha3 使用官方 Cordis `4.2.0-alpha.2` 及 Native/PTC Registry。Alpha2、Alpha3 官方宿主要求内置 Node `^24.22.3 || >=26.13.1`，与 Purge 独立命令的 Node 声明分开。
+
+安装前需定位实际宿主，Windows 独立更新器用 `-InstallRoot` 选定安装目录；手动补 profile 可用 `DSH_PURGE_HOST_ROOT` 指向同一目录。更早的宿主先升级 Harness；较新的未验证版本不会因为达到版本下限而被当作兼容。此检查不限制状态查看、卸载、导出和备份恢复。直接调用第三方包管理器时，Purge 的 postinstall 仅能控制自己的 profile 写入，不能撤销包管理器已执行的动作。
+
+官方 Alpha3：[发行说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)、[固定源码](https://github.com/deepseek-ai/deepseek-harness/tree/841f76d3c51966375ebed9b25512ebce4ac02079)。夹具、真实 Desktop/Provider、发布分别验收。
+
+> 历史维护快照（2026-10-29）：下文记录当时的测试结果，旧版夹具命令不再适用于主线。
 
 ## 状态与基线
 

@@ -233,7 +233,9 @@ function processEvidence() {
   return { observed: null, reason: 'process-query-unavailable', loadedPluginVerified: false };
 }
 
-// Official 0.2.3-alpha.2 runtime requirement; disk metadata only.
+// Official Alpha 2 / Alpha 3 Node requirement; disk metadata only.
+const previewNodeRange = '^24.22.3 || >=26.13.1';
+const previewHosts = new Set(['0.2.3-alpha.2', '0.2.3-alpha.3']);
 // https://github.com/deepseek-ai/deepseek-harness/blob/4b399c39a6d1479cd84ca591b4d7c88e24d38a96/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md
 // Classify fixed runtime paths without traversing redirected directories.
 function runtimeFileState(resources, rel) {
@@ -257,11 +259,13 @@ function runtimeFileState(resources, rel) {
   return 'unverified';
 }
 
-function alpha2NodeEvidence(resources, desktopVersion) {
+function nodeEvidence(resources, desktopVersion) {
   const result = {
     nodeVersionOnDisk: null,
     runtimeManifestValid: null,
-    alpha2NodeRequirement: desktopVersion === '0.2.3-alpha.2' ? '^24.22.3 || >=26.13.1' : null,
+    nodeRequirement: previewHosts.has(desktopVersion) ? previewNodeRange : null,
+    nodeRequirementMet: null,
+    alpha2NodeRequirement: desktopVersion === '0.2.3-alpha.2' ? previewNodeRange : null,
     alpha2NodeRequirementMet: null,
   };
   const runtime = path.join(resources, 'runtime');
@@ -279,10 +283,11 @@ function alpha2NodeEvidence(resources, desktopVersion) {
   const [major, minor, patch] = match.slice(1).map(Number);
   if (![major, minor, patch].every(Number.isSafeInteger)) return result;
   result.nodeVersionOnDisk = [major, minor, patch].join('.');
-  if (result.alpha2NodeRequirement !== null) {
-    result.alpha2NodeRequirementMet =
+  if (result.nodeRequirement !== null) {
+    result.nodeRequirementMet =
       (major === 24 && (minor > 22 || (minor === 22 && patch >= 3))) ||
       (major === 26 && (minor > 13 || (minor === 13 && patch >= 1))) || major > 26;
+    if (result.alpha2NodeRequirement !== null) result.alpha2NodeRequirementMet = result.nodeRequirementMet;
   }
   return result;
 }
@@ -305,7 +310,8 @@ export function inspectReadOnlyDesktopEvidence({
     desktop: {
       executableFound: false, manifestValid: false, version: null, layout: 'unknown',
       unpackedManifestValid: null, unpackedVersionMismatch: null, runtimeFilesComplete: null, missingRuntimeFiles: [],
-      nodeVersionOnDisk: null, runtimeManifestValid: null, alpha2NodeRequirement: null, alpha2NodeRequirementMet: null,
+      nodeVersionOnDisk: null, runtimeManifestValid: null, nodeRequirement: null, nodeRequirementMet: null,
+      alpha2NodeRequirement: null, alpha2NodeRequirementMet: null,
       unverifiedRuntimeFiles: [],
     },
     process: probeProcesses ? processEvidence() : { observed: null, reason: 'not-requested', loadedPluginVerified: false },
@@ -351,7 +357,7 @@ export function inspectReadOnlyDesktopEvidence({
   evidence.desktop.unverifiedRuntimeFiles = runtimeStates.filter(([, state]) => state === 'unverified').map(([rel]) => rel);
   evidence.desktop.runtimeFilesComplete = evidence.desktop.missingRuntimeFiles.length > 0 ? false
     : evidence.desktop.unverifiedRuntimeFiles.length > 0 ? null : true;
-  Object.assign(evidence.desktop, alpha2NodeEvidence(resources, evidence.desktop.version));
+  Object.assign(evidence.desktop, nodeEvidence(resources, evidence.desktop.version));
   return evidence;
 }
 

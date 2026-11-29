@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { profileHostVersion, requireSupportedHost, runningHostVersion } from "../lib/host-support.js";
 import {
   PURGE_NAME as NAME,
   ensureProfileBodyInsert,
@@ -64,11 +65,18 @@ function main() {
   const profileDir = findProfileDir();
   if (!profileDir) return;
 
-  const fp = path.join(profileDir, "package.json");
-  const pkg = readJson(fp);
-  if (!pkg) {
-    process.stderr.write(`dsh-purge: cannot read ${fp}\n`);
-    process.exit(1);
+  try {
+    const profile = path.basename(profileDir);
+    const host = profileHostVersion(profileDir, {
+      runningVersion: runningHostVersion(), env: { ...process.env, DSH_PROFILE: profile },
+    });
+    requireSupportedHost(host, undefined, profile);
+  } catch (error) {
+    // A third-party package manager may already have unpacked files. Do not
+    // activate the bundle or touch any profile metadata without host evidence.
+    process.stderr.write(`dsh-purge: ${error.message}\n`);
+    process.exitCode = 1;
+    return;
   }
   const bundles = ensureProfileBundles(profileDir);
   process.stdout.write(bundles.wrote

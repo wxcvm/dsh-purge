@@ -17,6 +17,20 @@ try {
   }
 
   $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\package.json') -Raw | ConvertFrom-Json).version
+  $hostPkg = Join-Path $profile 'node_modules\@deepseek-ai\dsh'
+  New-Item -ItemType Directory -Path $hostPkg -Force | Out-Null
+  $hostManifest = Join-Path $hostPkg 'package.json'
+  Set-Content -LiteralPath $hostManifest -Value '{"name":"@deepseek-ai/dsh","version":"0.2.2-rc.5"}' -NoNewline
+  # Use one verified local candidate for the transaction tests, without network.
+  $packageRoot = Join-Path $fixture 'local-source'
+  New-Item -ItemType Directory -Path (Join-Path $packageRoot 'package') -Force | Out-Null
+  $localManifest = Join-Path $packageRoot 'package\package.json'
+  $engines = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\package.json') -Raw | ConvertFrom-Json).engines
+  $candidate = @{name='dsh-purge';version=$version;engines=$engines} | ConvertTo-Json -Compress
+  Set-Content -LiteralPath $localManifest -Value $candidate -NoNewline
+  $localArchive = Join-Path $fixture 'local package.tgz'
+  & tar.exe -czf $localArchive -C $packageRoot package
+  if ($LASTEXITCODE -ne 0) { throw 'Could not create local archive fixture' }
   $manifest = '{"name":"dsh-profile-desktop","dsh":{"profile":{"bundles":["dsh-purge"]}},"dependencies":{"dsh-purge":"pinned-old-source"}}'
   $originalPluginManifest = '{"version":"' + $version + '"}'
   Set-Content -LiteralPath (Join-Path $profile 'package.json') -Value $manifest -NoNewline
@@ -52,8 +66,8 @@ exit /b 7
   $env:PATH = $bin + [IO.Path]::PathSeparator + $env:PATH
 
   $failure = $null
-  try { & $updater -DshHome $fixture } catch { $failure = $_ }
-  if ($null -eq $failure) { throw 'Expected failed package upgrade' }
+  try { & $updater -DshHome $fixture -LocalPackage $localArchive } catch { $failure = $_ }
+  if ($null -eq $failure -or $failure.Exception.Message -notlike '*pnpm add failed with code 9*') { throw 'Expected failed package upgrade after preflight' }
   if ((Get-Content -LiteralPath (Join-Path $profile 'package.json') -Raw) -ne $manifest) {
     throw 'Profile manifest was not restored'
   }

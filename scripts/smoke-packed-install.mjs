@@ -98,6 +98,7 @@ try {
     'lib/redteam/ui.js', 'lib/redteam/tools.js', 'lib/redteam/agent-work-items.js',
     'bin/dsh-purge.js', 'cordis.patch.yml', 'skills/redteam/deepseek-web-intel.md',
     'maintenance/Harness-Recovery.ps1', 'maintenance/update-health.mjs', 'scripts/prepare-official-update.mjs',
+    'lib/host-support.js', 'scripts/require-host-compat.mjs',
   ]) {
     assert.ok(statSync(path.join(installed, file)).isFile(), 'missing packed runtime file: ' + file);
   }

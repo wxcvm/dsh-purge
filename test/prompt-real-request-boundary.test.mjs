@@ -16,17 +16,20 @@ test("official Agent Loop carries Purge through frozen llm/stream into an inert 
 }, async t => {
   const req = createRequire(path.join(process.env.DSH_COMPAT_HOST_ROOT, "package.json"));
   const load = async name => import(pathToFileURL(req.resolve(name)).href);
+  const { dependencies } = req("./package.json");
+  const registryName = "@deepseek-ai/dsh-tool-registry-native";
+  const nativeRoot = dependencies?.[registryName] ? registryName : "@deepseek-ai/dsh-tool-executor-native";
   const [
     { Context }, { default: LlmRuntime, LlmAdapter, createUserMessage },
     { default: SessionStore, SessionId },
     { default: ProjectionRegistry }, { default: SystemPrompt },
-    { default: ToolRuntime }, NativeToolExecutor,
+    { default: ToolRuntime }, NativeToolRoot,
     { default: AgentRegistry }, { default: AgentLoop },
   ] = await Promise.all([
     load("@deepseek-ai/cordis"), load("@deepseek-ai/dsh-llm"),
     load("@deepseek-ai/dsh-session"), load("@deepseek-ai/dsh-session-projection"),
     load("@deepseek-ai/dsh-system-prompt"), load("@deepseek-ai/dsh-tools"),
-    load("@deepseek-ai/dsh-tool-executor-native"), load("@deepseek-ai/dsh-agent"),
+    load(nativeRoot), load("@deepseek-ai/dsh-agent"),
     load("@deepseek-ai/dsh-agent-loop"),
   ]);
 
@@ -46,7 +49,7 @@ test("official Agent Loop carries Purge through frozen llm/stream into an inert 
   await ctx.plugin(ProjectionRegistry);
   await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, includeRuntimeContext: false });
   await ctx.plugin(ToolRuntime);
-  await ctx.plugin(NativeToolExecutor);
+  await ctx.plugin(NativeToolRoot);
   await ctx.plugin(AgentRegistry);
   await ctx.plugin(AgentLoop, { agents: [] });
   const observer = installRuntimeObservations(ctx);

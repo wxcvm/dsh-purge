@@ -511,6 +511,25 @@ test('official alpha.2 Node floor is checked against disk metadata without execu
   assert.equal(older.desktop.alpha2NodeRequirementMet, null);
 });
 
+test('Alpha 3 Node floor uses the selected Desktop runtime, not the running Node', t => {
+  const f = workspace(t);
+  fs.writeFileSync(path.join(f.resources, 'app', 'package.json'),
+    JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.2.3-alpha.3' }));
+  const manifest = path.join(f.resources, 'runtime', 'versions.json');
+  fs.mkdirSync(path.dirname(manifest), { recursive: true });
+  const inspect = () => inspectReadOnlyDesktopEvidence({ exe: f.exe, home: f.home, root: f.root }).desktop;
+  assert.equal(inspect().nodeRequirementMet, null);
+  for (const [node, expected] of [['24.22.2', false], ['24.22.3', true], ['25.0.0', false],
+    ['26.13.0', false], ['26.13.1', true]]) {
+    fs.writeFileSync(manifest, JSON.stringify({ node, pnpm: '11.28.5' }));
+    const result = inspect();
+    assert.equal(result.nodeVersionOnDisk, node);
+    assert.equal(result.nodeRequirement, '^24.22.3 || >=26.13.1');
+    assert.equal(result.nodeRequirementMet, expected);
+    assert.equal(result.alpha2NodeRequirement, null);
+  }
+});
+
 test('linked runtime manifest is not read for alpha.2 Node evidence', t => {
   const f = workspace(t);
   fs.writeFileSync(path.join(f.resources, 'app', 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.2.3-alpha.2' }));
