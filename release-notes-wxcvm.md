@@ -1,3 +1,14 @@
+# 1.1.92-wxcvm.36
+
+## 中文
+
+跨平台发布修正版，功能与 `.35` 相同。`.35` 的 Windows 回滚测试在 Ubuntu CI 上选择了 Windows 管理操作，被生产权限检查正确拒绝；本版改为按宿主选择 Windows 休眠恢复或 Linux 审计恢复，继续验证同一套真实执行与回滚语义。
+
+- 生产权限与平台检查未放宽。
+- 本地全量：2307 tests / 2278 pass / 0 fail / 29 skipped。
+- CI：`e8cba5fd85830e47269c75d310df43baa16fa27a` 的 Local Compatibility（Windows + Ubuntu + WSL）已通过。
+- 包含 `.35` 全部反取证/反溯源、ARTEX 合并、会话后端、渗透链、计划持久化和上游全分支审计。
+
 # 1.1.92-wxcvm.35
 
 ## 中文
