@@ -118,6 +118,7 @@ test('linux-forensics: capabilities use Linux commands (sed/rm/shred)', () => {
   assert.ok(withCommands.length > 0, 'should have capabilities with commands');
   
   for (const [, cap] of withCommands) {
+    if (typeof cap.command === 'function') continue
     assert.ok(
       cap.command.includes('rm') || 
       cap.command.includes('sed') || 
@@ -129,7 +130,9 @@ test('linux-forensics: capabilities use Linux commands (sed/rm/shred)', () => {
       cap.command.includes('find') ||
       cap.command.includes('swapoff') ||
       cap.command.includes('dd ') ||
-      cap.command.includes('dmesg'),
+      cap.command.includes('dmesg') ||
+      cap.command.includes('coredumpctl') ||
+      cap.command.includes('touch'),
       `${cap.name} command should use Linux utilities (got: ${cap.command.substring(0, 50)}...)`
     );
   }

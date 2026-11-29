@@ -24,7 +24,7 @@ test('shell-executor: dry-run returns simulated results', async () => {
   const result = await executor.executeCommand('echo "test"');
 
   assert.equal(result.status, 'simulated');
-  assert.equal(result.exitCode, 0);
+  assert.equal(result.exitCode, null);
   assert.ok(result.stdout.includes('DRY RUN'));
 });
 
@@ -53,7 +53,8 @@ test('shell-executor: getState returns summary', async () => {
   
   const state = executor.getState();
   
-  assert.equal(state.successCount, 2);
+  assert.equal(state.successCount, 0);
+  assert.equal(state.summary.simulated, 2);
   assert.equal(state.failureCount, 0);
   assert.equal(state.dryRun, true);
 });

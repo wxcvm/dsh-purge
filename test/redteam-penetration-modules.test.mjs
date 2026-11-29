@@ -60,21 +60,23 @@ test('internal-recon: queryLDAP returns users/computers/groups', async () => {
 
 /* ───────────────────────── LateralExecutor ───────────────────────── */
 
-test('lateral-executor: executeSSH runs command in dry-run', async () => {
+test('lateral-executor: executeSSH plans without fabricating access in dry-run', async () => {
   const lateral = new LateralExecutor({ dryRun: true })
   const result = await lateral.executeSSH('192.168.1.100',
     { username: 'user', password: 'pass' }, 'whoami')
-  assert.equal(result.success, true)
-  assert.ok(result.stdout)
+  assert.equal(result.success, false)
+  assert.equal(result.planned, true)
+  assert.equal(result.stdout, '')
   assert.equal(result.command, 'whoami')
 })
 
-test('lateral-executor: executeWinRM runs PowerShell in dry-run', async () => {
+test('lateral-executor: executeWinRM plans without fabricating access in dry-run', async () => {
   const lateral = new LateralExecutor({ dryRun: true })
   const result = await lateral.executeWinRM('192.168.1.100',
     { username: 'admin', password: 'pass', domain: 'DOMAIN' }, 'whoami')
-  assert.equal(result.success, true)
-  assert.ok(result.stdout)
+  assert.equal(result.success, false)
+  assert.equal(result.planned, true)
+  assert.equal(result.stdout, '')
 })
 
 test('lateral-executor: passwordSpray returns valid credentials', async () => {
@@ -175,12 +177,13 @@ test('privesc-engine: Linux opportunities include sudo abuse', async () => {
   assert.ok(result.opportunities.some((o) => o.method === 'sudo-nopasswd'))
 })
 
-test('privesc-engine: executePrivesc elevates to SYSTEM in dry-run', async () => {
+test('privesc-engine: dry-run plans without elevating to SYSTEM', async () => {
   const privesc = new PrivescEngine({ dryRun: true })
   const result = await privesc.executePrivesc('192.168.1.100',
     { username: 'user', password: 'pass', currentPrivilege: 'user' }, 'uac-bypass')
-  assert.equal(result.success, true)
-  assert.equal(result.newPrivilege, 'SYSTEM')
+  assert.equal(result.success, false)
+  assert.equal(result.planned, true)
+  assert.equal(result.newPrivilege, null)
   assert.ok(result.command)
 })
 

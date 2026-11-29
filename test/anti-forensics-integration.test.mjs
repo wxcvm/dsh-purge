@@ -40,9 +40,8 @@ test('集成：配置到编排器的流转', async () => {
   const agent = new AntiForensicsAgent({ config })
   const result = await agent.executeFullCleanup({}, 'balanced')
 
-  assert.equal(result.success, true, `Expected success but got error: ${result.error}`)
-  assert.ok(result.auditId)
-  assert.ok(result.cleaned.length >= 0)
+  assert.equal(result.planned, true, `Expected a dry-run plan but got error: ${result.error}`)
+  assert.ok(result.simulated.length >= 0)
 })
 
 test('集成：多个清除策略的能力对应', () => {
@@ -85,8 +84,8 @@ test('集成：隐私状态评估影响清除建议', async () => {
   // 根据隐私状态选择不同的清除策略
   if (posture.overallRisk === 'critical') {
     const result = await agent.executeFullCleanup({}, 'aggressive')
-    assert.equal(result.success, true)
-    assert.ok(result.cleaned.length >= 10, '激进模式应包含多个清除能力')
+    assert.equal(result.planned, true)
+    assert.ok(result.simulated.length >= 10, '激进模式应包含多个清除能力')
   }
 })
 
@@ -105,7 +104,7 @@ test('集成：预览模式不实际清除', async () => {
   const agent = new AntiForensicsAgent()
   agent.config.dryRun = true
 
-  const preview = await agent.previewCleanup({}, 'comprehensive')
+  const preview = await agent.previewCleanup({}, 'balanced')
   assert.equal(preview.success, true)
   assert.ok(preview.capabilities)
   assert.ok(Array.isArray(preview.targetArtifacts))
@@ -156,11 +155,11 @@ test('集成：Subagent 间的隐私配置传递', async () => {
   })
 
   const result = await agent.executeFullCleanup({}, 'balanced')
-  assert.equal(result.success, true)
+  assert.equal(result.planned, true)
 
   // 验证配置一致性
   assert.ok(result.report)
-  assert.ok(result.cleaned.length > 0)
+  assert.ok(result.simulated.length > 0)
 })
 
 test('集成：错误处理与恢复', async () => {
@@ -173,7 +172,8 @@ test('集成：错误处理与恢复', async () => {
 
   // 验证错误不会影响后续操作
   const goodResult = await agent.executeCapability('shellhistory-cleanup', true)
-  assert.equal(goodResult.success, true)
+  assert.equal(goodResult.success, false)
+  assert.equal(goodResult.planned, true)
 })
 
 test('集成：多个清除操作的独立审计追踪', async () => {
@@ -195,12 +195,12 @@ test('集成：预览与实际执行的一致性', async () => {
   const agent = new AntiForensicsAgent()
   agent.config.dryRun = true
 
-  const preview = await agent.previewCleanup({}, 'comprehensive')
-  const execute = await agent.executeFullCleanup({}, 'comprehensive')
+  const preview = await agent.previewCleanup({}, 'aggressive')
+  const execute = await agent.executeFullCleanup({}, 'aggressive')
 
   // 预览的能力数应与执行相同或接近
   assert.ok(preview.capabilities.length > 0)
-  assert.ok(execute.cleaned.length >= 0)
+  assert.ok(execute.simulated.length >= 0)
 })
 
 test('集成：隐私姿态评估与清除能力的对应', async () => {

@@ -21,6 +21,6 @@ enabled: true
   - 其他测绘平台（ZoomEye/Quake/Hunter/Netlas）：作战台提供网页入口
 
 ## 落库要求
-每条发现调用 redteam_asset_upsert，provenance 固定为 `passive`，tool 记录具体数据源。
+每条发现调用 `redteam_asset_add`，provenance 固定为 `passive`，tool 记录具体数据源。
 
 

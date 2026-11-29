@@ -11,7 +11,7 @@ for (const path of ['lib/redteam/client.js', 'client.js']) {
     }
     assert.match(env, /section === 'local-search' \? h\(React\.Fragment, null,/)
     assert.ok(env.includes("section === 'privacy' ? h(LowImpactTab, { engagement: props.engagement, refreshKey, visible: props.visible !== false, embedded: true })"))
-    assert.ok(src.includes("initialSection: st.tab === 'low-impact' ? 'privacy' : st.tab === 'local-search' ? 'local-search' : 'summary'")) 
+    assert.ok(src.includes("initialSection: st.tab === 'low-impact' ? 'privacy' : st.tab === 'local-search' ? 'local-search' : st.tab === 'artex' ? 'artex' : 'summary'"))
     assert.match(env, /h\(LocalAssetSearchTab, \{ engagement: props.engagement, refreshKey \}\)/)
     assert.match(env, /测绘偏好在本页单独保存/)
     assert.match(env, /更多设置/)

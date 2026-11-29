@@ -120,7 +120,8 @@ test('forensics-evasion: dry-run simulates all operations without side effects',
   
   // All results should be simulated
   for (const res of result.results) {
-    assert.equal(res.dryRun, true, 'each result should be marked dryRun');
+    if (res.status === 'unsupported') continue
+    assert.equal(res.dryRun, true, 'each supported result should be marked dryRun');
     assert.equal(res.status, 'simulated', 'should show simulated status');
   }
 });
@@ -137,7 +138,7 @@ test('forensics-evasion: verify returns compliance report', async () => {
   assert.ok(report.timestamp, 'should have timestamp');
   assert.ok(Array.isArray(report.completedCapabilities), 'should list completed');
   assert.ok(Array.isArray(report.failedCapabilities), 'should list failed');
-  assert.ok(['compliant', 'non-compliant'].includes(report.status));
+  assert.ok(['not-verified-dry-run', 'not-compliant', 'executed', 'partial'].includes(report.status));
 });
 
 test('forensics-evasion: reversible capabilities marked appropriately', () => {

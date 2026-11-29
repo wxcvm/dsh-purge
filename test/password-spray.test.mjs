@@ -113,7 +113,7 @@ test('sprayHTTP detects success pattern', async () => {
       'pass',
       ['admin', 'root'],
       ['admin', 'wrong'],
-      { rateLimit: 100 } // 快速模式用于测试
+      { rateLimit: 100, successPattern: /Login successful/i }
     )
 
     assert.equal(result.checked, 4) // 2 users × 2 passwords
@@ -125,16 +125,16 @@ test('sprayHTTP detects success pattern', async () => {
   }
 })
 
-test('spraySSH returns candidate credentials with rate limit', async () => {
+test('spraySSH never labels unauthenticated candidates as valid', async () => {
   const result = await spraySSH(
     ['192.168.1.100', '192.168.1.101'],
     ['root', 'admin'],
     ['password', '123456'],
-    { rateLimit: 100, port: 22 }
+    { rateLimit: 100, port: 22, probe: async () => ({ reachable: true }) }
   )
 
-  // 由于无实际 SSH 连接，应返回候选列表
-  assert.ok(Array.isArray(result.valid))
+  // 无认证后端时不能伪造有效凭据。
+  assert.equal(result.valid.length, 0)
   assert.equal(result.checked, 8) // 2 hosts × 2 users × 2 passwords
 })
 

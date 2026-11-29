@@ -1089,6 +1089,12 @@ _交付用 score_report（只收已得分项，附可重放原始请求）；rep
 
 参数：`engagement`、`starting_host`（必填，已控内网立足点 IP）、`tunnel_listen`（如 `socks5://127.0.0.1:1080`，仅作提示，本工具不自动套代理）、`username`、`password`、`cred_type`（local/domain/admin）、`mode`、`target_network`、`exfiltrate`、`max_parallel`、`dry_run`、`confirm`。
 
+### `redteam_forensics`
+【作战智能体】反取证/反溯源统一入口，不再需要页面点击。主会话可用原生 `subagent`，任务首行写 `redteamRole: forensics` 委派。`status` 盘点姿态，`preview` 干运行，`execute` 按 safe/balanced/aggressive 编排，`capability` 执行单项，`rollback` 只处理已执行回执中的可逆项。真实操作必须 `dry_run:false + confirm:true`；模拟不算真实清除，本机痕迹减少也不证明远端日志已消失。
+
+### `redteam_plan`
+【作战规划】在靶标目录持久化目标、授权范围、ISO deadline、噪声预算、停止条件和攻击假设。`op=set` 写计划，`op=hypothesis` 添加路径，`op=hypothesis_update` 将假设收口为 confirmed/refuted/abandoned，`op=get` 读取。上下文压缩后仍以库内计划为准。
+
 ## 典型调用链
 
 ```

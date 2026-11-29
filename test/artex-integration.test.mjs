@@ -100,13 +100,15 @@ test('status separates live ARTEX from binary existence and never reports creden
   assert.equal(offline.toolCount, 1, 'installed tools remain reusable while service is stopped')
 })
 
-test('ARTEX is absent from main navigation; existing read-only bridge is unchanged', () => {
+test('ARTEX is mounted inside Environment without a standalone navigation page', () => {
   const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   const source = readFileSync(new URL('../lib/redteam/client.js', import.meta.url), 'utf8')
   const server = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
   assert.match(source, /function ArtexTab\(props\)/)
+  assert.match(source, /\['artex', 'ARTEX 联动'\]/)
   assert.doesNotMatch(source, /\['artex', 'ARTEX'\]/)
-  assert.match(source, /else if \(st\.tab === 'artex'\) body = h\(ArtexTab, \{ engagement: eng,/)
+  assert.match(source, /section === 'artex' \? h\(ArtexTab, props\.artexProps/)
+  assert.match(source, /st\.tab === 'artex' \? 'artex' : 'summary'/)
   assert.match(source, /onGotoAsset: \(assetId\) =>/)
   assert.match(source, /onGotoFindings: \(assetId\) =>/)
   assert.match(client, /function ArtexTab\(props\)/)

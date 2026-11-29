@@ -43,7 +43,7 @@ test('internal-agent: maps ports to attack methods', () => {
   const methods = agent._getAttackMethodsForAsset({
     ip: '192.168.1.100', ports: [22, 139, 445, 1433, 5985],
   })
-  assert.deepEqual(methods, ['ssh', 'smb', 'smb', 'db', 'winrm'])
+  assert.deepEqual(methods, ['ssh', 'smb', 'db', 'winrm'])
 })
 
 test('internal-agent: tracks discovered assets', () => {
@@ -125,9 +125,49 @@ test('internal-agent: simulation and unsupported requests never invoke execution
     assert.equal(result.assets_discovered, null)
     assert.equal(result.hosts_compromised, null)
     assert.equal(result.data_sources, null)
-    assert.deepEqual(result.chain, [])
+    assert.deepEqual(result.chain, dryRun ? result.chain : [])
     assert.ok(result.audit_id)
   }
+})
+
+test('internal-agent: dry-run chain returns audit id and stops on empty recon', async () => {
+  const agent = new InternalAgent({ dryRun: true })
+  // 目标无存活主机：不得伪造入侵结果
+  agent.recon.scanLiveHosts = async () => ({ success: true, hosts: [] })
+
+  const result = await agent.executeInternalChain(
+    '192.168.1.100',
+    { username: 'admin', password: 'pass', type: 'local' },
+    'recon-first',
+    {},
+  )
+
+  assert.equal(result.success, false, 'no live hosts must not claim success')
+  assert.ok(result.audit_id)
+  assert.ok(Array.isArray(result.chain))
+})
+
+test('internal-agent: dry-run never calls recon backends', async () => {
+  const agent = new InternalAgent({ dryRun: true })
+  agent.recon.scanLiveHosts = async () => { throw new Error('must not scan in dry-run') }
+
+  const result = await agent.executeInternalChain(
+    '192.168.1.100',
+    { username: 'admin', password: 'pass' },
+  )
+
+  assert.equal(result.success, false)
+  assert.equal(result.planned, true)
+  assert.equal(result.hosts_compromised, null)
+  assert.ok(result.audit_id)
+})
+
+test('internal-agent: real recon failure is reported, not swallowed', async () => {
+  const agent = new InternalAgent({ dryRun: false, executionBackend: { verified: true } })
+  agent.recon.scanLiveHosts = async () => { throw new Error('Network unreachable') }
+  const result = await agent.executeInternalChain('192.168.1.100', { username: 'admin', password: 'pass' })
+  assert.equal(result.success, false)
+  assert.match(result.error, /Network unreachable/)
 })
 
 test('internal-agent: cleanup delegates to anti-forensics agent', async () => {
@@ -138,6 +178,7 @@ test('internal-agent: cleanup delegates to anti-forensics agent', async () => {
   ]
   agent.forensics.executeFullCleanup = async () => ({
     success: true,
+    dryRun: false,
     cleaned: ['192.168.1.10', '192.168.1.20'],
     auditId: 'cleanup-123',
   })

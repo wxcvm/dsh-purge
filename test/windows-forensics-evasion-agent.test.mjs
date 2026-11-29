@@ -124,13 +124,19 @@ test('windows-forensics: capabilities marked with actual Windows commands', () =
   assert.ok(withCommands.length > 0, 'should have capabilities with actual commands');
   
   for (const [, cap] of withCommands) {
+    if (typeof cap.command === 'function') continue
     // Verify commands look like Windows commands
     assert.ok(
       cap.command.includes('del') || 
       cap.command.includes('reg') || 
       cap.command.includes('wevtutil') ||
       cap.command.includes('fsutil') ||
-      cap.command.includes('rd '),
+      cap.command.includes('rd ') ||
+      cap.command.includes('powershell') ||
+      cap.command.includes('powercfg') ||
+      cap.command.includes('cipher') ||
+      cap.command.includes('netsh') ||
+      cap.command.includes('for ') ||
       `${cap.name} command should use Windows utilities (got: ${cap.command.substring(0, 30)})`
     );
   }

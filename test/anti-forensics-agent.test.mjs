@@ -162,7 +162,8 @@ test('AntiForensicsAgent: 完整清除流程（干运行）', async () => {
   const agent = new AntiForensicsAgent()
   agent.config.dryRun = true
   const result = await agent.executeFullCleanup({}, 'balanced', 'auto')
-  assert.equal(result.success, true)
+  assert.equal(result.success, false)
+  assert.equal(result.planned, true)
   assert.ok(result.auditId)
   assert.ok(result.report)
   assert.ok(Array.isArray(result.cleaned))

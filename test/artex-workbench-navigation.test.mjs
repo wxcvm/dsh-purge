@@ -63,7 +63,7 @@ test('ARTEX refresh ignores superseded replies and clears stale online state on 
   for (const path of ['../lib/redteam/client.js', '../client.js']) {
     const src = readFileSync(new URL(path, import.meta.url), 'utf8')
     const begin = src.indexOf('      const artexRefreshRevision = React.useRef(0)')
-    const end = src.indexOf('      React.useEffect(() => { refresh(); loadPaths() }, [])', begin)
+    const end = src.indexOf('      React.useEffect(() => { refresh(); loadPaths(); refreshKnowledge() }, [props.refreshKey])', begin)
     assert.ok(begin >= 0 && end > begin, path)
     let state = { online: true }, error = '', busy = false
     const pending = []

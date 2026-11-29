@@ -91,8 +91,9 @@ test('作战智能体工具：注册、默认干运行、范围门禁', async (t
   assert.equal(dryInternal.actual_execution, false)
   assert.equal(dryInternal.stages_recorded, 0)
   assert.equal(dryInternal.assets_discovered, null)
+  redteam.listTunnels = () => [{ status: 'active', legit: true, listen: 'socks5://127.0.0.1:1080' }]
   const unsupported = JSON.parse(await campaignTool.execute({
-    engagement: internalHome, starting_host: '10.0.0.5', confirm: true, dry_run: false,
+    engagement: internalHome, starting_host: '10.0.0.5', tunnel_listen: 'socks5://127.0.0.1:1080', confirm: true, dry_run: false,
   }, {}))
   assert.equal(unsupported.ok, false)
   assert.equal(unsupported.status, 'unsupported')
