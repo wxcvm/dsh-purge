@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import semver from "semver";
 
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -26,4 +28,14 @@ test("host versions below rc.5 and unverified later versions are unsupported", (
     assert.equal(semver.satisfies(version, manifest.engines.dsh), false, version);
   }
   for (const version of supported) assert.ok(semver.satisfies(version, manifest.engines.dsh), version);
+});
+
+test("fixture builder rejects retired and unverified host versions", () => {
+  const script = fileURLToPath(new URL("../scripts/prepare-host-fixture.mjs", import.meta.url));
+  for (const version of ["0.2.1-rc.2", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.6"]) {
+    const result = spawnSync(process.execPath, [script, version], { encoding: "utf8", timeout: 10000 });
+    assert.ifError(result.error);
+    assert.notEqual(result.status, 0, version);
+    assert.match(result.stderr, /Unsupported host fixture/, version);
+  }
 });

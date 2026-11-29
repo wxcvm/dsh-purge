@@ -12,7 +12,7 @@ if (!modernHost.has(version)) {
   throw new Error('Unsupported host fixture: select 0.2.2-rc.5 or 0.2.3-alpha.2.');
 }
 const root = fileURLToPath(new URL('../', import.meta.url));
-const directory = path.join(root, '.scratch', 'hosts', modernHost.has(version) ? version + '-child-native' : version);
+const directory = path.join(root, '.scratch', 'hosts', version + '-child-native');
 const response = await fetch(`https://registry.npmjs.org/@deepseek-ai%2Fdsh-tools/${encodeURIComponent(version)}`);
 if (!response.ok) throw new Error(`official package metadata HTTP ${response.status}`);
 const metadata = await response.json();
@@ -52,9 +52,7 @@ for (const name of [
 ]) dependencies[name] = version;
 // rc.2+ dsh-llm imports dsh-error at runtime. The fixture deliberately installs
 // with --legacy-peer-deps, so explicitly pin this official peer/module.
-if (['0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', latestHost, alphaHost].includes(version)) {
-  dependencies['@deepseek-ai/dsh-error'] = version;
-}
+dependencies['@deepseek-ai/dsh-error'] = version;
 // Legacy tools import sandbox utilities; the 0.2.2 tool provider no longer does.
 if (metadata.peerDependencies?.['@deepseek-ai/dsh-sandbox']) {
   dependencies['@deepseek-ai/dsh-sandbox'] = version;
