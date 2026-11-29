@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const h = react.createElement;
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 
-		const CLIENT_BUILD_ID = "f8a925e7c74e08df";
+		const CLIENT_BUILD_ID = "8eca833252c77188";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -12675,6 +12675,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const evidenceScope = React.useRef({ revision: null })
       const [savedCheck, setSavedCheck] = React.useState(null)
       const [savedCheckBusy, setSavedCheckBusy] = React.useState(false)
+      const [runtimeInitBusy, setRuntimeInitBusy] = React.useState(false)
       const setDraft = (update) => {
         const next = typeof update === 'function' ? update(draftRef.current) : update
         draftRef.current = next
@@ -13107,6 +13108,25 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           () => setSavedCheckBusy(false))
       }
 
+      /* 运行时目录：预览只读；落盘必须由用户点按钮（create: true）。 */
+      const prepareRuntimeDirsNow = () => {
+        if (!canObserve() || busy || savedCheckBusy || runtimeInitBusy) return
+        const expectedRevision = evidenceScope.current.revision
+        if (expectedRevision === null) return
+        setRuntimeInitBusy(true); setMsg(null)
+        return api({ op: 'platformRuntimeDirsPrepare', create: true, expectedRevision })
+          .then((r) => {
+            if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '运行时目录初始化失败' }); return }
+            setSavedCheck(r)
+            const rd = r.runtimeDirs
+            setMsg({ ok: rd && rd.ok
+              ? ('运行时目录已就绪：新建 ' + rd.created.length + ' 个，保留 ' + rd.kept.length + ' 个')
+              : '运行时目录检查完成' })
+          })
+          .catch(() => setMsg({ err: '运行时目录初始化失败，请重试。' }))
+          .finally(() => setRuntimeInitBusy(false))
+      }
+
       const planForTask = () => {
         if (busy || taskBusy) return
         setTaskBusy(true)
@@ -13428,6 +13448,23 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                   : '已读取配置，目录检查尚未确认')
                 + ' · 工具路径 ' + readiness.located + '/' + readiness.total + checkedTime(savedCheck)),
             savedCheck && !savedCheck.ok ? h('p', { className: 'rt-err', role: 'alert' }, savedCheck.error) : null,
+            savedCheck && savedCheck.runtimeDirs ? h('div', { style: { marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--dsw-alias-border-l2)', fontSize: 12 } },
+              h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' } },
+                h('span', null, savedCheck.runtimeDirs.ok
+                  ? (savedCheck.runtimeDirs.pendingCount > 0
+                    ? '运行时数据目录：' + savedCheck.runtimeDirs.pendingCount + ' 个待创建（预览，不自动写盘）'
+                    : '运行时数据目录：已全部就绪（' + ((savedCheck.runtimeDirs.plan || []).length) + ' 项）')
+                  : ('运行时目录预览异常：' + (savedCheck.runtimeDirs.error || '未知错误'))),
+                savedCheck.runtimeDirs.ok && savedCheck.runtimeDirs.pendingCount > 0
+                  ? h('button', { type: 'button', className: 'rt-btn',
+                    disabled: busy || savedCheckBusy || runtimeInitBusy,
+                    onClick: prepareRuntimeDirsNow }, runtimeInitBusy ? '创建中…' : '初始化运行时目录')
+                  : null),
+              savedCheck.runtimeDirs.ok && Array.isArray(savedCheck.runtimeDirs.plan)
+                ? h('div', { className: 'rt-mono', style: { marginTop: 5, fontSize: 11, opacity: 0.82, lineHeight: 1.6 } },
+                  savedCheck.runtimeDirs.plan.map((item) =>
+                    h('div', { key: item.dir }, (item.exists ? '[已就绪] ' : '[待创建] ') + item.dir)))
+                : null) : null,
             dirty ? h('p', { className: 'rt-env-meta' }, '当前检查结果仍基于已保存配置；保存后自动检查。') : null,
             configIssues ? h('ul', { className: 'rt-env-issues' },
               badToolkit ? h('li', null, h('span', null, '已配置的工具箱目录不可用'),
@@ -19565,6 +19602,117 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			install("purge-bind");
 		}
 
+		/* 输入框提示词增强：宿主 conversation.input.dock 槽位。
+		   草稿从槽位 props.input.draft 读，写回走 conversation.input.for(actx).actions.setDraft，
+		   与宿主自己的编辑器同一条路径（保留撤销栈）。 */
+		function PurgePromptEnhanceDock(props) {
+			const input = props && props.input;
+			const draft = typeof input?.draft === "string" ? input.draft : "";
+			const phase = input?.phase || "plain";
+			const setDraft = typeof props?.setDraft === "function" ? props.setDraft : null;
+
+			const [busy, setBusy] = React.useState(false);
+			const [mode, setMode] = React.useState("");
+			const [undoDraft, setUndoDraft] = React.useState(null);
+			const [statusText, setStatusText] = React.useState("");
+			const abortRef = React.useRef(null);
+
+			React.useEffect(() => () => {
+				try { abortRef.current?.abort(); } catch { /* ignore */ }
+			}, []);
+
+			if (!setDraft) return null;
+
+			const canEnhance = !busy && phase === "plain" && draft.trim().length > 0;
+
+			const handleEnhance = async () => {
+				if (!canEnhance) return;
+				const snapshot = draft;
+				const ctrl = new AbortController();
+				abortRef.current = ctrl;
+				setBusy(true);
+				setStatusText("增强中…");
+				try {
+					const body = { draft: snapshot };
+					if (mode) body.mode = mode;
+					const res = await fetch("/dsh-purge/prompt-enhance", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify(body),
+						signal: ctrl.signal,
+					});
+					const payload = await res.json().catch(() => null);
+					if (!res.ok || payload?.ok !== true) {
+						setStatusText("增强失败：" + String(payload?.code || ("HTTP_" + res.status)));
+						return;
+					}
+					if (payload.unchanged === true || !payload.text) {
+						setStatusText("无需改写");
+						return;
+					}
+					setUndoDraft(snapshot);
+					setDraft(String(payload.text));
+					setStatusText("已增强" + (payload.mode ? " · " + payload.mode : ""));
+				} catch (err) {
+					if (err?.name !== "AbortError") setStatusText("增强异常：" + String(err?.message || err));
+				} finally {
+					if (abortRef.current === ctrl) abortRef.current = null;
+					setBusy(false);
+				}
+			};
+
+			const handleUndo = () => {
+				if (busy || typeof undoDraft !== "string") return;
+				const restore = undoDraft;
+				setUndoDraft(null);
+				setDraft(restore);
+				setStatusText("已撤销增强");
+			};
+
+			const btnStyle = {
+				height: 24, borderRadius: 6, padding: "0 9px", fontSize: 11.5,
+				background: "var(--dsw-alias-bg-layer-2, #1e293b)",
+				color: "var(--dsw-alias-label-primary, #e2e8f0)",
+				border: "1px solid var(--dsw-alias-border-l1, rgba(148,163,184,0.28))",
+			};
+
+			return h("div", {
+				role: "region",
+				"aria-label": "提示词增强工具栏",
+				"data-dsh-purge-prompt-enhance": "",
+				style: {
+					display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
+					padding: "4px 10px", fontSize: 12,
+					color: "var(--dsw-alias-label-secondary, #94a3b8)",
+				},
+			},
+				h("select", {
+					"aria-label": "增强模式",
+					value: mode,
+					disabled: busy,
+					onChange: (e) => setMode(e.target.value),
+					style: Object.assign({}, btnStyle, { padding: "0 6px" }),
+				},
+					h("option", { value: "" }, "增强：自动"),
+					h("option", { value: "official" }, "增强：官方"),
+					h("option", { value: "redteam" }, "增强：红队")),
+				h("button", {
+					type: "button",
+					disabled: !canEnhance,
+					onClick: handleEnhance,
+					style: Object.assign({}, btnStyle, { cursor: canEnhance ? "pointer" : "not-allowed", opacity: canEnhance ? 1 : 0.55 }),
+				}, busy ? "增强中…" : "提示词增强"),
+				typeof undoDraft === "string"
+					? h("button", {
+						type: "button",
+						disabled: busy,
+						onClick: handleUndo,
+						style: Object.assign({}, btnStyle, { background: "transparent", cursor: busy ? "not-allowed" : "pointer" }),
+					}, "撤销增强")
+					: null,
+				statusText ? h("span", { role: "status", style: { fontSize: 11.5 } }, statusText) : null);
+		}
+
 		function apply(ctx) {
 			purgeWorkspaceCtx = ctx;
 			if (typeof ctx.inject === "function") {
@@ -19577,6 +19725,35 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
 				name: "sidebar.panellist", id: PURGE_PANEL_ID, order: 6, label: "Purge 作战台",
 			}, PurgeWorkspaceIcon));
+			/* 输入框增强按钮：宿主把 zone={session,input} 传给 dock 槽位；
+			   写回走 conversation.input.for(actx).actions.setDraft，与宿主编辑器同一条路径。 */
+			try {
+				ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
+					name: "conversation.input.dock",
+					id: "dsh-purge-prompt-enhance",
+					order: 30,
+					inject: (sessionId) => {
+						const actx = ctx.sessions && typeof ctx.sessions.scope === "function"
+							? ctx.sessions.scope(sessionId) : undefined;
+						const conversation = actx && typeof actx.get === "function" ? actx.get("conversation") : undefined;
+						return {
+							setDraft: (text) => {
+								try {
+									const shell = conversation && conversation.input && typeof conversation.input.for === "function"
+										? conversation.input.for(actx) : undefined;
+									if (shell && shell.actions && typeof shell.actions.setDraft === "function") {
+										shell.actions.setDraft(String(text ?? ""));
+										return true;
+									}
+								} catch { /* 宿主版本差异：静默降级为不可用 */ }
+								return false;
+							},
+						};
+					},
+				}, PurgePromptEnhanceDock));
+			} catch (error) {
+				try { console.warn("[dsh-purge] prompt enhance dock skipped:", error); } catch { /* ignore */ }
+			}
 			if (ctx.uiConversation && ctx.uiConversation.events && typeof ctx.uiConversation.events.register === "function") {
 				ctx.uiConversation.events.register(purgeCommandInputDefinition);
 				ctx.slots.inject("conversation.chat.node", () => ctx.slots.register({

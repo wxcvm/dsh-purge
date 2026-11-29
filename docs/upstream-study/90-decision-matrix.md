@@ -97,6 +97,16 @@
 | 依赖漏洞 4 high | 必做 | ✅ 已清（proxy-agent 6→8，两处 import 做 ESM/CJS 双形态兼容） |
 
 细节见 `101-round4-report.md`。
+## 三之五、第五轮落地结果（2026-11-29）
+
+| 项 | 判定 | 状态 |
+| --- | --- | --- |
+| 宿主输入框提示词增强按钮 | 移植 | ✅ 已落地（`conversation.input.dock` 槽位，写回走 `conversation.input.for(actx).actions.setDraft`；三模式 + 撤销） |
+| `prepareRuntimeDirs` 作战台入口 | 移植（默认关） | ✅ 已落地（`configCheck.runtimeDirs` 只读预览；`platformRuntimeDirsPrepare` 显式落盘） |
+| `scripts/build-cve-db.mjs` `--fetch` | 移植 | ✅ 已落地（默认离线；条件请求 + 304 复用 + sha256 校验 + gzip 解压） |
+| `better-sqlite3` 真实库测试 | 必做 | ✅ 已落地（`^12.9.0`，补 `SQLITE_NOTADB` 分类；三条真实库用例转 pass） |
+
+细节见 `102-round5-report.md`。
 ## 四、下一轮建议顺序
 
 1. **补 H1–H4 的测试**（保护清单里四条行为目前零测试，最紧急）。

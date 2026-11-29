@@ -1,3 +1,35 @@
+# 1.1.92-wxcvm.34
+
+## 中文
+
+收尾版本。把上游研究里剩下的四项做完，并把 `better-sqlite3` 升到能在 Node 24 上直接跑预编译包的版本，情报底库的真实库测试从 skip 变成 pass。
+
+### ✨ 新增
+
+- **输入框提示词增强按钮**：接入宿主 `conversation.input.dock` 槽位（`dsh-purge-prompt-enhance`）。草稿从槽位 `input.draft` 读，写回走 `conversation.input.for(actx).actions.setDraft`（与宿主编辑器同一条路径，保留撤销栈）。支持自动 / 官方 / 红队三种模式，成功后提供「撤销增强」。
+- **作战台运行时目录入口**：`platformConfigGet` 现在附带 `runtimeDirs` 只读预览（dry-run，不写盘）；「本机配置检查」卡片列出每个目录的 `[已就绪]` / `[待创建]`，只有用户点「初始化运行时目录」才会调 `platformRuntimeDirsPrepare`（`create: true`）落盘。
+- **情报构建链 `--fetch`**：`scripts/build-cve-db.mjs` 默认仍完全离线；传 `--fetch` 时按源维护 `<文件>.meta.json`（etag / last-modified / sha256 / bytes / fetchedAt），有缓存就发条件请求，`304` 且本地哈希一致时复用缓存，`200` 落盘后重算哈希；支持 `--cache-dir` / `--sources` / `--source-url name=url` / `--fetch-only`。manifest 会带上 `fetched` 来源记录。
+
+### 🐛 修复
+
+- `better-sqlite3` 由 `^9.2.2` 升到 `^12.9.0`：v9 在 Node 24 上没有可用预编译包、本机也编不过（v8 头文件已移除 `CopyablePersistentTraits`）；v12 直接命中预编译产物，`sqliteAvailable()` 为 true。
+- `lib/redteam/cve-db.js` 补齐 `SQLITE_NOTADB` 识别：v12 把文件头校验推迟到第一次读 schema，非数据库文件会在 pragma 阶段抛错，之前被误判成 `BAD_SCHEMA`。
+
+### ✅ 验证
+
+- `npm test`：2257 tests / 2229 pass / 0 fail / 28 skipped
+- `npm audit`：0 vulnerabilities
+- `node scripts/build-client.mjs --check`：嵌入段与源码一致
+
+## English
+
+Closing release. Finishes the four remaining upstream items and moves `better-sqlite3` to a version that ships prebuilds for Node 24, so the real-database intel tests stop being skipped.
+
+- **Composer prompt-enhance button**: registers into the host `conversation.input.dock` slot (`dsh-purge-prompt-enhance`). The draft is read from `input.draft` and written back through `conversation.input.for(actx).actions.setDraft` (the host editor's own path, undo stack preserved). Auto / official / redteam modes, plus an undo action after a successful rewrite.
+- **Workbench runtime-directory entry**: `platformConfigGet` now carries a read-only `runtimeDirs` preview (dry-run, writes nothing); the local-config card lists each directory as ready or pending, and only an explicit click on "initialize runtime directories" calls `platformRuntimeDirsPrepare` with `create: true`.
+- **Intel build `--fetch`**: `scripts/build-cve-db.mjs` stays fully offline by default; with `--fetch` it keeps a `<file>.meta.json` sidecar (etag / last-modified / sha256 / bytes / fetchedAt), sends conditional requests, reuses the cache on `304` when the local hash still matches, and rehashes after a `200`. Supports `--cache-dir` / `--sources` / `--source-url name=url` / `--fetch-only`; the manifest records the `fetched` sources.
+- **Fixes**: `better-sqlite3` `^9.2.2` → `^12.9.0` (v9 has no Node 24 prebuild and does not compile locally; v12 resolves a prebuild and `sqliteAvailable()` is true), and `lib/redteam/cve-db.js` now recognises `SQLITE_NOTADB` so a non-database file is reported as `NOT_SQLITE` instead of `BAD_SCHEMA`.
+
 # 1.1.92-wxcvm.33
 
 ## 中文

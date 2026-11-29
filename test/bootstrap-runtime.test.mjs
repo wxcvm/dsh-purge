@@ -113,3 +113,27 @@ test('prepareRuntimeDirs previews by default and only writes on explicit opt-in'
     else process.env.REDTEAM_RUNTIME_CREATE = previous;
   }
 });
+
+test('platform settings expose a dry-run runtime preview and an explicit create op', async t => {
+  const { handlePlatformSettingsOp } = await import('../lib/redteam/platform-settings.js');
+  const home = tempRoot(t);
+  const root = path.join(home, 'redteam');
+
+  const read = handlePlatformSettingsOp(root, { op: 'platformConfigGet' });
+  assert.equal(read.ok, true);
+  assert.equal(read.configCheck.runtimeDirs.ok, true);
+  assert.equal(read.configCheck.runtimeDirs.dryRun, true);
+  assert.equal(read.configCheck.runtimeDirs.pendingCount, RUNTIME_DIRS.length);
+  assert.equal(fs.existsSync(path.join(root, 'kb')), false, 'reading config must not create directories');
+
+  const created = handlePlatformSettingsOp(root, {
+    op: 'platformRuntimeDirsPrepare', create: true, expectedRevision: read.configRevision,
+  });
+  assert.equal(created.ok, true);
+  assert.equal(created.runtimeDirs.created.length, RUNTIME_DIRS.length);
+  assert.equal(created.runtimeDirs.pendingCount, 0, 'plan is re-read after creation');
+  assert.equal(fs.existsSync(path.join(root, 'kb')), true);
+
+  const again = handlePlatformSettingsOp(root, { op: 'platformConfigGet' });
+  assert.equal(again.configCheck.runtimeDirs.pendingCount, 0);
+});
