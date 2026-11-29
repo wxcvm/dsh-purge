@@ -85,6 +85,18 @@
 | cve.db 构建链与数据分发 | 移植 | ⏳ 策略已定（`41-intel-data-policy.md`），实现下一轮 |
 
 细节见 `100-round3-report.md`。
+## 三之四、第四轮落地结果（2026-11-29）
+
+| 项 | 判定 | 状态 |
+| --- | --- | --- |
+| `scripts/build-cve-db.mjs` 离线构建 | 移植 | ✅ 已落地（五源、三道闸门、manifest 带 sha256/size） |
+| `scripts/check-cve-db.mjs` 校验 | 移植 | ✅ 已落地（退出码 0/1，`--json`） |
+| `bootstrap-runtime` 接入启动 | 移植（默认关） | ✅ 已落地（`prepareRuntimeDirs`，dry-run 默认，`REDTEAM_RUNTIME_CREATE=1` 才落盘） |
+| 增强功能界面 | 移植 | ✅ 自测页 `GET /dsh-purge/prompt-enhance`（服务端渲染，可肉眼验收） |
+| 宿主输入框按钮 | 移植 | ⏳ 阻塞：`conversation.input.dock` 槽位 props 只在宿主压缩产物里，拿不到 draft/setDraft |
+| 依赖漏洞 4 high | 必做 | ✅ 已清（proxy-agent 6→8，两处 import 做 ESM/CJS 双形态兼容） |
+
+细节见 `101-round4-report.md`。
 ## 四、下一轮建议顺序
 
 1. **补 H1–H4 的测试**（保护清单里四条行为目前零测试，最紧急）。

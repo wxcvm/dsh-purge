@@ -83,3 +83,33 @@ test('template refresh refuses to download without an explicit verifier', () => 
   assert.match(refreshTemplatesIfStale({ enabled: true }).reason, /校验器/);
   assert.equal(refreshTemplatesIfStale({ enabled: true, verify: () => true }).code, 'NOT_IMPLEMENTED');
 });
+
+test('prepareRuntimeDirs previews by default and only writes on explicit opt-in', async t => {
+  const { prepareRuntimeDirs } = await import('../lib/redteam/index.js');
+  const home = tempRoot(t);
+  const lines = [];
+  const log = (msg) => lines.push(msg);
+
+  const preview = prepareRuntimeDirs({ home, log });
+  assert.equal(preview.dryRun, true);
+  assert.equal(fs.existsSync(path.join(home, 'redteam', 'kb')), false, 'preview writes nothing');
+  assert.match(lines.join('\n'), /预览/);
+
+  const created = prepareRuntimeDirs({ home, create: true, log });
+  assert.equal(created.dryRun, false);
+  assert.equal(fs.existsSync(path.join(home, 'redteam', 'kb')), true);
+  assert.match(lines.join('\n'), /已就绪/);
+
+  // 环境变量同样能开启落盘，且用完要还原，避免污染其它测试。
+  const other = tempRoot(t);
+  const previous = process.env.REDTEAM_RUNTIME_CREATE;
+  process.env.REDTEAM_RUNTIME_CREATE = '1';
+  try {
+    const viaEnv = prepareRuntimeDirs({ home: other });
+    assert.equal(viaEnv.dryRun, false);
+    assert.equal(fs.existsSync(path.join(other, 'redteam', 'skills')), true);
+  } finally {
+    if (previous === undefined) delete process.env.REDTEAM_RUNTIME_CREATE;
+    else process.env.REDTEAM_RUNTIME_CREATE = previous;
+  }
+});

@@ -95,10 +95,10 @@
     "access": "public"
   },
   "dependencies": {
-    "proxy-agent": "^6.5.0",
+    "better-sqlite3": "^9.2.2",
+    "proxy-agent": "^8.0.3",
     "semver": "^7.7.2",
-    "yaml": "^2.9.1",
-    "better-sqlite3": "^9.2.2"
+    "yaml": "^2.9.1"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1 || =4.2.0-alpha.1"

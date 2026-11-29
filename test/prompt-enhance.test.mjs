@@ -117,3 +117,16 @@ test('failure codes are a closed set with the documented names', () => {
   ]);
   assert.equal(MAX_DRAFT_CHARS, 8000);
 });
+
+test('the self-test page wires the real endpoint and shows failure codes', async () => {
+  const { enhancePage } = await import('../lib/prompt-enhance.js');
+  const html = enhancePage();
+  assert.match(html, /^<!doctype html>/i);
+  assert.match(html, /<\/html>$/);
+  assert.match(html, /\/dsh-purge\/prompt-enhance/, 'page must call the real route');
+  assert.match(html, /id="draft"/);
+  assert.match(html, /id="mode"/);
+  assert.match(html, /id="go"/);
+  assert.match(html, /data\.code/, 'failure codes are surfaced, not swallowed');
+  assert.match(html, /UNCHANGED/);
+});
