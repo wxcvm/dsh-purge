@@ -8,8 +8,8 @@ const latestHost = '0.2.2-rc.5';
 const alphaHost = '0.2.3-alpha.2';
 const modernHost = new Set([latestHost, alphaHost]);
 const version = process.argv[2] || latestHost;
-if (!['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', latestHost, alphaHost].includes(version)) {
-  throw new Error('Select one of the explicitly reviewed fixture versions.');
+if (!modernHost.has(version)) {
+  throw new Error('Unsupported host fixture: select 0.2.2-rc.5 or 0.2.3-alpha.2.');
 }
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(root, '.scratch', 'hosts', modernHost.has(version) ? version + '-child-native' : version);
