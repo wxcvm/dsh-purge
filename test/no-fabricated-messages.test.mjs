@@ -45,16 +45,20 @@ test('no plugin code writes assistant or user message events', () => {
 });
 
 test('every plugin-injected user message carries an explicit dsh-purge source', () => {
+  // 只查"写进会话"的那一类：`session.append(...)` / `agent.followup(...)`。
+  // 发给模型的请求体（llm.stream 的 messages 数组）不是会话事件，不该被这条规则误伤。
   const offenders = [];
   for (const file of files) {
     const lines = fs.readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, index) => {
       if (!/role:\s*['"]user['"]/.test(line)) return;
-      // 同一个对象字面量里应当出现 source.kind = "dsh-purge"（允许跨 10 行）。
+      const back = lines.slice(Math.max(0, index - 12), index + 1).join('\n');
+      const writesSession = /\.append\s*\(|\.followup\s*\(/.test(back);
+      if (!writesSession) return;
       const window = lines.slice(index, index + 11).join('\n');
       const hasSource = /source:\s*\{/.test(window) && /kind:\s*['"]dsh-purge['"]/.test(window);
       if (!hasSource) offenders.push(file + ':' + (index + 1) + ': ' + line.trim());
     });
   }
-  assert.deepEqual(offenders, [], 'plugin-authored user messages must be attributable via source.kind');
+  assert.deepEqual(offenders, [], 'plugin-authored session messages must be attributable via source.kind');
 });

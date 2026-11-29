@@ -53,6 +53,25 @@
 | 上游研究文档 | `docs/upstream-study/00,01,10,40,90,95` | — |
 | IrisCode 档 | `docs/PROMPT_UPSTREAM_IRISCODE.zh-CN.md`、`docs/prompts/ds-iriscode-20261129.txt`、`~/.dsh/.../ds-iriscode.md` | 路由矩阵实测三态 |
 
+## 三之二、第二轮落地结果（2026-11-29）
+
+| 项 | 判定 | 状态 |
+| --- | --- | --- |
+| 补丁 102 会话遥测默认关 | 移植 | ✅ 已落地（上游 #95） |
+| 补丁 103 office 技能回退 | 移植 | ✅ 已落地（上游 #96，另加 `statSync` import） |
+| 补丁 104/105/106 空白会话预设保真 | 移植 | ✅ 已落地（上游 #97/#98/#99） |
+| 补丁 93/94 埋点与遥测 OTLP | 移植 | ⛔ 不适用：rc.5 无 `product-analytics` / `product-telemetry-otel` 包 |
+| H1–H4 保护清单补测 | 必做 | ✅ 已补（`test/protection-list.test.mjs`） |
+| `slot-state` 名额挂起 | 移植 | ✅ 已落地并接入 report 与占用统计 |
+| `ticket-stage` 阶段判定 | 移植 | ✅ 已落地（含本地状态词汇映射） |
+| `pe-enhance` 服务端 | 移植 | ✅ 已落地（路由 + 守门 + 11 条断言；客户端按钮后置） |
+| `intel-manifest` 协议层 | 移植 | ✅ 已落地（无默认 base、sha256/size 校验、只升不降） |
+| `cve-db` 只读访问层 | 移植 | ✅ 已落地（版本/表校验 + 查询；构建链与数据分发未做） |
+| `bootstrap-runtime` | 移植（高风险） | ⏳ 下一轮 |
+| `orchestrator-clock` | 移植 | ⏳ 下一轮 |
+| UI 套件 / 分发脚本 / 构建脚本 | 不移植 | ⛔ 维持原判 |
+
+细节见 `99-round2-report.md`。
 ## 四、下一轮建议顺序
 
 1. **补 H1–H4 的测试**（保护清单里四条行为目前零测试，最紧急）。
