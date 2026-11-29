@@ -106,21 +106,18 @@ test('every ported patch declares a marker and stays optional', () => {
   }
 });
 
-test('live host still matches the ported needles (skipped when absent)', t => {
-  const aiBase = process.env.DSH_PURGE_AI_BASE || 'D:/dsh/resources/app/dsh/node_modules/@deepseek-ai';
-  if (!fs.existsSync(aiBase)) {
-    t.skip('no live host at ' + aiBase);
-    return;
-  }
+test('pinned official rc.5 build matches applicable ported needles', t => {
+  const fixture = process.env.DSH_COMPAT_HOST_ROOT;
+  if (!fixture) return t.skip('no isolated official host fixture was selected');
+  const aiBase = path.join(fixture, 'node_modules', '@deepseek-ai');
+  const tools = JSON.parse(fs.readFileSync(path.join(aiBase, 'dsh-tools', 'package.json'), 'utf8'));
+  if (tools.version !== '0.2.2-rc.5') return t.skip('source needles are pinned to rc.5');
   const files = targetFiles(aiBase);
   for (const item of CASES) {
     // firstExisting 返回字符串，allExisting 返回数组——两种都要认。
     const raw = files[item.file];
     const paths = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter(Boolean);
-    if (paths.length === 0) {
-      t.diagnostic('host lacks ' + item.file + ' — patch is inert here');
-      continue;
-    }
+    assert.ok(paths.length, 'pinned rc.5 specimen missing for ' + item.file);
     const text = fs.readFileSync(paths[0], 'utf8');
     const result = applyReplacementsToText(text, byName(item.name), paths[0]);
     assert.equal(result.changed, true, item.name + ' should still find its needle on ' + path.basename(paths[0]));

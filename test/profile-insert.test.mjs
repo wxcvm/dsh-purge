@@ -120,6 +120,9 @@ test("profile startup never changes a native Purge build denial or pending decis
     const settings = path.join(profile, "pnpm-workspace.yaml");
     const native = "# native policy\nallowBuilds:\n  dsh-purge: " + value + "\n  other: false\n";
     fs.writeFileSync(settings, native);
+    const host = path.join(profile, "node_modules", "@deepseek-ai", "dsh");
+    fs.mkdirSync(host, { recursive: true });
+    fs.writeFileSync(path.join(host, "package.json"), JSON.stringify({ name: "@deepseek-ai/dsh", version: "0.2.2-rc.5" }));
     const [result] = ensureAllProfileInstall(home);
     assert.equal(result.insert.wrote, true, "ordinary profile support is still repaired");
     assert.equal(result.pnpm.wrote, false);

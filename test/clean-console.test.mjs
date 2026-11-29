@@ -469,6 +469,8 @@ test('update applies one immutable target across git, archives, profile specs an
   const events = []
   let resolutions = 0
   let resolved = target
+  const candidate = { name: 'dsh-purge', version: '1.0.0', engines: { dsh: '=0.2.3-alpha.3' } }
+  const { requireSupportedHost } = await import('../lib/host-support.js')
   const deps = {
     readChannelState: () => ({ channel: 'stable', pin: '' }),
     safeUpdateRef: value => value,
@@ -481,6 +483,12 @@ test('update applies one immutable target across git, archives, profile specs an
     bootProcess: { pid: 123, startedAt: 1000 },
     saveUpdateReceipt: receipt => events.push(['receipt', { ...receipt }]),
     remoteHeadSha: async () => { resolutions++; return resolutions === 1 ? resolved : newer },
+    updateHostVersions: () => [{ version: '0.2.3-alpha.3', label: 'desktop' }],
+    readUpdateCandidateManifest: async sha => {
+      events.push(['manifest', sha])
+      return candidate
+    },
+    requireSupportedHost,
     updateStage: (stage, detail) => events.push(['progress', stage, detail]),
     gitResetTo: (dir, ref, options) => events.push(['git', dir, ref, options.resolvedSha]),
     overlayFromZip: async (dirs, sha) => events.push(['zip', dirs, sha]),
@@ -509,6 +517,8 @@ test('update applies one immutable target across git, archives, profile specs an
   assert.equal(result.applied, true)
   assert.deepEqual(events.filter(e => e[0] === 'progress').map(e => e[1]), ['resolving_target', 'preparing_files', 'git_fetch', 'profile', 'refreshing_versions', 'reapplying'])
   assert.equal(resolutions, 1)
+  assert.deepEqual(events.find(e => e[0] === 'manifest'), ['manifest', target])
+  assert.ok(events.findIndex(e => e[0] === 'manifest') < events.findIndex(e => e[0] === 'receipt'))
   assert.deepEqual(events.find(e => e[0] === 'git'), ['git', '/git', 'master', target])
   assert.deepEqual(events.find(e => e[0] === 'zip'), ['zip', ['/zip'], target])
   assert.deepEqual(events.find(e => e[0] === 'spec'), ['spec', '/profile', target])
@@ -520,16 +530,21 @@ test('update applies one immutable target across git, archives, profile specs an
   resolutions = 0
   resolved = ''
   await assert.rejects(apply(jobs, { ref: 'master' }), /无法确认更新目标提交/)
-  assert.equal(events.some(e => ['git', 'zip', 'spec', 'stamp', 'history'].includes(e[0])), false)
-  assert.equal(events.at(-1)[1].phase, 'failed')
-  assert.equal(events.at(-1)[1].failedPhase, 'resolving_target')
+  assert.equal(events.some(e => ['receipt', 'git', 'zip', 'spec', 'stamp', 'history'].includes(e[0])), false)
   events.length = 0
   resolutions = 0
   resolved = target
+  candidate.engines.dsh = '=0.2.2-rc.5'
+  await assert.rejects(apply(jobs, { ref: 'master' }), { code: 'DSH_HOST_UNVERIFIED' })
+  assert.equal(events.some(e => ['receipt', 'git', 'zip', 'spec', 'stamp', 'history'].includes(e[0])), false)
+  candidate.engines.dsh = '=0.2.3-alpha.3'
+  events.length = 0
+  resolutions = 0
   const cached = { sha: target, archivePath: '/cache/dsh-purge.tgz', profiles: [{ profile: 'desktop', migrationNeeded: true }] }
   const privateDeps = {
     ...deps,
-    preparePrivateProfileInstall: async (jobs, sha) => {
+    preparePrivateProfileInstall: async (jobs, sha, version) => {
+      assert.equal(version, candidate.version)
       events.push(['cache', sha])
       return cached
     },

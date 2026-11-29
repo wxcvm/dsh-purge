@@ -3,14 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Single reviewed daily CI baseline; update when the next official host is released.
-const latestHost = '0.2.2-rc.5';
-const alphaHost = '0.2.3-alpha.2';
-const modernHost = new Set([latestHost, alphaHost]);
-const version = process.argv[2] || latestHost;
-if (!modernHost.has(version)) {
-  throw new Error('Unsupported host fixture: select 0.2.2-rc.5 or 0.2.3-alpha.2.');
+// Default to the supported rc.5 baseline; alpha hosts use their own exact packages.
+const baseHost = '0.2.2-rc.5';
+const previewHost = '0.2.3-alpha.3';
+const supported = new Set([baseHost, '0.2.3-alpha.2', previewHost]);
+const version = process.argv[2] || baseHost;
+if (!supported.has(version)) {
+  throw new Error('Unsupported host fixture: select ' + [...supported].join(', ') + '.');
 }
+const toolRoot = version === previewHost ? 'registry' : 'executor';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(root, '.scratch', 'hosts', version + '-child-native');
 const response = await fetch(`https://registry.npmjs.org/@deepseek-ai%2Fdsh-tools/${encodeURIComponent(version)}`);
@@ -33,7 +34,7 @@ for (const name of [
   '@deepseek-ai/dsh-session',
   '@deepseek-ai/dsh-session-persistence',
   '@deepseek-ai/dsh-session-projection',
-  '@deepseek-ai/dsh-tool-executor-native',
+  `@deepseek-ai/dsh-tool-${toolRoot}-native`,
   // P0 Windows-only real PowerShell tool execution regression (no Provider).
   '@deepseek-ai/dsh-tool-pwsh',
   '@deepseek-ai/dsh-pwsh-local',
@@ -53,6 +54,12 @@ for (const name of [
 // rc.2+ dsh-llm imports dsh-error at runtime. The fixture deliberately installs
 // with --legacy-peer-deps, so explicitly pin this official peer/module.
 dependencies['@deepseek-ai/dsh-error'] = version;
+// Read-only patch-contract specimens must be pristine, not borrowed from the runner.
+if (version === baseHost) {
+  for (const name of ['dsh-session-telemetry-otel', 'dsh-skill-office', 'dsh-api-session-controller']) {
+    dependencies['@deepseek-ai/' + name] = version;
+  }
+}
 // Legacy tools import sandbox utilities; the 0.2.2 tool provider no longer does.
 if (metadata.peerDependencies?.['@deepseek-ai/dsh-sandbox']) {
   dependencies['@deepseek-ai/dsh-sandbox'] = version;
@@ -60,13 +67,11 @@ if (metadata.peerDependencies?.['@deepseek-ai/dsh-sandbox']) {
   dependencies['@deepseek-ai/dsh-working-directory'] = version;
 }
 // Add only pinned official packages to the current fixture for PTC denial contracts.
-if (modernHost.has(version)) {
-  for (const name of ['@deepseek-ai/dsh-tool-executor-ptc', '@deepseek-ai/dsh-ptc-runtime', '@deepseek-ai/dsh-working-directory', '@deepseek-ai/dsh-subagent', '@deepseek-ai/dsh-subagent-spawn-in-process', '@deepseek-ai/dsh-tool-subagent', '@deepseek-ai/dsh-session-persistence-jsonl', '@deepseek-ai/dsh-attachment', '@deepseek-ai/dsh-typert-protocol', '@deepseek-ai/dsh-util-time', '@deepseek-ai/dsh-brand']) dependencies[name] = version;
-}
+for (const name of [`@deepseek-ai/dsh-tool-${toolRoot}-ptc`, '@deepseek-ai/dsh-ptc-runtime', '@deepseek-ai/dsh-working-directory', '@deepseek-ai/dsh-subagent', '@deepseek-ai/dsh-subagent-spawn-in-process', '@deepseek-ai/dsh-tool-subagent', '@deepseek-ai/dsh-session-persistence-jsonl', '@deepseek-ai/dsh-attachment', '@deepseek-ai/dsh-typert-protocol', '@deepseek-ai/dsh-util-time', '@deepseek-ai/dsh-brand']) dependencies[name] = version;
 // The current isolated persistence test needs published platform binaries.
 // Keep optional packages and install scripts disabled globally; pin just the
 // binaries needed by the hosted x64 runners alongside their official wrappers.
-if (modernHost.has(version) && process.arch === 'x64') {
+if (process.arch === 'x64') {
   if (process.platform === 'win32') {
     dependencies.koffi = '3.1.1';
     dependencies['@koromix/koffi-win32-x64'] = '3.1.1';

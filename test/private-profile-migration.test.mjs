@@ -11,7 +11,7 @@ const sha = "a".repeat(40), version = "1.2.3";
 const old = JSON.stringify({ dependencies: { "dsh-purge": "https://example.invalid/old.tgz", other: "1.0.0" } });
 const oldLock = "lockfileVersion: '9.0'\n";
 function archive() {
-  const data = Buffer.from(JSON.stringify({ name: "dsh-purge", version }));
+  const data = Buffer.from(JSON.stringify({ name: "dsh-purge", version, engines: { dsh: "=0.2.2-rc.5" } }));
   const header = Buffer.alloc(512);
   header.write("repo/package.json");
   header.write(data.length.toString(8).padStart(11, "0"), 124);
@@ -26,7 +26,10 @@ async function fixture(t) {
   await fs.writeFile(path.join(dir, "package.json"), old);
   await fs.writeFile(path.join(dir, "pnpm-lock.yaml"), oldLock);
   await stagePrivateInstallArchive({ home, sha, version, fetchArchive: async () => archive() });
-  return { home, dir, profile: "desktop", sha, hostStopped: true };
+  const host = path.join(dir, "node_modules", "@deepseek-ai", "dsh");
+  await fs.mkdir(host, { recursive: true });
+  await fs.writeFile(path.join(host, "package.json"), JSON.stringify({ name: "@deepseek-ai/dsh", version: "0.2.2-rc.5" }));
+  return { home, dir, host, profile: "desktop", sha, hostStopped: true };
 }
 async function resolveLock(dir) {
   const pkg = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
@@ -40,6 +43,18 @@ test("migration requires confirmation and validates the profile name", async t =
   await assert.rejects(migratePrivateProfile({ ...opts, profile: "../desktop" }), /profile/);
   assert.equal(await fs.readFile(path.join(opts.dir, "package.json"), "utf8"), old);
 });
+test("offline migration rejects an incompatible candidate before creating migration files", async t => {
+  const opts = await fixture(t);
+  await fs.writeFile(path.join(opts.host, "package.json"),
+    JSON.stringify({ name: "@deepseek-ai/dsh", version: "0.2.3-alpha.3" }));
+  await assert.rejects(migratePrivateProfile({
+    ...opts, run: () => assert.fail("must not run pnpm"),
+  }), { code: "DSH_HOST_UNVERIFIED" });
+  assert.equal(await fs.readFile(path.join(opts.dir, "package.json"), "utf8"), old);
+  assert.equal(await fs.readFile(path.join(opts.dir, "pnpm-lock.yaml"), "utf8"), oldLock);
+  await assert.rejects(fs.stat(path.join(opts.dir, ".dsh-purge-private-migration.lock")), { code: "ENOENT" });
+});
+
 test("migration resolves lockfile before installing and verifies installed version", async t => {
   const opts = await fixture(t), calls = [];
   const result = await migratePrivateProfile({ ...opts, run: async (_, args, dir) => {

@@ -9,12 +9,17 @@ const expected = process.argv[2];
 assert.ok(root && expected, 'Set DSH_COMPAT_HOST_ROOT and pass the expected host version');
 const read = (...parts) => JSON.parse(readFileSync(path.join(root, ...parts, 'package.json'), 'utf8'));
 const { dependencies } = read();
+const toolRoot = expected === '0.2.3-alpha.3' ? 'registry' : 'executor';
+for (const mode of ['native', 'ptc']) {
+  assert.equal(dependencies[`@deepseek-ai/dsh-tool-${toolRoot}-${mode}`], expected,
+    `${expected} must use its own ${mode} tool composition`);
+}
 const installed = {};
 for (const [name, pin] of Object.entries(dependencies)) {
   const pkg = read('node_modules', name);
   assert.equal(pkg.name, name);
   assert.equal(pkg.version, pin, name + ' must match the manifest');
-  if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(pkg.version, expected, name);
+  if (name.startsWith('@deepseek-ai/dsh-') || name === '@deepseek-ai/dsh') assert.equal(pkg.version, expected, name);
   installed[name] = pkg;
 }
 const [tools, llm, error, cordis] = ['dsh-tools', 'dsh-llm', 'dsh-error', 'cordis']

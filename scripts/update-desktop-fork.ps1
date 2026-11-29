@@ -7,6 +7,7 @@ param(
   [string]$Version = '',
   [string]$Commit = '',
   [string]$LocalPackage = '',
+  [string]$InstallRoot = '',
   [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -19,10 +20,12 @@ if (-not $Version) {
   $Version = (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).version
 }
 $version = $Version
+$ref = "v$version"
 $source = "https://codeload.github.com/wxcvm/dsh-purge/tar.gz/refs/tags/v$version"
 if ($Commit) {
   if ($Commit -notmatch '^[0-9a-fA-F]{40}$') { throw "Commit must be a full 40-character Git SHA" }
   $source = "https://codeload.github.com/wxcvm/dsh-purge/tar.gz/$Commit"
+  $ref = $Commit
 }
 
 # An authorized local npm tarball avoids a second anonymous GitHub download.
@@ -32,9 +35,6 @@ if ($LocalPackage) {
   if (-not (Test-Path -LiteralPath $archive -PathType Leaf) -or $archive -notmatch '\.tgz$') {
     throw 'LocalPackage must be an existing .tgz package.'
   }
-  $validator = Join-Path $repoRoot 'lib\private-install-cache.js'
-  & node --input-type=module -e "import {readFileSync} from 'node:fs'; import {pathToFileURL} from 'node:url'; const {inspectPrivateInstallArchive}=await import(pathToFileURL(process.argv[1]).href); inspectPrivateInstallArchive(readFileSync(process.argv[2]),process.argv[3]);" $validator $archive $version
-  if ($LASTEXITCODE -ne 0) { throw 'Local package validation failed; profile was not modified.' }
   $source = 'file:' + $archive.Replace('\','/')
 }
 
@@ -104,6 +104,17 @@ if ($CheckOnly) {
   Write-Host "Note: a running DSH host must still be restarted to load the plugin."
   return
 }
+# Inspect the selected host and exact candidate before creating the rollback directory,
+# changing profile metadata or invoking the package manager.
+$preflight = Join-Path $PSScriptRoot 'require-host-compat.mjs'
+$checkArgs = @('--profile', $profileDir, '--version', $version)
+if ($InstallRoot) { $checkArgs += @('--root', $InstallRoot) }
+if ($LocalPackage) { $checkArgs += @('--archive', $archive) } else { $checkArgs += @('--ref', $ref) }
+& node $preflight @checkArgs
+if ($LASTEXITCODE -ne 0) {
+  $sourceKind = if ($LocalPackage) { 'Local package validation failed' } else { 'Purge compatibility preflight failed' }
+  throw "$sourceKind; profile was not modified."
+}
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
   throw 'pnpm was not found. Install pnpm before upgrading this profile.'
 }
@@ -135,8 +146,10 @@ if ($pluginPresent) {
   }
 }
 $success = $false
+$previousHostRoot = $env:DSH_PURGE_HOST_ROOT
 Push-Location $profileDir
 try {
+  if ($InstallRoot) { $env:DSH_PURGE_HOST_ROOT = $InstallRoot }
   Write-Host "Installing $version from $source"
   & pnpm add $source
   if ($LASTEXITCODE -ne 0) { throw "pnpm add failed with code $LASTEXITCODE" }
@@ -220,6 +233,7 @@ try {
             else { 'incomplete: ' + ($rollbackIssues -join '; ') }
   throw "Upgrade failed: $problem. Rollback: $status. Backup retained at: $backup"
 } finally {
+  $env:DSH_PURGE_HOST_ROOT = $previousHostRoot
   Pop-Location
   if ($success) { Remove-Item -LiteralPath $backup -Recurse -Force }
 }
