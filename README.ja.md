@@ -4,6 +4,8 @@
 
 <h1 align="center">⚔️ DeepSeek Harness サイバーセキュリティ レッドチームツール (dsh-purge-safe)</h1>
 
+**ホスト対応：** 最低バージョンは `0.2.2-rc.5` です。対応宣言は `0.2.2-rc.5` と `0.2.3-alpha.2` に限定し、その他のバージョンは個別検証が必要です。旧バージョンの保守は終了しました。
+
 <p align="center"><strong>バージョン 2.0.0</strong></p>
 
 <p align="center">
