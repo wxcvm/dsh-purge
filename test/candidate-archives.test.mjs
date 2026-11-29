@@ -30,7 +30,11 @@ test("paired archives reject modified packaged bytes and a different source mani
   writeFileSync(manifest, '{"name":"dsh-purge","version":"1.0.0"}\n');
   git("add", ".");
   git("commit", "--quiet", "-m", "candidate");
-  cpSync(cwd, installedDir, { recursive: true });
+  // Installed package fixtures must not contain the source repository's Git metadata.
+  cpSync(cwd, installedDir, {
+    recursive: true,
+    filter: source => path.resolve(source) !== path.join(cwd, ".git"),
+  });
   const args = { cwd, outputDir: root, installedDir };
   const result = checkCandidateArchives(args);
   assert.equal(result.commit, git("rev-parse", "HEAD"));

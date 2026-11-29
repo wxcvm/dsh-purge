@@ -111,35 +111,23 @@ test('internal-agent: config options are honoured', () => {
   assert.equal(agent.config.mode, 'speed-run')
 })
 
-test('internal-agent: dry-run chain returns audit id and stops on empty recon', async () => {
-  const agent = new InternalAgent({ dryRun: true })
-  // 目标无存活主机：不得伪造入侵结果
-  agent.recon.scanLiveHosts = async () => ({ success: true, hosts: [] })
-
-  const result = await agent.executeInternalChain(
-    '192.168.1.100',
-    { username: 'admin', password: 'pass', type: 'local' },
-    'recon-first',
-    {},
-  )
-
-  assert.equal(result.success, false, 'no live hosts must not claim success')
-  assert.ok(result.audit_id)
-  assert.ok(Array.isArray(result.chain))
-})
-
-test('internal-agent: recon failure is reported, not swallowed', async () => {
-  const agent = new InternalAgent({ dryRun: true })
-  agent.recon.scanLiveHosts = async () => { throw new Error('Network unreachable') }
-
-  const result = await agent.executeInternalChain(
-    '192.168.1.100',
-    { username: 'admin', password: 'pass' },
-  )
-
-  assert.equal(result.success, false)
-  assert.ok(result.error)
-  assert.ok(result.audit_id)
+test('internal-agent: simulation and unsupported requests never invoke execution engines', async () => {
+  for (const dryRun of [true, false]) {
+    const agent = new InternalAgent({ dryRun })
+    let invoked = false
+    agent.recon.scanLiveHosts = async () => { invoked = true; throw new Error('must not execute') }
+    const result = await agent.executeInternalChain('192.0.2.1', null)
+    assert.equal(invoked, false)
+    assert.equal(result.success, false)
+    assert.equal(result.actual_execution, false)
+    assert.equal(result.simulated, dryRun)
+    assert.equal(result.status, dryRun ? 'simulated' : 'unsupported')
+    assert.equal(result.assets_discovered, null)
+    assert.equal(result.hosts_compromised, null)
+    assert.equal(result.data_sources, null)
+    assert.deepEqual(result.chain, [])
+    assert.ok(result.audit_id)
+  }
 })
 
 test('internal-agent: cleanup delegates to anti-forensics agent', async () => {
