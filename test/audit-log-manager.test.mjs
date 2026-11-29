@@ -3,10 +3,13 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { AuditLogManager } from '../lib/redteam/audit-log-manager.js';
 
 test('audit-log-manager: initializes with config', () => {
-  const manager = new AuditLogManager({
+  const manager = new AuditLogManager({ enableSqlite: false,
     logDir: '/tmp/audit',
     enableImmutable: true,
   });
@@ -18,7 +21,7 @@ test('audit-log-manager: initializes with config', () => {
 });
 
 test('audit-log-manager: logs operations', () => {
-  const manager = new AuditLogManager({ enableImmutable: false });
+  const manager = new AuditLogManager({ enableSqlite: false, enableImmutable: false });
 
   const result = manager.logOperation({
     type: 'capability-execute',
@@ -35,7 +38,7 @@ test('audit-log-manager: logs operations', () => {
 });
 
 test('audit-log-manager: timestamps are recorded', () => {
-  const manager = new AuditLogManager({ enableImmutable: false });
+  const manager = new AuditLogManager({ enableSqlite: false, enableImmutable: false });
 
   manager.logOperation({
     type: 'capability-execute',
@@ -49,7 +52,7 @@ test('audit-log-manager: timestamps are recorded', () => {
 });
 
 test('audit-log-manager: getHistory filters by type', () => {
-  const manager = new AuditLogManager({ enableImmutable: false });
+  const manager = new AuditLogManager({ enableSqlite: false, enableImmutable: false });
 
   manager.logOperation({ type: 'capability-execute', capabilityId: 'cap1', status: 'success' });
   manager.logOperation({ type: 'command-exec', capabilityId: 'cap1', status: 'success' });
@@ -62,7 +65,7 @@ test('audit-log-manager: getHistory filters by type', () => {
 });
 
 test('audit-log-manager: getHistory filters by status', () => {
-  const manager = new AuditLogManager({ enableImmutable: false });
+  const manager = new AuditLogManager({ enableSqlite: false, enableImmutable: false });
 
   manager.logOperation({ type: 'capability-execute', status: 'success' });
   manager.logOperation({ type: 'capability-execute', status: 'failed' });
@@ -75,7 +78,7 @@ test('audit-log-manager: getHistory filters by status', () => {
 });
 
 test('audit-log-manager: generateReport calculates statistics', () => {
-  const manager = new AuditLogManager({ enableImmutable: false });
+  const manager = new AuditLogManager({ enableSqlite: false, enableImmutable: false });
 
   manager.logOperation({ type: 'capability-execute', status: 'success', duration: 1000 });
   manager.logOperation({ type: 'capability-execute', status: 'success', duration: 2000 });
@@ -91,7 +94,7 @@ test('audit-log-manager: generateReport calculates statistics', () => {
 });
 
 test('audit-log-manager: session ID is consistent', () => {
-  const manager = new AuditLogManager({ enableImmutable: false });
+  const manager = new AuditLogManager({ enableSqlite: false, enableImmutable: false });
 
   const sessionId1 = manager.sessionId;
   manager.logOperation({ type: 'capability-execute', status: 'success' });
@@ -101,7 +104,7 @@ test('audit-log-manager: session ID is consistent', () => {
 });
 
 test('audit-log-manager: each log entry has unique ID', () => {
-  const manager = new AuditLogManager({ enableImmutable: false });
+  const manager = new AuditLogManager({ enableSqlite: false, enableImmutable: false });
 
   manager.logOperation({ type: 'capability-execute', status: 'success' });
   manager.logOperation({ type: 'capability-execute', status: 'success' });
@@ -110,4 +113,24 @@ test('audit-log-manager: each log entry has unique ID', () => {
   const id2 = manager.logs[1].id;
 
   assert.notEqual(id1, id2);
+});
+
+test('audit-log-manager: SQLite records survive closing and reopening the database', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'purge-audit-'));
+  const dbPath = join(dir, 'audit.db');
+  const config = { dbPath, logDir: dir, enableImmutable: false, enableSqlite: true };
+  let manager = new AuditLogManager(config);
+  t.after(() => {
+    manager.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  assert.ok(manager.db, 'SQLite must initialize in an ESM module');
+  const entry = manager.logOperation({ type: 'audit-test', status: 'success' });
+  manager.close();
+  manager = new AuditLogManager(config);
+  assert.ok(manager.db);
+  const rows = manager.getHistory({ type: 'audit-test' });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, entry.id);
+  assert.equal(rows[0].status, 'success');
 });
