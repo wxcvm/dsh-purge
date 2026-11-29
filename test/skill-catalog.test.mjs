@@ -246,10 +246,10 @@ test('legacy high-impact Skills are quarantined and cannot grant executable guid
   assert.equal(item.execution_policy, 'quarantined-reference-only')
   assert.doesNotMatch(item.description, /hydra|爆破|密码/i)
 
-  const safe = readLocalSkill('redteam:nmap-service-inventory')
+  const safe = readLocalSkill('redteam:business-security-controls')
   assert.equal(safe.quarantined, false)
   assert.equal(safe.executionPolicy, 'reference-only')
-  assert.match(safe.content, /Nmap/i)
+  assert.match(safe.content, /业务安全防护基线/)
 })
 
 
