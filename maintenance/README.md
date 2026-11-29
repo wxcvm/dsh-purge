@@ -22,11 +22,7 @@
 
 desktop-tools 子目录是独立本地包 harness-maintenance-tools。提供显式记录校验、Markdown／JSON 报告、只读回放、普通模板目录，以及只读 CLI 技能索引。不扫描生产记录，不执行历史命令，不自动激活技能，不替换既有插件。
 
-离线构建时提供 Prepare 验证过的 official-payload 目录。构建脚本另外固定 rc.1 测试 EXE 和 ASAR 的 SHA-256，只接受已核验的运行时。使用独立 npm 缓存和 --ignore-scripts；不覆盖已存在的发布产物。它以 Electron Node 模式做工具接口测试，不启动桌面和模型。
-
-    & .\maintenance\Build-DesktopTools.ps1 -OfficialPayloadRoot 'C:\path\to\official-payload'
-
-详细的数据格式与命令见 desktop-tools 目录的 README。当前声明的宿主是已验证的 0.2.2-rc.1，不扩大到未经验证的版本。发布到现有 desktop profile 需要单独完成真实启动和认证验收；提交源码或打包本身不会安装。
+**历史组件已停止维护和新构建。** `harness-maintenance-tools@0.1.2` 的宿主验证仅针对 `0.2.2-rc.1`，低于当前最低维护版本 `0.2.2-rc.5`。`Build-DesktopTools.ps1` 现直接报告退役，不读取宿主或生成新产物。历史源码、已记录的验证和本地记录格式保留；没有宣称该组件已适配 rc.5。独立 CLI 的离线记录处理及第一阶段的诊断、恢复不受此构建退役影响。
 
 ## 桌面更新前后检查
 
@@ -44,4 +40,4 @@ desktop-tools 子目录是独立本地包 harness-maintenance-tools。提供显�
     & .\maintenance\Test-HarnessRecovery.ps1
     node --test .\maintenance\update-health.test.mjs .\maintenance\archive-evidence.test.mjs .\maintenance\desktop-tools\records.test.mjs .\maintenance\desktop-tools\skills.test.mjs
 
-合成测试涵盖占用、过期指纹、原子替换／回退、文件边界、记录渲染、只读索引和工具生命周期。正式工具注册、执行及卸载通过 Build-DesktopTools 的已验证宿主测试，不等价于生产桌面加载或模型行为验收。
+合成测试涵盖占用、过期指纹、原子替换／回退、文件边界、记录渲染、只读索引和工具生命周期。历史 rc.1 工具注册、执行及卸载证据仅适用于当时版本，不等价于当前宿主兼容或生产桌面验收。
