@@ -7,6 +7,12 @@ import { AntiForensicsAgent } from '../lib/redteam/anti-forensics-agent.js'
 import { handleAntiForensicsOp } from '../lib/redteam/anti-forensics-api.js'
 import { parseRedteamRole } from '../lib/redteam/role-section.js'
 
+function reversibleFixture() {
+  return process.platform === 'win32'
+    ? { platform: 'Windows', capability: 'hibernation-file-delete', reversal: /powercfg \/hibernate on/ }
+    : { platform: 'Linux', capability: 'command-audit-disable', reversal: /systemctl start auditd/ }
+}
+
 function agent(t, executor) {
   const root = mkdtempSync(join(tmpdir(), 'purge-forensics-contract-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
@@ -52,12 +58,13 @@ test('only durable reversible operations execute during rollback', async (t) => 
   } }
   const root = mkdtempSync(join(tmpdir(), 'purge-rollback-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  const instance = new AntiForensicsAgent({ auditDir: join(root, 'audit'), platform: 'Windows', dryRun: false, shellExecutor: executor })
-  const execution = await instance.executeCapability('hibernation-file-delete', false, { confirm: true })
+  const fixture = reversibleFixture()
+  const instance = new AntiForensicsAgent({ auditDir: join(root, 'audit'), platform: fixture.platform, dryRun: false, shellExecutor: executor })
+  const execution = await instance.executeCapability(fixture.capability, false, { confirm: true })
   const rollback = await instance.rollback(execution.auditId, false, { dryRun: false, confirm: true })
   assert.equal(rollback.success, true)
   assert.equal(rollback.operationsRolledBack, 1)
-  assert.match(calls.at(-1), /powercfg \/hibernate on/)
+  assert.match(calls.at(-1), fixture.reversal)
   const missing = await instance.rollback('missing', false, { dryRun: false, confirm: true })
   assert.equal(missing.success, false)
   assert.equal(missing.error, 'no_reversible_operations')
@@ -81,9 +88,10 @@ test('real full cleanup persists reversible records for a new agent instance', a
   const executor = { config: { dryRun: true }, async executeCommand(command, options) {
     return { status: 'success', exitCode: 0, stdout: '', stderr: '', reversible: options.reversible, reversalCmd: options.reversalCmd }
   } }
-  const first = new AntiForensicsAgent({ auditDir, platform: 'Windows', dryRun: false, shellExecutor: executor })
-  const execution = await first.executeCapability('hibernation-file-delete', false, { confirm: true })
-  const second = new AntiForensicsAgent({ auditDir, platform: 'Windows', dryRun: false, shellExecutor: executor })
+  const fixture = reversibleFixture()
+  const first = new AntiForensicsAgent({ auditDir, platform: fixture.platform, dryRun: false, shellExecutor: executor })
+  const execution = await first.executeCapability(fixture.capability, false, { confirm: true })
+  const second = new AntiForensicsAgent({ auditDir, platform: fixture.platform, dryRun: false, shellExecutor: executor })
   const rollback = await second.rollback(execution.auditId, false, { dryRun: false, confirm: true })
   assert.equal(rollback.success, true)
   assert.equal(rollback.operationsRolledBack, 1)
