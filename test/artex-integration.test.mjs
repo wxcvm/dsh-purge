@@ -100,12 +100,12 @@ test('status separates live ARTEX from binary existence and never reports creden
   assert.equal(offline.toolCount, 1, 'installed tools remain reusable while service is stopped')
 })
 
-test('ARTEX is mounted in the RedTeam Resources tab and uses the existing read-only bridge', () => {
+test('ARTEX is absent from main navigation; existing read-only bridge is unchanged', () => {
   const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   const source = readFileSync(new URL('../lib/redteam/client.js', import.meta.url), 'utf8')
   const server = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
   assert.match(source, /function ArtexTab\(props\)/)
-  assert.match(source, /\['artex', 'ARTEX'\]/)
+  assert.doesNotMatch(source, /\['artex', 'ARTEX'\]/)
   assert.match(source, /else if \(st\.tab === 'artex'\) body = h\(ArtexTab, \{ engagement: eng,/)
   assert.match(source, /onGotoAsset: \(assetId\) =>/)
   assert.match(source, /onGotoFindings: \(assetId\) =>/)
