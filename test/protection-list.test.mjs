@@ -95,3 +95,19 @@ test('H4 · 面板 / 报告 / 攻击链三处计分都带 enabledOnly', () => {
   const chainBlock = /scoreChain[\s\S]{0,1200}?enabledOnly:\s*true/.test(source);
   assert.equal(chainBlock, true, 'scoreChain 调用必须带 enabledOnly: true');
 });
+
+test('H5 · preflight 返回结构与 Windows 文案仍在', () => {
+  const source = fs.readFileSync('lib/redteam/tools.js', 'utf8');
+  assert.match(source, /all_checked:\s*\{[^}]*registry_total/, 'all_checked.registry_total 必须在');
+  assert.match(source, /fixes:\s*\(s\.issues/, 'broken[].fixes 必须在');
+  assert.match(source, /「环境适配」/, 'Windows 文案必须仍指向「环境适配」页');
+});
+
+test('H6 · 角色稿仍要求 sort=priority，internal 仍自己做', () => {
+  const source = fs.readFileSync('lib/redteam/store-core.js', 'utf8');
+  const priorityHits = [...source.matchAll(/sort=priority/g)];
+  assert.ok(priorityHits.length >= 2, 'vuln-scan 与 exploit 两处都要有，实际 ' + priorityHits.length);
+  assert.match(source, /你自己做——你是叶子节点/, 'internal 角色稿必须写明自己做');
+  assert.match(source, /central-system/, 'internal 记分用 central-system');
+  assert.match(source, /core-system[^\n]*已全部废弃|已全部废弃[^\n]*core-system/, 'core-system 必须标为废弃');
+});
