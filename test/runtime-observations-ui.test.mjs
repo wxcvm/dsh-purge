@@ -276,7 +276,7 @@ test('clean workspace combines runtime observations under diagnostics and preser
   assert.match(source, /profilesVisited \? h\("div", \{ className: "dshp-clean-pane", hidden: section !== "prompt"/);
   assert.match(source, /setRuntimeVisited\(true\)/);
   assert.match(source, /onNavigate: navigate/);
-  assert.match(source, /hidden: section === "rules" \|\| \(section === "prompt" && !redteamExpanded\)/);
+  assert.match(source, /hidden: section === "rules" \|\| section === "skills" \|\| \(section === "prompt" && !redteamExpanded\)/);
   assert.match(source, /api: api, useTemporaryPrivacy: useTemporaryPrivacy/);
 });
 

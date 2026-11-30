@@ -65,6 +65,7 @@ function workspace() {
     render, focused, scroller,
     button: label => nodes().find(node => node.tag === 'button' && node.children[0] === label),
     page: (id) => nodes().find(node => node.tag === scope[id]),
+    visiblePane: (id) => nodes().some(node => node.props.className === 'dshp-clean-pane' && !node.props.hidden && node.children.some(child => child?.tag === scope[id])),
     sidebar: () => nodes().filter(node => node.props.className === 'dshp-clean-nav-item'),
   }
 }
@@ -117,18 +118,37 @@ test('sidebar arrow keys and Home/End move focus without activating a page', () 
     return prevented
   }
   assert.equal(key(0, 'ArrowUp'), true)
-  assert.equal(key(5, 'ArrowRight'), true)
+  assert.equal(key(7, 'ArrowRight'), true)
   assert.equal(key(1, 'End'), true)
   assert.equal(key(4, 'Home'), true)
   assert.equal(key(0, 'ArrowDown'), true)
   assert.equal(key(1, 'ArrowLeft'), true)
   assert.equal(key(4, 'ArrowDown', { altKey: true }), false)
   assert.equal(key(3, 'Enter'), false)
-  assert.deepEqual(moves, [5, 0, 5, 0, 1, 0])
+  assert.deepEqual(moves, [7, 0, 7, 0, 1, 0])
   root.render()
   assert.equal(root.sidebar()[0].props['aria-current'], 'page')
   assert.deepEqual(root.focused, [], 'page is not activated by focus movements')
-  root.sidebar()[5].props.onClick()
+  root.sidebar()[7].props.onClick()
   root.render()
   assert.deepEqual(root.focused, [{ tag: 'h2', label: '诊断中心' }])
+})
+
+
+test('clean navigation retains existing pages and exposes upstream server, rule and skill pages independently', () => {
+  const root = workspace()
+  const sidebar = root.sidebar()
+  assert.deepEqual(sidebar.map(node => node.children[0].children[0]), [
+    '状态总览', '补丁管理', '提示词管理', '自己的服务器', '规则集', 'Skill', '版本与恢复', '诊断中心',
+  ])
+  for (const [index, label] of [[3, '自己的服务器'], [4, '规则集'], [5, 'Skill']]) {
+    root.sidebar()[index].props.onClick()
+    root.render()
+    assert.equal(root.sidebar()[index].props['aria-current'], 'page')
+    assert.deepEqual(root.focused.pop(), { tag: 'h2', label })
+    assert.equal(root.page('PurgifySection').props.section, ['servers', 'rules', 'skills'][index - 3])
+    assert.equal(root.visiblePane('PurgifySection'), index === 3)
+    assert.equal(root.visiblePane('RulesSection'), index === 4)
+    assert.equal(root.visiblePane('SkillsSection'), index === 5)
+  }
 })

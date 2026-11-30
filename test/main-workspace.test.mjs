@@ -35,8 +35,9 @@ test('native clean workspace has separate navigation without discarding edits', 
   assert.match(client, /const \[section, setSection\] = useState\("overview"\)/)
   assert.match(client, /"aria-label": "清洗台功能导航"/)
   assert.match(client, /"aria-current": section === item.id \? "page" : undefined/)
-  assert.match(client, /hidden: section === "rules" \|\| \(section === "prompt" && !redteamExpanded\)/)
+  assert.match(client, /hidden: section === "rules" \|\| section === "skills" \|\| \(section === "prompt" && !redteamExpanded\)/)
   assert.match(client, /className: "dshp-clean-pane", hidden: section !== "rules"/)
+  assert.match(client, /className: "dshp-clean-pane", hidden: section !== "skills"/)
   assert.match(client, /h\(PurgifySection, null\)/)
   assert.match(client, /h\(RulesSection, null\)/)
   assert.match(client, /if \(props\.workspace !== true\)/)
@@ -46,7 +47,7 @@ test('native clean workspace has separate navigation without discarding edits', 
 test('clean pages reuse one state owner and keep hidden editors mounted', () => {
   assert.match(client, /h\(PurgifySection, \{ section, onNavigate: navigate \}\)/)
   assert.match(client, /function PurgifySection\(\{ section, onNavigate \} = \{\}\)/)
-  for (const id of ['overview', 'patches', 'prompt', 'maintenance', 'rules']) {
+  for (const id of ['overview', 'patches', 'prompt', 'servers', 'maintenance', 'rules', 'skills']) {
     assert.ok(client.includes('{ id: "' + id + '", title:'))
   }
   const helper = client.match(/const cleanPane = ([\s\S]*?\}, \.\.\.children\));/)
