@@ -13,12 +13,14 @@ test('real full-window console uses its existing hash and actual React navigatio
     assert.match(source, /#redteam-full/, 'fullscreen must use existing DSH route')
     assert.match(source, /RT_NAV_PATHS/, 'navigation icons must ship in runtime')
     assert.match(source, /h\(RtNavIcon, \{ tab: t\[0\] \}\)/)
-    assert.match(source, /onClick: \(\) => activate\(t\[0\]\)/)
+    assert.match(source, /onClick: \(\) => activatePage\(t\[0\]\)/)
     assert.match(source, /role: 'tab'/)
     assert.match(source, /'aria-selected': activeTab === t\[0\]/)
     assert.match(source, /const activeTab = activeWorkbenchTab\(st\.tab\)/)
-    assert.match(source, /full && e\.key === 'ArrowDown'/)
-    assert.match(source, /full && e\.key === 'ArrowUp'/)
+    assert.match(source, /const vertical = bar && window\.getComputedStyle\(bar\)\.flexDirection === 'column'/)
+    assert.match(source, /vertical && e\.key === 'ArrowDown'/)
+    assert.match(source, /vertical && e\.key === 'ArrowUp'/)
+    assert.match(source, /activatePage\(tab\)\s*const next = bar && bar\.querySelector/)
   }
 })
 

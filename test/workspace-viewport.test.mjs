@@ -44,7 +44,7 @@ test("a page render failure leaves navigation available and supports retry", () 
   assert.match(source, /class PurgeWorkspaceBoundary extends Component/);
   assert.match(source, /static getDerivedStateFromError\(\) \{ return \{ failed: true \}; \}/);
   assert.match(source, /onClick: \(\) => this\.setState\(\{ failed: false \}\)/);
-  assert.match(source, /h\(PurgeWorkspaceBoundary, \{ key: page \},\s*h\(PurgeWorkspaceContent, \{ page, t, onOpenReportSession, maskReportOrigin \}\)\)/);
+  assert.match(source, /h\(PurgeWorkspaceBoundary, \{ key: page \},\s*h\(PurgeWorkspaceContent, \{ page, t, theme, onOpenReportSession, maskReportOrigin \}\)\)/);
   assert.match(css, /\.dshp-workspace-recovery\{/);
 });
 

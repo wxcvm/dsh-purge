@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { KEV_FEED, kevStatus, lookupKev, refreshKev } from '../lib/redteam/kev-intel.js'
+import { handleKevCatalog } from '../lib/redteam/ui.js'
 
 const now = Date.parse('2026-11-22T12:00:00.000Z')
 const sample = {
@@ -94,4 +95,32 @@ test('HTTP failures and invalid feed leave the previously good cache untouched',
   assert.equal(invalid.ok, false)
   assert.equal(readFileSync(path, 'utf8'), before)
   assert.equal(lookupKev(root, 'CVE-2021-44228', now + 3000).known_exploited, true)
+})
+
+test('advisory card reads without fetching, honors freshness and coalesces duplicate refreshes', async t => {
+  const root = fixture(t)
+  await refreshKev(root, { fetchFn: async () => response(sample) })
+  let requests = 0, release
+  const refresh = directory => {
+    assert.equal(directory, root)
+    requests++
+    return new Promise(resolve => { release = resolve })
+  }
+  const status = await handleKevCatalog(root, { op: 'kevCatalogStatus' }, refresh)
+  assert.equal(status.available, true)
+  assert.equal(status.count, 2)
+  assert.equal((await handleKevCatalog(root, { op: 'kevCatalogRefresh' }, refresh)).action, 'fresh')
+  assert.equal(requests, 0)
+
+  const request = { op: 'kevCatalogRefresh', force: true }
+  const first = handleKevCatalog(root, request, refresh)
+  const second = handleKevCatalog(root, request, refresh)
+  assert.equal(requests, 1)
+  release({ ...status, action: 'refreshed' })
+  assert.equal((await first).action, 'refreshed')
+  assert.equal((await second).action, 'refreshed')
+  const retry = handleKevCatalog(root, request, refresh)
+  assert.equal(requests, 2)
+  release({ ok: false, previous: status })
+  assert.equal((await retry).previous.count, 2)
 })

@@ -71,7 +71,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "fada8afeb1bac2d2";
+		const CLIENT_BUILD_ID = "dfdda5ddf9dd1e8b";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -1377,73 +1377,70 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 /* Maximize in the actual DSH host Dock, not #redteam-full: the original
    embedded Panel remains connected to real API/React state. */
 .dshp-dock[data-workspace="redteam"][data-maximized="1"]{
-  color-scheme:dark;--dsw-alias-bg-base:#0c1422;
-  --dsw-alias-bg-layer-1:#101d30;--dsw-alias-bg-layer-2:#192a40;
-  --dsw-alias-bg-l2:#192a40;--dsw-alias-label-primary:#e5eefb;
-  --dsw-alias-label-secondary:#98acc8;--dsw-alias-brand-primary:#78b6ff;
-  --dsw-alias-border-l1:#30435d;--dsw-alias-border-l2:#506789;
-  --dsw-alias-state-error-primary:#ff8e92;
-  --dshp-paper:#15243a;--dshp-line:#304663;--dshp-hi:#ffffff12;
-  --dshp-ink:#e5eefb;--dshp-mute:#a2b5cf;--dshp-accent:#78b6ff;
-  --dshp-ok:#58d2a0;--dshp-warn:#f5bd6b;--dshp-bad:#ff8999;
-  --dshp-fill:#223d61;--dshp-glass:none;
-  background:#0c1422!important;color:#e5eefb!important;
+  color-scheme:var(--dshp-full-scheme,dark);--dsw-alias-bg-base:var(--dshp-full-bg,#0c1422);
+  --dsw-alias-bg-layer-1:var(--dshp-full-chrome,#101d30);--dsw-alias-bg-layer-2:var(--dshp-full-input,#192a40);
+  --dsw-alias-bg-l2:var(--dshp-full-input,#192a40);--dsw-alias-label-primary:var(--dshp-full-ink,#e5eefb);
+  --dsw-alias-label-secondary:var(--dshp-full-mute,#98acc8);--dsw-alias-brand-primary:var(--dshp-full-accent,#78b6ff);
+  --dsw-alias-border-l1:var(--dshp-full-line,#30435d);--dsw-alias-border-l2:var(--dshp-full-strong-line,#506789);
+  --dsw-alias-state-error-primary:var(--dshp-full-bad,#ff8e92);
+  --dshp-paper:var(--dshp-full-paper,#15243a);--dshp-line:var(--dshp-full-line,#304663);--dshp-hi:var(--dshp-full-hi,#ffffff12);
+  --dshp-ink:var(--dshp-full-ink,#e5eefb);--dshp-mute:var(--dshp-full-mute,#a2b5cf);--dshp-accent:var(--dshp-full-accent,#78b6ff);
+  --dshp-ok:var(--dshp-full-ok,#58d2a0);--dshp-warn:var(--dshp-full-warn,#f5bd6b);--dshp-bad:var(--dshp-full-bad,#ff8999);
+  --dshp-fill:var(--dshp-full-selected,#223d61);--dshp-glass:none;
+  background:var(--dshp-full-bg,#0c1422)!important;color:var(--dshp-full-ink,#e5eefb)!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-head,
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-tabs{
-  background:#101c2d!important;border-color:#30435d!important}
+  background:var(--dshp-full-chrome,#101c2d)!important;border-color:var(--dshp-full-line,#30435d)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-tab.on{
-  border-bottom-color:#78b6ff!important}
+  border-bottom-color:var(--dshp-full-accent,#78b6ff)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body{
-  background:#0c1422!important}
+  background:var(--dshp-full-bg,#0c1422)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-dock.rt-embedded{
   display:grid!important;grid-template-columns:224px minmax(0,1fr);
   grid-template-rows:58px minmax(0,1fr) 38px;min-width:0;min-height:0;
-  background:#0c1422!important;--rt-paper:#15243a;--rt-paper-2:#1c2d44;
-  --rt-well:#101e32;--rt-fill:#223d61;--rt-line:#304663;
-  --rt-ink:#e5eefb;--rt-mute:#a2b5cf;--rt-accent:#78b6ff;
-  --rt-surf:#15243a;--rt-surf-2:#223d61;--rt-glass:none}
+  background:var(--dshp-full-bg,#0c1422)!important;--rt-paper:var(--dshp-full-paper,#15243a);--rt-paper-2:var(--dshp-full-input,#1c2d44);
+  --rt-well:var(--dshp-full-input,#101e32);--rt-fill:var(--dshp-full-selected,#223d61);--rt-line:var(--dshp-full-line,#304663);
+  --rt-ink:var(--dshp-full-ink,#e5eefb);--rt-mute:var(--dshp-full-mute,#a2b5cf);--rt-accent:var(--dshp-full-accent,#78b6ff);
+  --rt-surf:var(--dshp-full-paper,#15243a);--rt-surf-2:var(--dshp-full-selected,#223d61);--rt-glass:none}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-head{
   grid-column:1/-1;grid-row:1;min-width:0;gap:10px;
-  padding:10px 18px!important;background:#101c2d!important;
-  border-bottom:1px solid #30435d}
+  padding:10px 18px!important;background:var(--dshp-full-chrome,#101c2d)!important;
+  border-bottom:1px solid var(--dshp-full-line,#30435d)}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-tabs{
   grid-column:1;grid-row:2;display:flex!important;
   flex-direction:column;align-items:stretch;min-width:0;min-height:0;
   gap:6px;padding:16px 10px!important;
-  overflow-x:hidden;overflow-y:auto;background:#0e1a2b!important;
-  border-right:1px solid #30435d;border-bottom:0}
-.dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-tabs::before{
-  content:'PURGE / CONTROL';display:block;padding:0 12px 12px;
-  font-size:10px;font-weight:700;letter-spacing:.16em;color:#839fbe}
+  overflow-x:hidden;overflow-y:auto;background:var(--dshp-full-rail,#0e1a2b)!important;
+  border-right:1px solid var(--dshp-full-line,#30435d);border-bottom:0}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-tab-group{
   flex-direction:column;align-items:stretch;gap:2px;width:100%;flex:none;
-  padding:0 0 10px;border-bottom:1px solid #283b52}
+  padding:0 0 10px;border-bottom:1px solid var(--dshp-full-line,#283b52)}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-tab-group:last-child{
   border-bottom:0}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-tab-group-title{
-  display:block;padding:7px 12px;text-align:left;color:#7894b4;
+  display:block;padding:7px 12px;text-align:left;color:var(--dshp-full-mute,#7894b4);
   font-size:10px;letter-spacing:.12em}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-tab{
   display:flex;align-items:center;gap:11px;width:100%;min-height:36px;
   padding:8px 12px;border:1px solid transparent;border-radius:9px;
-  text-align:left;line-height:1.25;font-size:12.5px;color:#aabed8!important;
+  text-align:left;line-height:1.25;font-size:12.5px;color:var(--dshp-full-mute,#aabed8)!important;
   background:transparent!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-tab:hover{
-  background:#1b3049!important;color:#f0f6ff!important}
+  background:var(--dshp-full-hover,#1b3049)!important;color:var(--dshp-full-ink,#f0f6ff)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-tab.on{
-  border-color:#325782;border-bottom-color:#325782;
-  color:#eaf4ff!important;background:#213a58!important}
+  border-color:var(--dshp-full-selection-line,#325782);border-bottom-color:var(--dshp-full-selection-line,#325782);
+  color:var(--dshp-full-ink,#eaf4ff)!important;background:var(--dshp-full-selected,#213a58)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-tab-dot{margin-left:auto}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-body{
   grid-column:2;grid-row:2;min-height:0;min-width:0;
-  overflow:hidden!important;background:#0c1422!important}
+  overflow:hidden!important;background:var(--dshp-full-bg,#0c1422)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-foot{
   grid-column:1/-1;grid-row:3;min-width:0;min-height:0;
-  overflow-x:auto;background:#101c2d!important;
-  border-top:1px solid #30435d;padding:7px 18px}
+  overflow-x:auto;background:var(--dshp-full-chrome,#101c2d)!important;
+  border-top:1px solid var(--dshp-full-line,#30435d);padding:7px 18px}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-toolbar{
-  background:#101d30!important;border-bottom:1px solid #30435d;
+  background:var(--dshp-full-chrome,#101d30)!important;border-bottom:1px solid var(--dshp-full-line,#30435d);
   padding:12px 18px}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-pane{
   padding:18px;min-width:0}
@@ -1457,18 +1454,20 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-privacy-pane>.rt-card:first-of-type{
   grid-column:1/-1}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] select option{
-  background:#192a40!important;color:#e5eefb!important}
+  background:var(--dshp-full-input,#192a40)!important;color:var(--dshp-full-ink,#e5eefb)!important}
 @media(min-width:1121px){
+  .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-compact-sections{display:none!important}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-head{
     padding-right:146px!important}
 }
 @media(max-width:1120px){
+  .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-compact-sections{display:grid!important}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-dock.rt-embedded{
     display:flex!important;flex-direction:column!important}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-tabs{
     display:none!important}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-compact-nav{
-    display:flex!important;background:#15243a;color:#a2b5cf}
+    display:flex!important;background:var(--dshp-full-paper,#15243a);color:var(--dshp-full-mute,#a2b5cf)}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-body{
     overflow:auto!important}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-privacy-pane,
@@ -4299,10 +4298,14 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			return schemes[0] === "dark" ? "dusk" : "white";
 		}
 
+		const PURGE_THEME_KEY = "dshp-theme-mode";
+		const PURGE_THEME_EVENT = "dsh-purge-theme-changed";
 		const THEME_MODES = ["system", "dusk", "white"];
+		let volatileThemeMode = null;
 		function readThemeMode() {
+			if (volatileThemeMode) return volatileThemeMode;
 			try {
-				const saved = window.localStorage.getItem("dshp-theme-mode");
+				const saved = window.localStorage.getItem(PURGE_THEME_KEY);
 				if (THEME_MODES.includes(saved)) return saved;
 			} catch { /* storage unavailable */ }
 			return "system";
@@ -4312,6 +4315,62 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 		}
 		function readTheme() {
 			return resolveTheme(readThemeMode());
+		}
+		function choosePurgeTheme(mode) {
+			const next = THEME_MODES.includes(mode) ? mode : "system";
+			try {
+				window.localStorage.setItem(PURGE_THEME_KEY, next);
+				volatileThemeMode = null;
+			} catch { volatileThemeMode = next; }
+			window.dispatchEvent(new Event(PURGE_THEME_EVENT));
+		}
+		function usePurgeTheme() {
+			const [mode, setMode] = useState(readThemeMode);
+			const [theme, setTheme] = useState(readTheme);
+			useEffect(() => {
+				let timer = 0;
+				const sync = () => {
+					const next = readThemeMode();
+					setMode(next);
+					setTheme(resolveTheme(next));
+				};
+				const onStorage = (event) => {
+					if (event.key === PURGE_THEME_KEY || event.key === null) {
+						volatileThemeMode = null;
+						sync();
+					}
+				};
+				window.addEventListener(PURGE_THEME_EVENT, sync);
+				window.addEventListener("storage", onStorage);
+				const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+				media?.addEventListener?.("change", sync);
+				const observer = typeof MutationObserver === "function" ? new MutationObserver(() => {
+					if (readThemeMode() !== "system") return;
+					window.clearTimeout(timer);
+					timer = window.setTimeout(sync, 50);
+				}) : null;
+				const options = { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] };
+				if (document.body) observer?.observe(document.body, options);
+				if (document.documentElement) observer?.observe(document.documentElement, options);
+				sync();
+				return () => {
+					window.clearTimeout(timer);
+					window.removeEventListener(PURGE_THEME_EVENT, sync);
+					window.removeEventListener("storage", onStorage);
+					media?.removeEventListener?.("change", sync);
+					observer?.disconnect();
+				};
+			}, []);
+			return { mode, theme };
+		}
+		function PurgeThemeControl({ mode }) {
+			return h("label", { className: "dshp-theme-control" },
+				h("span", null, "主题"),
+				h("select", { value: mode, "aria-label": "界面主题",
+					onChange: (event) => choosePurgeTheme(event.target.value) },
+					h("option", { value: "system" }, "跟随系统"),
+					h("option", { value: "dusk" }, "深色"),
+					h("option", { value: "white" }, "浅色")));
 		}
 
 /* __DSH_PURGE_RUNTIME_BEGIN__ */
@@ -5046,6 +5105,222 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
         ' 本地模拟：403 → 200（仅改本页展示）')),
     h('p', { className: 'dshp-runtime-meta' },
       '只读快照，最多 50 条。页面不显示请求正文、凭据或会话标识；真实 Provider 的 403 不会被改写成网络 200。'));
+}
+
+// Host catalog metadata for the currently selected conversation family.
+function projectSessionRelationships(snapshot, currentId) {
+  const records = new Map();
+  if (!Array.isArray(snapshot?.ids) || !snapshot.byId || typeof snapshot.byId !== "object") {
+    return { phase: "unavailable", rows: [] };
+  }
+  if (snapshot.phase === "pending") return { phase: "pending", rows: [] };
+
+  const children = new Map();
+  for (const id of snapshot.ids) {
+    if (typeof id !== "string" || !id || records.has(id) || !Object.hasOwn(snapshot.byId, id)) continue;
+    const row = snapshot.byId[id];
+    if (!row || typeof row !== "object") continue;
+    // The host also attaches a parent to ordinary forks. Only subagent records establish this relation.
+    const parentId = row.origin === "subagent" && typeof row.parentId === "string" && row.parentId !== id
+      ? row.parentId : null;
+    records.set(id, {
+      id, parentId,
+      title: typeof row.title === "string" ? row.title.trim().slice(0, 150) : "",
+      status: row.running === true ? "running" : row.running === false ? "idle" : "unknown",
+      updatedAt: Number.isFinite(row.updatedAt) && row.updatedAt > 0 ? row.updatedAt : null,
+    });
+    if (parentId) {
+      if (!children.has(parentId)) children.set(parentId, []);
+      children.get(parentId).push(id);
+    }
+  }
+
+  if (!records.has(currentId)) return { phase: "empty", rows: [] };
+  const ancestry = new Set([currentId]);
+  let root = records.get(currentId);
+  while (records.has(root.parentId) && !ancestry.has(root.parentId)) {
+    root = records.get(root.parentId);
+    ancestry.add(root.id);
+  }
+
+  const pending = [{ id: root.id, depth: 0 }];
+  const seen = new Set();
+  const rows = [];
+  while (pending.length) {
+    const { id, depth } = pending.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    rows.push({ ...records.get(id), depth, current: id === currentId });
+    const next = children.get(id) ?? [];
+    for (let index = next.length - 1; index >= 0; index--) pending.push({ id: next[index], depth: depth + 1 });
+  }
+  return { phase: "ready", rows };
+}
+
+const SESSION_RELATIONSHIP_CSS = `
+.dshp-session-map{display:grid;gap:12px}
+.dshp-session-map h3,.dshp-session-map h4{margin:0;color:var(--dshp-ink)}
+.dshp-session-map-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dshp-session-map-toolbar .dshp-field{min-width:0;max-width:100%;color:var(--dshp-ink)}
+.dshp-session-map-grid{display:grid;align-items:start;gap:12px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.dshp-session-map-list{min-width:0;max-height: min(56vh,530px);overflow:auto;overscroll-behavior:contain;
+  padding:8px;border:1px solid var(--dshp-line);border-radius:8px}
+.dshp-session-map-list ol{list-style:none;padding:0;margin:0}
+.dshp-session-map-list li{margin:4px 0;padding-inline-start:calc(min(var(--session-depth),8)*.85rem)}
+.dshp-session-map-node{display:flex;justify-content:space-between;gap:8px;text-align:left;width:100%;
+  padding:7px 9px;border:1px solid var(--dshp-line);border-radius:7px;color:var(--dshp-ink);
+  background:var(--dshp-paper);font:inherit;cursor:pointer}
+.dshp-session-map-node span:first-child{overflow-wrap:anywhere;min-width:0}
+.dshp-session-map-node small{color:var(--dshp-mute);white-space:nowrap}
+.dshp-session-map-node[aria-pressed="true"]{background:var(--dshp-accent-soft);border-color:var(--dshp-accent)}
+.dshp-session-map :is(button,input,select):focus-visible{outline:2px solid var(--dshp-accent);outline-offset:2px}
+.dshp-session-map-detail{min-width:0;overflow-wrap:anywhere}
+.dshp-session-map-detail dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 9px}
+.dshp-session-map-detail dt{color:var(--dshp-mute)}
+.dshp-session-map-detail dd{margin:0}
+.dshp-session-map-dialog{box-sizing:border-box;width:calc(100vw - 28px);height:calc(100vh - 28px);
+  max-width:none;max-height:none;padding:16px;overflow:auto;border:1px solid var(--dshp-line);
+  border-radius:12px;background:var(--dsw-alias-bg-layer-1);color:var(--dshp-ink);color-scheme:inherit}
+.dshp-session-map-dialog::backdrop{background:#10182788}
+`;
+
+function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHistory }) {
+  const read = () => {
+    try {
+      return projectSessionRelationships(sessions?.list?.getSnapshot?.(), getCurrentId(sessions));
+    } catch { return { phase: "unavailable", rows: [] }; }
+  };
+  const [graph, setGraph] = useState(read);
+  const [paused, setPaused] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [selectedId, setSelectedId] = useState(null);
+  const [zoom, setZoom] = useState(100);
+  const [expanded, setExpanded] = useState(false);
+  const listRef = useRef(null);
+  const dialogRef = useRef(null);
+  const expandButton = useRef(null);
+  const restoreFocus = useRef(false);
+  const pendingRefresh = useRef(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const sync = () => setGraph(read());
+    const offList = sessions?.list?.subscribe?.(sync);
+    const offSelection = selection?.subscribe?.(sync);
+    sync();
+    return () => {
+      offList?.();
+      offSelection?.();
+    };
+  }, [sessions, selection, paused]);
+
+  useLayoutEffect(() => {
+    if (expanded) {
+      try { dialogRef.current.showModal(); }
+      catch {
+        setNotice("当前宿主未能展开关系图。");
+        setExpanded(false);
+      }
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      expandButton.current?.focus();
+    }
+  }, [expanded]);
+
+  const refresh = async () => {
+    if (pendingRefresh.current || typeof sessions?.refresh !== "function") return;
+    pendingRefresh.current = true;
+    setRefreshing(true);
+    setNotice("");
+    try {
+      await sessions.refresh();
+      setGraph(read());
+    } catch { setNotice("宿主会话目录刷新失败，仍显示最近已读取的记录。"); }
+    finally {
+      pendingRefresh.current = false;
+      setRefreshing(false);
+    }
+  };
+  const button = (label, onClick, props = {}) => h("button", {
+    type: "button", className: "dshp-clean-filter", onClick, ...props,
+  }, label);
+  const status = { running: "运行中", idle: "未运行", unknown: "状态未知" };
+  const names = new Map(graph.rows.map((row, index) => [
+    row.id, (!maskHistory && row.title) || (row.current ? "当前会话" : "会话 " + (index + 1)),
+  ]));
+  const selected = graph.rows.find((row) => row.id === selectedId) ?? graph.rows.find((row) => row.current);
+  const parent = graph.rows.find((row) => row.id === selected?.parentId);
+  const children = graph.rows.filter((row) => row.parentId === selected?.id);
+  const term = query.trim().toLowerCase();
+  const rows = graph.rows.filter((row) => (filter === "all" || row.status === filter) &&
+    (!term || names.get(row.id).toLowerCase().includes(term)));
+  const locate = () => {
+    const node = listRef.current?.querySelector('button[aria-pressed="true"]');
+    node?.focus();
+    node?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+  const fit = () => {
+    setZoom(100);
+    listRef.current?.scrollTo({ left: 0, top: 0 });
+  };
+  const body = h("div", { className: "dshp-session-map" },
+    h("h3", null, "会话关系"),
+    h("div", { className: "dshp-session-map-toolbar", role: "group", "aria-label": "会话关系操作" },
+      button(refreshing ? "读取中…" : "手动刷新", refresh, { disabled: refreshing || typeof sessions?.refresh !== "function" }),
+      button(paused ? "继续自动刷新" : "暂停自动刷新", () => setPaused(!paused)),
+      button(expanded ? "退出全屏" : "全屏地图", () => {
+        if (expanded) {
+          dialogRef.current?.close();
+          setExpanded(false);
+        } else {
+          restoreFocus.current = true;
+          setExpanded(true);
+        }
+      }, { ref: expanded ? null : expandButton })),
+    notice ? h("p", { role: "status" }, notice) : null,
+    graph.phase !== "ready" ? h("p", { role: "status" }, {
+      unavailable: "当前宿主未提供可用的会话目录。",
+      pending: "正在等待宿主会话目录。",
+      empty: "打开一条宿主会话后即可在这里查看它的关系。",
+    }[graph.phase]) : h("div", null,
+      h("div", { className: "dshp-session-map-toolbar" },
+        h("input", { className: "dshp-field", type: "search", "aria-label": "查找会话", placeholder: "查找会话",
+          value: query, onChange: (event) => setQuery(event.target.value) }),
+        h("select", { className: "dshp-field", "aria-label": "会话状态", value: filter,
+          onChange: (event) => setFilter(event.target.value) },
+          h("option", { value: "all" }, "全部状态"),
+          Object.entries(status).map(([id, label]) => h("option", { key: id, value: id }, label))),
+        button("−", () => setZoom(zoom - 10), { "aria-label": "缩小关系图", disabled: zoom <= 70 }),
+        h("span", null, zoom + "%"),
+        button("+", () => setZoom(zoom + 10), { "aria-label": "放大关系图", disabled: zoom >= 150 }),
+        button("适应", fit),
+        button("定位所选", locate, { disabled: !rows.some((row) => row.id === selected?.id) }),
+        button("重置布局", () => { setQuery(""); setFilter("all"); setSelectedId(null); fit(); })),
+      h("div", { className: "dshp-session-map-grid" },
+        h("div", { className: "dshp-session-map-list", ref: listRef, "aria-label": "会话列表" },
+          rows.length ? h("ol", { style: { zoom: zoom + "%" } }, rows.map((row) =>
+            h("li", { key: row.id, style: { "--session-depth": row.depth } },
+              h("button", { type: "button", className: "dshp-session-map-node",
+                "aria-pressed": selected?.id === row.id, onClick: () => setSelectedId(row.id) },
+                h("span", null, names.get(row.id)), h("small", null, status[row.status])))))
+            : h("p", { role: "status" }, "没有符合筛选条件的会话。")),
+        selected ? h("aside", { className: "dshp-session-map-detail", "aria-label": "所选会话详情" },
+          h("h4", null, names.get(selected.id)),
+          h("dl", null,
+            h("dt", null, "宿主状态"), h("dd", null, status[selected.status]),
+            h("dt", null, "目录更新时间"), h("dd", null, selected.updatedAt
+              ? new Date(selected.updatedAt).toLocaleString("zh-CN") : "未知"),
+            h("dt", null, "上级会话"), h("dd", null, parent
+              ? button(names.get(parent.id), () => setSelectedId(parent.id)) : selected.parentId ? "目录中缺失" : "无"),
+            h("dt", null, "直接子会话"), h("dd", null, children.length))) : null)));
+  return h("section", { className: "dshp-panel", "aria-label": "会话关系诊断" },
+    h("style", null, SESSION_RELATIONSHIP_CSS),
+    expanded ? h("dialog", { ref: dialogRef, className: "dshp-session-map-dialog",
+      "aria-label": "会话关系全屏地图", onClose: () => setExpanded(false) }, body) : body);
 }
 /* __DSH_PURGE_RUNTIME_END__ */
 
@@ -5862,19 +6137,7 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 
 		function SettingsRoot(props) {
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
-			const [themeMode, setThemeMode] = useState(() => {
-				try {
-					const saved = window.localStorage.getItem("dshp-theme-mode");
-					return ["system", "dusk", "white"].includes(saved) ? saved : "system";
-				} catch { return "system"; }
-			});
-			const [theme, setTheme] = useState(readTheme);
-			const chooseThemeMode = (mode) => {
-				const next = THEME_MODES.includes(mode) ? mode : "system";
-				setThemeMode(next);
-				setTheme(resolveTheme(next));
-				try { window.localStorage.setItem("dshp-theme-mode", next); } catch { /* storage unavailable */ }
-			};
+			const theme = props.theme || readTheme();
 			const [section, setSection] = useState("overview");
 			const [redteamExpanded, setRedteamExpanded] = useState(false);
 			const [diagnosticsPane, setDiagnosticsPane] = useState("health");
@@ -5935,35 +6198,6 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 				// Keep ordinary navigation buttons and their Enter/Space activation.
 				buttons[target].focus();
 			};
-			useEffect(() => {
-				let cancelled = false;
-				let timer = 0;
-				const syncFromHost = () => {
-					if (!cancelled) setTheme(resolveTheme(readThemeMode()));
-				};
-				const syncSoon = () => {
-					if (timer) window.clearTimeout(timer);
-					timer = window.setTimeout(syncFromHost, 50);
-				};
-				syncFromHost();
-				let mq;
-				try {
-					mq = window.matchMedia?.("(prefers-color-scheme: dark)");
-					mq?.addEventListener?.("change", syncFromHost);
-				} catch { /* ignore */ }
-				let obs;
-				try {
-					obs = new MutationObserver(syncSoon);
-					if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
-					obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
-				} catch { /* ignore */ }
-				return () => {
-					cancelled = true;
-					if (timer) window.clearTimeout(timer);
-					try { mq?.removeEventListener?.("change", syncFromHost); } catch { /* ignore */ }
-					try { obs?.disconnect(); } catch { /* ignore */ }
-				};
-			}, []);
 			translate = t;
 			if (props.workspace !== true) {
 				// The legacy Dock retains its exact original content structure.
@@ -5987,13 +6221,6 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 				h("style", null, PURGE_CSS),
 				h("nav", { className: "dshp-clean-nav", "aria-label": "清洗台功能导航" },
 					h("div", { className: "dshp-clean-nav-heading" }, "清洗台"),
-					h("label", { className: "dshp-clean-theme" },
-						h("span", null, "主题"),
-						h("select", { value: themeMode, "aria-label": "界面主题",
-							onChange: (e) => chooseThemeMode(e.target.value) },
-							h("option", { value: "system" }, "跟随系统"),
-							h("option", { value: "dusk" }, "深色"),
-							h("option", { value: "white" }, "浅色"))),
 					sections.map((item) => h("button", {
 						key: item.id, type: "button", className: "dshp-clean-nav-item",
 						"aria-current": section === item.id ? "page" : undefined,
@@ -6007,7 +6234,7 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 						h("p", null, selected.description),
 					),
 					section === "diagnostics" ? h("div", { className: "dshp-clean-filters", role: "group", "aria-label": "诊断中心分组" },
-						[["health", "宿主与故障"], ["runtime", "Provider 与运行记录"], ["http", "HTTP 响应观察"]].map(([id, label]) => h("button", {
+						[["health", "宿主与故障"], ["runtime", "Provider 与运行记录"], ["http", "HTTP 响应观察"], ["sessions", "会话关系"]].map(([id, label]) => h("button", {
 							key: id, type: "button", className: "dshp-clean-filter" + (diagnosticsPane === id ? " is-on" : ""),
 							ref: diagnosticsPane === id ? activePaneButton : null,
 							"aria-pressed": diagnosticsPane === id, onClick: () => { setDiagnosticsPane(id); if (id === "runtime" || id === "http") setRuntimeVisited(true); },
@@ -6033,6 +6260,9 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 						h(RuntimeObservationsSection, { onNavigate: navigate, active: section === "diagnostics" && diagnosticsPane === "runtime" })) : null,
                     runtimeVisited ? h("div", { className: "dshp-clean-pane", hidden: section !== "diagnostics" || diagnosticsPane !== "http" },
                         h(HttpStatusObservationPanel, { onNavigate: navigate, active: section === "diagnostics" && diagnosticsPane === "http" })) : null,
+					section === "diagnostics" && diagnosticsPane === "sessions"
+						? h(SessionRelationshipsPanel, { sessions: rewindSessions, selection: rewindWorkspace?.selection,
+							getCurrentId: currentSessionId, maskHistory: props.maskHistory !== false }) : null,
 				),
 			);
 		}
@@ -6810,6 +7040,14 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 .rt-body{flex:1;min-height:0;display:flex;flex-direction:column}
 .rt-split{flex:1;min-height:0;display:flex}
 .rt-side{width:200px;flex:none;border-right:1px solid var(--dsw-alias-border-l1);overflow:auto;padding:8px}
+.rt-asset-filters{flex:1 1 100%;min-width:0}
+.rt-asset-filters>summary{cursor:pointer;width:fit-content;color:var(--rt-ink)}
+.rt-asset-filter-fields{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 2px}
+.rt-asset-detail-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+@container(max-width:760px){
+  .rt-asset-layout{flex-direction:column}
+  .rt-asset-layout>.rt-side{width:auto;max-height:150px;border-right:0;border-bottom:1px solid var(--rt-line)}
+}
 .rt-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .rt-seg{padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:4px;border:1px solid transparent}
 .rt-seg:hover{background:var(--dsw-alias-bg-layer-2)}
@@ -7445,6 +7683,11 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 .rt-tab-group-title{font-size:11px;color:var(--rt-mute);padding:8px 6px;white-space:nowrap;letter-spacing:.06em;appearance:none;background:none;border:0;cursor:pointer;font-family:inherit}
 .rt-tab-group-title:hover,.rt-tab-group-title:focus-visible{color:var(--rt-accent);background:var(--rt-fill);border-radius:6px}
 .rt-tab-group-title:focus-visible{outline:2px solid var(--rt-accent);outline-offset:-2px}
+.rt-tab-group-title[aria-pressed="true"]{color:var(--rt-ink);background:var(--rt-fill);border-radius:6px}
+.rt-compact-sections{display:none;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;padding:8px 12px;border-bottom:1px solid var(--rt-line)}
+.rt-compact-sections>.rt-btn{white-space:normal;min-height:34px}
+.rt-compact-sections>.rt-btn[aria-pressed="true"]{border-color:var(--rt-accent)!important}
 .rt-tab{appearance:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;white-space:nowrap;flex:none;min-height:42px;font:inherit;font-size:12px;padding:8px 10px}
 .rt-tab.on{border-bottom-color:var(--rt-accent);background:var(--rt-fill)}
 .rt-tab:focus-visible{outline:2px solid var(--rt-accent);outline-offset:-3px}
@@ -7611,6 +7854,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 @container(max-width:1100px){
   .rt-embedded>.rt-tabs{display:none!important}
   .rt-embedded>.rt-compact-nav{display:flex!important}
+  .rt-embedded>.rt-compact-sections{display:grid}
   .rt-embedded>.rt-head{flex-wrap:wrap;gap:7px;min-height:0}
   .rt-embedded>.rt-head .rt-eng-select{min-width:0!important;flex:1 1 180px!important}
   .rt-embedded .rt-privacy-pane,.rt-embedded .rt-survey-pane{display:grid;
@@ -7729,6 +7973,60 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 .rt-full .rt-pane .rt-err{overflow-wrap:anywhere}
 @media(max-width:700px){
   .rt-full .rt-card{padding:13px}
+}
+
+/* Shared page surfaces for reviewing saved records. */
+.rt-main.rt-reading-page{container:rt-reading / inline-size;overflow-x:hidden;overflow-y:auto}
+.rt-reading-header{display:grid;gap:10px;flex:none;min-width:0;padding:14px 18px;
+  background:var(--rt-paper);border-bottom:1px solid var(--rt-line)}
+.rt-reading-title{margin:0;color:var(--rt-ink);font-size:18px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+.rt-reading-actions,.rt-report-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.rt-reading-actions .rt-btn,.rt-report-summary .rt-tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.rt-reading-page>.rt-reading-content{min-width:0;min-height:140px;overflow:auto;overscroll-behavior:contain}
+.rt-reading-content:focus-visible{outline:2px solid var(--rt-accent);outline-offset:-2px}
+.rt-reading-page .rt-note,.rt-reading-page .rt-err{overflow-wrap:anywhere}
+.rt-reading-page>.rt-reading-message{margin:8px 14px 0;padding:8px 10px}
+.rt-report-page>.rt-reading-content{flex:1 0 140px}
+
+.rt-findings-tools .rt-concl{flex-wrap:wrap;border-bottom:0;padding:0}
+.rt-findings-tools .rt-toolbar{padding:8px 0 0;min-width:0;border-bottom:0}
+.rt-findings-tools .rt-input{min-width:0;max-width:100%;box-sizing:border-box}
+.rt-findings-tools .rt-findings-query{flex:1 1 215px}
+.rt-findings-tools>.rt-note{margin:0;padding:8px 0 0}
+.rt-findings-page>.rt-subtabs{min-width:0;flex-wrap:wrap}
+.rt-finding-list>:is(.rt-vrow.head,.rt-vrow[role="button"]){min-width:630px;box-sizing:border-box}
+.rt-finding-list .rt-vrow[aria-expanded="true"]{background:var(--rt-fill)}
+.rt-finding-list .rt-vrow[role="button"]:focus-visible{outline:2px solid var(--rt-accent);outline-offset:-2px}
+.rt-saved-evidence{display:grid;gap:8px;min-width:0;margin:12px 0;padding:12px;
+  border:1px solid var(--rt-line);border-radius:9px;background:var(--rt-paper)}
+.rt-saved-evidence>h3{font-size:13px;color:var(--rt-ink);margin:0}
+.rt-saved-evidence .rt-kv>span{min-width:0;overflow-wrap:anywhere}
+.rt-saved-evidence .rt-evi{min-width:0;margin-top:0}
+.rt-saved-evidence .rt-evi-head{flex-wrap:wrap;overflow-wrap:anywhere}
+
+.rt-review-board{container:rt-review / inline-size;min-width:0}
+.rt-review-board>.rt-reading-header{padding:4px 0 12px;margin-bottom:12px;background:transparent}
+.rt-review-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px}
+.rt-review-grid>*{min-width:0;scroll-margin-block-start:12px}
+.rt-review-grid :is(.rt-input,.rt-textarea){max-width:100%;box-sizing:border-box}
+.rt-review-grid :is(.rt-note,.rt-err){overflow-wrap:anywhere}
+.rt-review-grid :focus-visible{outline-offset:2px}
+.rt-review-queue{display:grid;gap:8px;min-width:0}
+.rt-review-queue>.rt-toolbar{padding-inline:0;min-width:0}
+.rt-review-queue label{min-width:0}
+.rt-review-card-header{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:6px;min-width:0}
+.rt-review-card-header h4{margin:0}
+.rt-review-record{display:grid;gap:8px;min-width:0;margin-bottom:0;overflow-wrap:anywhere}
+.rt-review-record :is(p,ul){margin:0}
+.rt-review-record p,.rt-review-record time{color:var(--rt-mute)}
+@container rt-review (min-width:960px){
+  .rt-review-grid{grid-template-columns:minmax(290px,2fr) minmax(440px,3fr)}
+}
+@container rt-reading (max-width:620px){
+  .rt-reading-header{padding:12px}
+  .rt-reading-title{font-size:16px}
+  .rt-findings-tools .rt-toolbar{padding-inline:0!important}
+  .rt-findings-tools .rt-findings-query{flex-basis:100%}
 }
 `    /* ---------------------------------------------------------- 桥接与状态 */
     /** 是否在「全面浏览」独立窗口里（URL hash 标记，复用同一套界面代码）。 */
@@ -8206,6 +8504,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const refreshKey = props.refreshKey || 0
       const onRefresh = props.onRefresh
       const [view, setView] = React.useState('list')
+      const [showSegments, setShowSegments] = React.useState(true)
       const [focusAssetId, setFocusAssetId] = React.useState(props.focusAssetId || null)
       React.useEffect(() => { setFocusAssetId(props.focusAssetId || null) }, [eng, props.focusAssetId])
       const [cidr, setCidr] = React.useState(null)
@@ -8547,16 +8846,26 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const [openId, setOpenId] = React.useState(null)
       const [detail, setDetail] = React.useState(null)
       React.useEffect(() => {
-        if (!eng || !focusAssetId) return undefined
-        let live = true
+        if (!eng || !focusAssetId) return
         setView('list')
         setOpenId(focusAssetId)
         setDetail(null)
-        api({ op: 'asset', engagement: eng, id: focusAssetId }).then((result) => {
-          if (live && result && result.ok && result.asset) setDetail(result.asset)
-        }, () => {})
-        return () => { live = false }
       }, [eng, focusAssetId])
+      React.useEffect(() => {
+        if (!eng || openId === null || view !== 'list') return undefined
+        let current = true
+        setDetail(null)
+        api({ op: 'asset', engagement: eng, id: openId }).then((result) => {
+          if (!current) return
+          setDetail({
+            engagement: eng, id: openId, asset: result?.ok ? result.asset : null,
+            error: result?.ok && result.asset ? '' : result?.error || '资产详情读取失败',
+          })
+        }, () => {
+          if (current) setDetail({ engagement: eng, id: openId, error: '资产详情读取失败' })
+        })
+        return () => { current = false }
+      }, [eng, openId, view, refreshKey])
       /* 左侧「外网 C 段 / 内网 C 段」两组各自折叠，状态按靶标记住 */
       const sideCollapse = useCollapse('assets-side:' + eng)
       const seq = React.useRef(0)
@@ -8603,12 +8912,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
 
       const toggleRow = (id) => {
-        if (openId === id) { setOpenId(null); setDetail(null); return }
-        setOpenId(id)
+        setOpenId(openId === id ? null : id)
         setDetail(null)
-        api({ op: 'asset', engagement: eng, id: id }).then((r) => {
-          if (r && r.ok && r.asset) setDetail(r.asset)
-        }, () => {})
       }
 
       const segs = (snapshot && snapshot.segments) || []
@@ -8664,8 +8969,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const segInternal = segs.filter((x) => x.scope === 'internal')
       if (segExternal.length) sideChildren.push(...segBlock('外网资产', segExternal, 'external'))
       if (segInternal.length) sideChildren.push(...segBlock('内网资产', segInternal, 'internal'))
-      const side = h('div', { className: 'rt-side' }, sideChildren)
+      const side = showSegments ? h('aside', { className: 'rt-side', 'aria-label': '网段视图' }, sideChildren) : null
 
+      const filterCount = [service, port, scope, prov, priority, testStatus].filter(Boolean).length
       const toolbar = h('div', { className: 'rt-toolbar' },
         h('input', {
           className: 'rt-input', style: { flex: '1 1 150px' }, placeholder: '搜索 IP / 域名 / 指纹（回车）',
@@ -8673,35 +8979,43 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           onKeyDown: (e) => { if (e.key === 'Enter') setQApplied(q) },
         }),
         h('button', { className: 'rt-btn', onClick: () => setQApplied(q) }, '搜索'),
-        h('input', {
-          className: 'rt-input', style: { width: '78px' }, placeholder: '服务',
-          value: service, onChange: (e) => setService(e.target.value),
-        }),
-        h('input', {
-          className: 'rt-input', style: { width: '60px' }, placeholder: '端口',
-          value: port, onChange: (e) => setPort(e.target.value),
-        }),
-        h('select', { className: 'rt-input', value: scope, onChange: (e) => setScope(e.target.value) },
-          h('option', { value: '' }, '内外网不限'),
-          h('option', { value: 'external' }, '仅外网资产'),
-          h('option', { value: 'internal' }, '仅内网资产')),
-        h('select', { className: 'rt-input', value: prov, onChange: (e) => setProv(e.target.value), title: '按端口来源过滤（列表已不再单列显示，详情里可见）' },
-          h('option', { value: '' }, '来源不限'),
-          h('option', { value: 'passive' }, '仅被动'),
-          h('option', { value: 'active' }, '仅主动')),
-        h('select', { className: 'rt-input', value: priority, onChange: (e) => setPriority(e.target.value) },
-          h('option', { value: '' }, '易打性不限'),
-          h('option', { value: 'high' }, '易打（高）'),
-          h('option', { value: 'medium' }, '一般（中）'),
-          h('option', { value: 'low' }, '难打（低）')),
-        h('select', { className: 'rt-input', value: testStatus, onChange: (e) => setTestStatus(e.target.value) },
-          h('option', { value: '' }, '测试状态不限'),
-          h('option', { value: 'untested' }, '未测试'),
-          h('option', { value: 'testing' }, '测试中'),
-          h('option', { value: 'tested' }, '已测试'),
-          h('option', { value: 'blocked' }, '被封禁'),
-          h('option', { value: 'abandoned' }, '已放弃'),
-          h('option', { value: 'no_surface' }, '无攻击面')),
+        h('button', {
+          type: 'button', className: 'rt-btn', 'aria-expanded': showSegments,
+          onClick: () => setShowSegments((visible) => !visible),
+        }, showSegments ? '隐藏网段视图' : '网段视图'),
+        !showSegments && cidr ? h('span', { className: 'rt-tag' }, cidr) : null,
+        h('details', { className: 'rt-asset-filters' },
+          h('summary', null, '更多筛选' + (filterCount ? '（' + filterCount + '）' : '')),
+          h('div', { className: 'rt-asset-filter-fields' },
+            h('input', {
+              className: 'rt-input', style: { width: '78px' }, placeholder: '服务', 'aria-label': '按服务筛选',
+              value: service, onChange: (e) => setService(e.target.value),
+            }),
+            h('input', {
+              className: 'rt-input', style: { width: '60px' }, placeholder: '端口', 'aria-label': '按端口筛选',
+              value: port, onChange: (e) => setPort(e.target.value),
+            }),
+            h('select', { className: 'rt-input', value: scope, onChange: (e) => setScope(e.target.value) },
+              h('option', { value: '' }, '内外网不限'),
+              h('option', { value: 'external' }, '仅外网资产'),
+              h('option', { value: 'internal' }, '仅内网资产')),
+            h('select', { className: 'rt-input', value: prov, onChange: (e) => setProv(e.target.value), title: '按端口来源过滤（列表已不再单列显示，详情里可见）' },
+              h('option', { value: '' }, '来源不限'),
+              h('option', { value: 'passive' }, '仅被动'),
+              h('option', { value: 'active' }, '仅主动')),
+            h('select', { className: 'rt-input', value: priority, onChange: (e) => setPriority(e.target.value) },
+              h('option', { value: '' }, '易打性不限'),
+              h('option', { value: 'high' }, '易打（高）'),
+              h('option', { value: 'medium' }, '一般（中）'),
+              h('option', { value: 'low' }, '难打（低）')),
+            h('select', { className: 'rt-input', value: testStatus, onChange: (e) => setTestStatus(e.target.value) },
+              h('option', { value: '' }, '测试状态不限'),
+              h('option', { value: 'untested' }, '未测试'),
+              h('option', { value: 'testing' }, '测试中'),
+              h('option', { value: 'tested' }, '已测试'),
+              h('option', { value: 'blocked' }, '被封禁'),
+              h('option', { value: 'abandoned' }, '已放弃'),
+              h('option', { value: 'no_surface' }, '无攻击面')))),
         h('div', { className: 'rt-spacer' }),
         h('button', { className: 'rt-btn', title: '重新拉取快照与当前视图数据', onClick: () => { if (onRefresh) onRefresh() } }, '刷新'),
         h('button', { className: 'rt-btn' + (view === 'list' ? ' rt-btn-primary' : ''), onClick: () => setView('list') }, '列表'),
@@ -8804,7 +9118,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('span', { title: fpText }, fpText.length > 30 ? fpText.slice(0, 30) + '…' : fpText)))
 
         if (openId !== it.id) continue
-        const d = detail && detail.id === it.id ? detail : null
+        const receipt = detail?.engagement === eng && detail.id === it.id ? detail : null
+        const d = receipt?.asset
         const portRows = []
         const fpRows = []
         const obsRows = []
@@ -8875,11 +9190,21 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 h('div', { style: { margin: '6px 0 3px', fontWeight: 600 } }, '采集溯源（最近 8 条）'),
                 h('div', null, obsRows.length ? obsRows : '—'))
                 : null)
-          : h('div', null, '加载中…')
+          : receipt?.error ? h('div', { className: 'rt-err', role: 'status' }, receipt.error)
+            : h('div', null, '加载中…')
         rowNodes.push(h('div', {
-          key: 'd' + it.id, className: 'rt-row',
+          key: 'd' + it.id, className: 'rt-row', 'data-asset-detail': '',
           style: { cursor: 'default', gridTemplateColumns: '1fr' },
-        }, h('div', { className: 'rt-expand' }, inner)))
+        }, h('div', { className: 'rt-expand' },
+          h('div', { className: 'rt-asset-detail-header' },
+            h('strong', null, '资产详情'),
+            h('button', {
+              type: 'button', className: 'rt-btn', onClick: (event) => {
+                event.currentTarget.closest('[data-asset-detail]')?.previousElementSibling?.focus()
+                toggleRow(it.id)
+              },
+            }, '关闭资产详情')),
+          inner)))
       }
 
       const listPane = h('div', { className: 'rt-table' }, head, rowNodes,
@@ -8940,7 +9265,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
       else if (view === 'timeline') pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey })
 
-      return h('div', { className: 'rt-split' }, side,
+      return h('div', { className: 'rt-split rt-asset-layout' }, side,
         h('div', { className: 'rt-main' },
           focusAssetId ? h('div', { className: 'rt-card', role: 'status' },
             '从 ARTEX 定位到 DSH 资产 #' + focusAssetId + '（当前靶标的本地资产）',
@@ -9245,11 +9570,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       }
       React.useEffect(load, [refreshKey])
 
+      const closeSkill = () => {
+        skillReadSeq.current++
+        setActive(null)
+        setDetail(null)
+        setRelatedSkill(null)
+        setErr(null)
+      }
       const open = (skill) => {
         const name = skill && skill.name
         const key = (skill && skill.library ? skill.library : 'redteam') + ':' + name
+        if (active === key) return closeSkill()
         const request = ++skillReadSeq.current
-        if (active === key) { setActive(null); setDetail(null); setRelatedSkill(null); return }
         setActive(key)
         setDetail(null)
         setRelatedSkill(null)
@@ -9377,22 +9709,25 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 h('span', { className: 'rt-avail rt-avail-available' }, '正文可读 ' + (availSummary.available || 0)),
                 availSummary.broken > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
                 availSummary.unknown > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
-                h('span', Object.assign({
-                  className: 'rt-tag', style: { cursor: 'pointer' },
-                  title: '技能正文或环境变量刚改过？点这里跳过 30 秒缓存重查',
-                }, clickable(() => load(true), { label: '重新检查技能可用性' })), '重查可用性'))
+                h('button', { type: 'button', className: 'rt-btn', disabled: busy,
+                  'aria-label': '重新检查技能可用性', title: '跳过目录可用性缓存并重新读取',
+                  onClick: () => load(true) }, '刷新目录'))
             : null,
-          h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginBottom: 6 } },
-            '红队 ' + ((meta.libraries && meta.libraries.redteam) || 0)
-            + ' · AboutSecurity ' + ((meta.libraries && meta.libraries.aboutsecurity) || 0)
-            + ' · 官方 ' + ((meta.libraries && meta.libraries.official) || 0),
-            items.length > 100 ? h('div', { style: { marginTop: 3 } },
-              '（技能多来自其它插件注册的根或你自己的技能目录；本插件只自带 ' + (meta.fromPlugin || 0) + ' 个）') : null),
+          h('details', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginBottom: 6 } },
+            h('summary', { style: { cursor: 'pointer' } }, '目录来源与检查信息'),
+            meta.libraries ? h('p', null, '红队 ' + (meta.libraries.redteam || 0)
+              + ' · AboutSecurity ' + (meta.libraries.aboutsecurity || 0)
+              + ' · 官方 ' + (meta.libraries.official || 0)) : null,
+            typeof meta.fromPlugin === 'number' ? h('p', null, '本插件自带 ' + meta.fromPlugin + ' 个') : null,
+            meta.availability?.checked_at ? h('p', null,
+              (meta.availability.cached ? '缓存检查时间：' : '检查时间：') + fmt(meta.availability.checked_at)) : null,
+            !meta.libraries && !meta.availability?.checked_at ? h('p', null, '尚未读取到目录检查信息。') : null),
           listItems),
         h('div', { className: 'rt-main' },
           h('div', { className: 'rt-toolbar' },
             h('span', { style: { fontWeight: 600 } }, detail ? detail.name : '技能目录'),
             h('div', { className: 'rt-spacer' }),
+            active ? h('button', { type: 'button', className: 'rt-btn', onClick: closeSkill }, '返回概览') : null,
             h('button', { className: 'rt-btn', disabled: busy, onClick: () => { load(true); loadExternal(); loadCommunity() } }, busy ? '刷新中…' : '刷新')),
           h('div', { className: 'rt-note', style: { marginBottom: 8 } },
             h('div', { style: { fontWeight: 600, marginBottom: 4 } }, 'AboutSecurity 扩展技能库'),
@@ -9603,7 +9938,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         blocks.push(h('div', { key: 'none', className: 'rt-kv' }, h('b', null, '证据'),
           h('span', { style: { color: 'var(--dsw-alias-state-error-primary)' } }, '缺失 —— 未验证/无证据的漏洞不计入报告，请补 redteam_http_evidence_add')))
       }
-      return h('div', { key: 'eviwrap' }, blocks)
+      return h('section', { key: 'eviwrap', className: 'rt-saved-evidence', 'aria-label': '证据记录' },
+        h('h3', null, '证据记录'), blocks)
     }
 
     function FindingsTab(props) {
@@ -9675,7 +10011,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         }, (e) => setMsg({ err: String((e && e.message) || e) }))
       }
 
-      const stats = (state.stats && state.stats.bySeverity) ? state.stats : { bySeverity: {}, byStatus: {} }
+      const hasStats = Boolean(state.stats?.bySeverity)
+      const stats = hasStats ? state.stats : { bySeverity: {}, byStatus: {} }
       const needRestart = state.error !== null && String(state.error).indexOf('unknown op') >= 0
 
       const allFiles = (files || []).flatMap((g) => (g.files || []).map((f) => Object.assign({ target: g.target }, f)))
@@ -9689,10 +10026,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       }
 
       /* ── 结论行：只给结论，数字点一下就是筛选 ─────────────────────── */
-      const concl = (key, label, value, active, onClick) => h('span', Object.assign({
-        key: key, className: 'rt-concl-i' + (active ? ' on' : ''), title: '点击筛选 / 再点取消',
-      }, clickable(onClick, { label: '按「' + label + '」筛选（' + (value || 0) + '）', expanded: active })),
-        h('b', null, String(value || 0)), h('span', null, label))
+      const concl = (key, label, value, active, onClick) => {
+        const count = hasStats ? String(value || 0) : '—'
+        return h('span', Object.assign({
+          key: key, className: 'rt-concl-i' + (active ? ' on' : ''), title: '点击筛选 / 再点取消',
+        }, clickable(onClick, { label: '按「' + label + '」筛选' + (hasStats ? '（' + count + '）' : ''), expanded: active })),
+          h('b', null, count), h('span', null, label))
+      }
       const conclusion = h('div', { className: 'rt-concl' },
         concl('conf', '已确认', (stats.byStatus.confirmed || 0), status === 'confirmed', () => setStatus((v) => (v === 'confirmed' ? '' : 'confirmed'))),
         concl('exp', '已利用', (stats.byStatus.exploited || 0), status === 'exploited', () => setStatus((v) => (v === 'exploited' ? '' : 'exploited'))),
@@ -9704,7 +10044,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         concl('gain', '拿到权限', (stats.withGained || 0), gained === 'present', () => setGained((v) => (v === 'present' ? '' : 'present'))),
         h('div', { className: 'rt-spacer' }),
         h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
-          '默认按目标聚合 · 共 ' + (stats.targetGroups || 0) + ' 个目标'))
+          hasStats ? '共 ' + (stats.targetGroups || 0) + ' 个目标'
+            : state.loading ? '正在读取统计…' : '统计暂不可用'))
 
       const head = h('div', { className: 'rt-vrow head' },
         h('span', null, '等级'), h('span', null, '漏洞 / 编号'), h('span', null, '目标'),
@@ -9719,6 +10060,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           !!String(e.request || '').trim() || !!String(e.response || '').trim() || !!String(e.note || '').trim())
         out.push(h('div', {
           key: 'v' + v.id, className: 'rt-vrow', role: 'button', tabIndex: 0,
+          'aria-expanded': open,
           style: compact ? { cursor: 'pointer', gridTemplateColumns: '58px minmax(0,1fr) 104px 68px' } : { cursor: 'pointer' },
           onClick: () => setOpenId(open ? null : v.id),
           onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : v.id) } },
@@ -9812,21 +10154,21 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         for (const v of state.items) rows.push(...vulnRows(v))
       }
 
-      const toolbar = h('div', { className: 'rt-toolbar' },
+      const toolbar = h('div', { className: 'rt-toolbar', role: 'group', 'aria-label': '筛选漏洞记录' },
         h('input', {
-          className: 'rt-input', style: { flex: '1 1 140px' }, placeholder: '搜索标题 / CVE / 目标（回车）',
+          className: 'rt-input rt-findings-query', 'aria-label': '搜索漏洞记录', placeholder: '搜索标题 / CVE / 目标（回车）',
           value: q, onChange: (e) => setQ(e.target.value),
           onKeyDown: (e) => { if (e.key === 'Enter') setQApplied(q) },
         }),
         h('button', { className: 'rt-btn', onClick: () => setQApplied(q) }, '搜索'),
-        h('select', { className: 'rt-input', value: sev, onChange: (e) => setSev(e.target.value) },
+        h('select', { className: 'rt-input', 'aria-label': '漏洞等级', value: sev, onChange: (e) => setSev(e.target.value) },
           h('option', { value: '' }, '全部等级'),
           h('option', { value: 'critical' }, '严重'),
           h('option', { value: 'high' }, '高危'),
           h('option', { value: 'medium' }, '中危'),
           h('option', { value: 'low' }, '低危'),
           h('option', { value: 'info' }, '信息')),
-        h('select', { className: 'rt-input', value: status, onChange: (e) => setStatus(e.target.value) },
+        h('select', { className: 'rt-input', 'aria-label': '漏洞状态', value: status, onChange: (e) => setStatus(e.target.value) },
           h('option', { value: '' }, '全部状态'),
           h('option', { value: 'candidate' }, '待验证'),
           h('option', { value: 'confirmed' }, '已确认'),
@@ -9884,16 +10226,17 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       }, clickable(() => setSubTab(key), { label: label + '（' + n + '）', expanded: subTab === key })),
       label + ' ' + n)
 
-      return h('div', { className: 'rt-main' },
+      return h('div', { className: 'rt-main rt-reading-page rt-findings-page' },
+        h('header', { className: 'rt-reading-header' },
+          h('h2', { className: 'rt-reading-title' }, '漏洞与证据'),
+          h('div', { className: 'rt-findings-tools' }, conclusion, toolbar,
+            h('div', { className: 'rt-note' }, '统计显示当前靶标全量记录。筛选和分页作用于漏洞列表。'))),
         focusAssetId ? h('div', { className: 'rt-card', role: 'status' },
           '正在查看 DSH 资产 #' + focusAssetId + ' 的本地漏洞记录；不等于 ARTEX 来源漏洞已验证。',
           h('button', { className: 'rt-btn', type: 'button', onClick: () => setFocusAssetId(null) }, '显示全部漏洞'),
           h('button', { className: 'rt-btn', type: 'button', onClick: () => setUI({ tab: 'artex', focus: null }) }, '返回 ARTEX')) : null,
-        toolbar, conclusion,
-        h('div', { className: 'rt-note', style: { fontSize: 11 } },
-          '上方统计显示当前靶标全量记录；筛选结果与分页显示匹配条件的漏洞。'),
         h('div', { className: 'rt-subtabs' },
-          subTabBtn('vulns', '漏洞', state.total || 0),
+          subTabBtn('vulns', '漏洞', state.loading ? '…' : state.error ? '—' : state.total || 0),
           subTabBtn('files', '攻击文件', allFiles.length),
           subTabBtn('creds', '凭据', creds.length),
           subTabBtn('access', '访问会话', accesses.length),
@@ -9925,8 +10268,11 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           ? h('div', { className: 'rt-body', style: { overflow: 'auto' } }, credSection)
           : subTab === 'access'
             ? h('div', { className: 'rt-body', style: { overflow: 'auto' } }, accessSection)
-            : h('div', { className: 'rt-table' }, grouped ? null : head, rows,
-                !state.loading && !state.items.length && !state.error ? h('div', { className: 'rt-empty' }, '暂无漏洞记录') : null),
+            : h('div', { className: 'rt-table rt-reading-content rt-finding-list',
+                role: 'region', 'aria-label': '漏洞记录列表', tabIndex: 0, 'aria-busy': state.loading },
+              grouped ? null : head, rows,
+              !grouped && !state.loading && !state.items.length && !state.error
+                ? h('div', { className: 'rt-empty' }, '暂无漏洞记录') : null),
         subTab === 'vulns' ? pageControls(state.total, page, pageSize, setPage) : null)
     }
 
@@ -10305,31 +10651,34 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 h('pre', { className: 'rt-rep-http', style: { maxHeight: 160 } }, String(r.response).slice(0, 1600))) : null)),
         x.note ? h('div', { className: 'rt-rep-meta' }, h('b', null, '备注 '), h('span', null, x.note)) : null))
 
-      return h('div', { className: 'rt-main' },
-        h('div', { className: 'rt-toolbar' },
-          h('span', { style: { fontWeight: 600 } }, '攻击得分链路复现报告'),
-          summary ? h('span', { className: 'rt-tag rt-tag-live' }, '合计 ' + summary.points + ' 分') : null,
-          summary ? h('span', { className: 'rt-tag' }, summary.count + ' 项得分') : null,
-          summary ? h('span', { className: 'rt-tag' + (summary.missingRequests ? '' : ' rt-tag-live') },
-            summary.withRequests + '/' + summary.count + ' 项带原始请求') : null,
-          summary ? h('span', {
-            className: 'rt-tag' + (summary.incomplete ? ' rt-tag-warn' : ' rt-tag-live'),
-            title: '复现链是否完整：有攻击步骤、写了实际命令、关联了漏洞/凭据/隧道',
-          }, '可复现 ' + (summary.count - (summary.incomplete || 0)) + '/' + summary.count) : null,
-          summary && summary.serviceCappedExcluded
-            ? h('span', {
-                className: 'rt-tag rt-tag-warn',
-                title: (summary.serviceCapped || []).map((x) => (x.service || '') + '｜' + (x.point_name || '')).join('\n')
-                  || '同一资产同一端口的重复账号/数据库权限命中：服务已拿满，不计分、不进报告',
-              }, '同服务已拿满不计分 ' + summary.serviceCappedExcluded)
-            : null,
-          h('div', { className: 'rt-spacer' }),
-          h('button', { className: 'rt-btn', disabled: busy || !mdText, onClick: () => copy(mdText, '整份报告') }, '复制全文'),
-          h('button', { className: 'rt-btn', disabled: busy || !mdText, onClick: () => download(mdText, (data && data.target) || eng) }, '下载 .md'),
-          h('button', { className: 'rt-btn', disabled: busy, onClick: load }, busy ? '生成中…' : '重新生成')),
-        msg ? h('div', { className: msg.err ? 'rt-err' : 'rt-foot' }, msg.err || msg.ok) : null,
-        err ? h('div', { className: 'rt-err' }, err) : null,
-        h('div', { className: 'rt-body', style: { overflow: 'auto' } },
+      return h('div', { className: 'rt-main rt-reading-page rt-report-page' },
+        h('header', { className: 'rt-reading-header' },
+          h('h2', { className: 'rt-reading-title' }, '成果报告'),
+          summary ? h('div', { className: 'rt-report-summary', 'aria-label': '报告摘要', role: 'group' },
+            h('span', { className: 'rt-tag rt-tag-live' }, '合计 ' + summary.points + ' 分'),
+            h('span', { className: 'rt-tag' }, summary.count + ' 项得分'),
+            h('span', { className: 'rt-tag' + (summary.missingRequests ? '' : ' rt-tag-live') },
+              summary.withRequests + '/' + summary.count + ' 项带原始请求'),
+            h('span', {
+              className: 'rt-tag' + (summary.incomplete ? ' rt-tag-warn' : ' rt-tag-live'),
+              title: '复现链是否完整：有攻击步骤、写了实际命令、关联了漏洞/凭据/隧道',
+            }, '可复现 ' + (summary.count - (summary.incomplete || 0)) + '/' + summary.count),
+            summary.serviceCappedExcluded
+              ? h('span', {
+                  className: 'rt-tag rt-tag-warn',
+                  title: (summary.serviceCapped || []).map((x) => (x.service || '') + '｜' + (x.point_name || '')).join('\n')
+                    || '同一资产同一端口的重复账号/数据库权限命中：服务已拿满，不计分、不进报告',
+                }, '同服务已拿满不计分 ' + summary.serviceCappedExcluded)
+              : null) : null,
+          h('div', { className: 'rt-reading-actions' },
+            h('button', { className: 'rt-btn', disabled: busy || !mdText, onClick: () => copy(mdText, '整份报告') }, '复制全文'),
+            h('button', { className: 'rt-btn', disabled: busy || !mdText, onClick: () => download(mdText, (data && data.target) || eng) }, '下载 .md'),
+            h('button', { className: 'rt-btn', disabled: busy, onClick: load }, busy ? '生成中…' : '重新生成'))),
+        msg ? h('div', { className: (msg.err ? 'rt-err' : 'rt-note') + ' rt-reading-message',
+          role: msg.err ? 'alert' : 'status' }, msg.err || msg.ok) : null,
+        err ? h('div', { className: 'rt-err rt-reading-message', role: 'alert' }, err) : null,
+        h('div', { className: 'rt-body rt-reading-content', role: 'region',
+          'aria-label': '报告正文', tabIndex: 0, 'aria-busy': busy },
           stages.length
             ? h('div', { className: 'rt-rep-list' },
                 h('div', { className: 'rt-rep-tools' },
@@ -10356,7 +10705,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                       h('span', { className: 'rt-ap-cum' }, '累计 ' + st.cumulative + ' 分')),
                     open ? h('div', { className: 'rt-rep-body' }, st.items.map(card)) : null)
                 }))
-            : (data === null ? h('div', { className: 'rt-empty' }, '加载中…')
+            : (data === null ? (err ? null : h('div', { className: 'rt-empty', role: 'status' },
+                  busy ? '正在读取报告…' : '尚未读取报告。'))
                 : h('div', { className: 'rt-empty' },
                     h('div', null, '还没有可交付的成果。'),
                     h('div', { style: { marginTop: 6, fontSize: 12 } },
@@ -12707,6 +13057,58 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         && check.environmentId === 'local' && Array.isArray(check.missingBinDirs) ? check : null
     }
 
+    function KevCatalogCard() {
+      const [status, setStatus] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+      const [message, setMessage] = React.useState(null)
+      const pending = React.useRef(false)
+      const refreshStarted = React.useRef(false)
+      React.useEffect(() => {
+        let current = true
+        api({ op: 'kevCatalogStatus' }).then((result) => {
+          if (!current || refreshStarted.current) return
+          if (result?.ok) setStatus(result)
+          else setMessage({ error: true, text: '无法读取 CISA KEV 缓存状态。' })
+        }, () => {
+          if (current && !refreshStarted.current) setMessage({ error: true, text: '无法读取 CISA KEV 缓存状态。' })
+        })
+        return () => { current = false }
+      }, [])
+      const refresh = async (force) => {
+        if (pending.current) return
+        pending.current = true
+        refreshStarted.current = true
+        setBusy(true)
+        setMessage(null)
+        try {
+          const result = await api({ op: 'kevCatalogRefresh', force })
+          if (!result?.ok) {
+            if (result?.previous?.ok) setStatus(result.previous)
+            throw new Error('KEV cache refresh failed')
+          }
+          setStatus(result)
+          setMessage({ text: result.action === 'fresh' ? '缓存仍在保鲜期内。' : 'CISA KEV 缓存已更新。' })
+        } catch {
+          setMessage({ error: true, text: 'CISA KEV 刷新失败。可稍后重试。' })
+        } finally {
+          pending.current = false
+          setBusy(false)
+        }
+      }
+      return h('section', { className: 'rt-card rt-env-check', 'aria-label': 'CISA KEV 公告缓存' },
+        h('h4', null, 'CISA KEV 公告缓存'),
+        h('p', { className: 'rt-env-meta' }, status?.available
+          ? status.count + ' 条公告 · ' + (status.stale ? '缓存已过保鲜期' : '缓存有效') + ' · 更新于 ' + fmt(status.fetched_at)
+          : status ? '未读取到可用缓存。' : message?.error ? '缓存状态未知。' : '正在读取缓存状态…'),
+        h('div', { className: 'rt-env-check-heading' },
+          h('button', { type: 'button', className: 'rt-btn', disabled: busy, onClick: () => refresh(false) },
+            '按保鲜窗口刷新'),
+          h('button', { type: 'button', className: 'rt-btn', disabled: busy, onClick: () => refresh(true) },
+            '强制重下')),
+        busy ? h('p', { role: 'status', className: 'rt-env-meta' }, '正在检查公告缓存…') : null,
+        message ? h('p', { role: 'status', className: message.error ? 'rt-err' : 'rt-env-meta' }, message.text) : null)
+    }
+
     function EnvTab(props) {
       const refreshKey = props.refreshKey || 0
       const [section, setSection] = React.useState(props.initialSection || 'summary')
@@ -13500,6 +13902,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         h('div', { className: 'rt-pane', ref: paneRef, style: { minHeight: 0 } },
           err ? h('div', { className: 'rt-err', role: 'alert' }, err) : null,
           msg ? h('div', { role: msg.err ? 'alert' : 'status', className: msg.err ? 'rt-err' : 'rt-foot' }, msg.err || msg.ok) : null,
+          section === 'diagnostics' ? h(KevCatalogCard, null) : null,
           ['summary', 'diagnostics'].includes(section) ? h('section', { className: 'rt-card rt-env-check', 'aria-label': '本机配置检查' },
             h('div', { className: 'rt-env-check-heading' },
               h('h4', null, '本机配置检查'),
@@ -15748,11 +16151,15 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         counts[status] = (counts[status] || 0) + 1
       }
       const shown = statusFilter === 'all' ? items : items.filter(item => statusOf(item) === statusFilter)
-      return h('section', { className: 'rt-card', 'aria-label': '待阅回报', tabIndex: -1, ref: props.onSectionReady },
-        h('h4', null, '待阅回报' + (visible ? ' · ' + visible.total : '')),
+      return h('section', {
+        className: 'rt-card rt-review-queue',
+        'aria-label': '待阅回报', tabIndex: -1, ref: props.onSectionReady,
+      },
+        h('header', { className: 'rt-review-card-header' },
+          h('h4', null, '待阅回报' + (visible ? ' · ' + visible.total : '')),
+          engagement ? h('button', { type: 'button', className: 'rt-btn', disabled: busy !== null,
+            onClick: () => load() }, busy === 'list' ? '读取回报中…' : '刷新回报') : null),
         h('div', { className: 'rt-note' }, '这里显示智能体上报的状态。标为已阅不会完成任务或改变运行名额。'),
-        engagement ? h('button', { type: 'button', className: 'rt-btn', disabled: busy !== null,
-          onClick: () => load() }, busy === 'list' ? '读取回报中…' : '刷新回报') : null,
         notice ? h('div', { className: notice.error ? 'rt-err' : 'rt-note', role: notice.error ? 'alert' : 'status' },
           notice.text) : null,
         visible && (snapshotOutdated || busy === 'list')
@@ -15794,19 +16201,20 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                   : '当前宿主无法打开这条回报的来源会话，待阅状态未更改。' })
               }
             : null
-          return h('article', { key: item.id, className: 'rt-card', style: { marginTop: 8, overflowWrap: 'anywhere' } },
-            h('strong', null, labels[statusOf(item)] + ' · #' + item.id),
-            h('div', null, masked ? '来源和回报详情暂不显示。' : '来源：' + (sourceId || '未知会话')
+          return h('article', { key: item.id, className: 'rt-card rt-review-record' },
+            h('header', { className: 'rt-review-card-header' },
+              h('strong', null, labels[statusOf(item)] + ' · #' + item.id), time),
+            h('p', null, masked ? '来源和回报详情暂不显示。' : '来源：' + (sourceId || '未知会话')
               + (item.parent_session ? ' · 归属会话：' + item.parent_session : '')),
-            h('div', null, time),
-            !masked && item.blocked_reason ? h('div', null, '备注：' + item.blocked_reason) : null,
+            !masked && item.blocked_reason ? h('p', null, '备注：' + item.blocked_reason) : null,
             !masked && item.needs?.length ? h('ul', null, item.needs.map((need, i) => h('li', { key: i },
               need.detail || (need.kind === 'other' ? '需要人工查看' : need.kind)))) : null,
-            openSource ? h('button', { type: 'button', className: 'rt-btn', onClick: openSource,
-              'aria-label': '查看回报 #' + item.id + ' 的来源会话' }, '查看来源会话') : null,
-            h('button', { type: 'button', className: 'rt-btn', disabled: busy !== null,
-              'aria-label': '将回报 #' + item.id + ' 标为已阅', onClick: () => load(item.id) },
-              busy === item.id ? '确认中…' : '标为已阅'))
+            h('footer', { className: 'rt-reading-actions' },
+              openSource ? h('button', { type: 'button', className: 'rt-btn', onClick: openSource,
+                'aria-label': '查看回报 #' + item.id + ' 的来源会话' }, '查看来源会话') : null,
+              h('button', { type: 'button', className: 'rt-btn', disabled: busy !== null,
+                'aria-label': '将回报 #' + item.id + ' 标为已阅', onClick: () => load(item.id) },
+                busy === item.id ? '确认中…' : '标为已阅')))
         }))
     }
 
@@ -16141,13 +16549,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const { refreshKey } = props
       const reports = React.useRef(null)
       const tasks = React.useRef(null)
-      return h('section', { className: 'rt-card', 'aria-label': '人工核对与回报' },
-        h('div', { className: 'rt-toolbar' },
-          h('h3', { tabIndex: -1, ref: props.onPageReady, style: { margin: 0 } }, '人工核对与回报'),
-          h('div', { className: 'rt-spacer' }),
-          eng ? h('button', { type: 'button', className: 'rt-btn', onClick: () => reports.current?.focus() }, '查看待阅回报') : null,
-          eng ? h('button', { type: 'button', className: 'rt-btn', onClick: () => tasks.current?.focus() }, '查看持久任务') : null),
-        h('div', null,
+      return h('section', { className: 'rt-card rt-review-board', 'aria-label': '人工核对与回报' },
+        h('header', { className: 'rt-reading-header' },
+          h('h3', { className: 'rt-reading-title', tabIndex: -1, ref: props.onPageReady }, '人工核对与回报'),
+          eng ? h('div', { className: 'rt-reading-actions' },
+            h('button', { type: 'button', className: 'rt-btn', onClick: () => reports.current?.focus() }, '查看待阅回报'),
+            h('button', { type: 'button', className: 'rt-btn', onClick: () => tasks.current?.focus() }, '查看持久任务')) : null),
+        h('div', { className: 'rt-review-grid' },
           h(AgentReports, { key: 'agent-reports:' + (eng || ''), engagement: eng, onReceipt: props.onReportReceipt,
             onSectionReady: (node) => { reports.current = node; props.onReportSectionReady?.(node) },
             onOpenReportSession: props.onOpenReportSession, maskReportOrigin: props.maskReportOrigin }),
@@ -17681,17 +18089,22 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const summaryStatus = roster.phase === 'error' ? '项目列表未加载'
         : roster.phase === 'loading' ? '正在加载项目列表…'
         : snapshotError ? '统计未加载' : eng ? '正在加载统计…' : '未选择项目'
-      /* 顶层按「作战 / 入口 / 设置」收拢：config 不再和作战页平级，guide 移到概览 */
       const tabSections = [
-        { label: '作战', pages: [
-          ['overview', '概览'], ['assets', '资产'], ['scan-history', '扫描记录'], ['findings', '漏洞'],
-          ['chain', '攻击链'], ['scores', '得分'],
-        ] },
-        { label: '资源', pages: [['sessions', '入口'], ['intel', '情报'], ['knowledge-center', '技能与知识库']] },
-        { label: '管理', pages: [['guide', '指南'], ['env', '环境'], ['agents', '智能体'], ['report', '报告']] },
+        { label: '工作总览', pages: [['overview', '概览']] },
+        { label: '资产台账', pages: [['assets', '资产'], ['scan-history', '扫描记录']] },
+        { label: '协同进度', pages: [['agents', '智能体']] },
+        { label: '成果与报告', pages: [['report', '报告'], ['findings', '漏洞'], ['chain', '攻击链'], ['scores', '得分']] },
+        { label: '资源中心', pages: [['sessions', '入口'], ['intel', '情报'], ['knowledge-center', '技能与知识库']] },
+        { label: '环境与设置', pages: [['env', '环境'], ['guide', '指南']] },
       ]
       const tabs = tabSections.flatMap((section) => section.pages)
       const activeTab = activeWorkbenchTab(st.tab)
+      const sectionActive = (section) => section.pages.some(([id]) => id === activeTab)
+      const activatePage = (tab) => {
+        markTabSeen(tab)
+        setUI({ tab, focus: null })
+        setRefreshKey((key) => key + 1)
+      }
       const openReportPage = () => {
         if (!eng) return
         agentReviewFocus.current = { engagement: eng, section: 'reports' }
@@ -17856,17 +18269,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('button', { className: 'rt-btn', title: '刷新名册、快照与当前页面数据', onClick: refreshAll }, '刷新'),
           (full || embedded) ? null : h('button', { className: 'rt-btn', title: '在新浏览器窗口打开完整控制台', onClick: openFull }, '全面浏览'),
           (full || embedded) ? null : h('button', { className: 'rt-btn', title: '收起面板', onClick: () => setUI({ open: false }) }, '收起')),
+        h('div', { className: 'rt-compact-sections', role: 'group', 'aria-label': '功能分组' },
+          tabSections.map((section) => h('button', {
+            key: section.label, type: 'button', className: 'rt-btn',
+            'aria-pressed': sectionActive(section),
+            onClick: () => activatePage(section.pages[0][0]),
+          }, section.label))),
         /* 原生按钮提供键盘与读屏语义；方向键 / Home / End 在页签间移动。 */
         h('label', { className: 'rt-compact-nav' },
           h('span', null, '前往页面'),
           h('select', { className: 'rt-compact-nav-select', value: activeTab,
             'aria-label': '选择作战台页面',
-            onChange: (e) => {
-              const tab = e.target.value
-              markTabSeen(tab)
-              setUI({ tab, focus: null })
-              setRefreshKey((k) => k + 1)
-            },
+            onChange: (e) => activatePage(e.target.value),
           }, tabSections.map((section) => h('optgroup', { key: section.label, label: section.label },
             section.pages.map((tab) => h('option', { key: tab[0], value: tab[0] }, tab[1])))))),
         h('div', { className: 'rt-tabs', role: 'tablist', 'aria-label': '作战台页面' },
@@ -17874,19 +18288,10 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
             h('button', {
               type: 'button', className: 'rt-tab-group-title',
               title: '打开' + section.label + '首页',
-              onClick: () => {
-                const page = section.pages[0][0]
-                markTabSeen(page)
-                setUI({ tab: page, focus: null })
-                setRefreshKey((k) => k + 1)
-              },
+              'aria-pressed': sectionActive(section),
+              onClick: () => activatePage(section.pages[0][0]),
             }, section.label),
             section.pages.map((t) => {
-              const activate = (tab) => {
-                markTabSeen(tab)
-                setUI({ tab, focus: null })
-                setRefreshKey((k) => k + 1)
-              }
               const unread = unreadOf(t[0])
               return h('button', {
                 key: t[0], type: 'button', className: 'rt-tab' + (activeTab === t[0] ? ' on' : ''),
@@ -17895,19 +18300,20 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 'aria-selected': activeTab === t[0],
                 'aria-label': t[1] + (unread ? '，有新内容' : ''),
                 title: unread ? t[1] + '：有新内容' : t[1],
-                onClick: () => activate(t[0]),
+                onClick: () => activatePage(t[0]),
                 onKeyDown: (e) => {
                   const index = tabs.findIndex((page) => page[0] === t[0])
+                  const bar = e.currentTarget.closest('.rt-tabs')
+                  const vertical = bar && window.getComputedStyle(bar).flexDirection === 'column'
                   let target = index
-                  if (e.key === 'ArrowRight' || (full && e.key === 'ArrowDown')) target = (index + 1) % tabs.length
-                  else if (e.key === 'ArrowLeft' || (full && e.key === 'ArrowUp')) target = (index + tabs.length - 1) % tabs.length
+                  if (e.key === 'ArrowRight' || (vertical && e.key === 'ArrowDown')) target = (index + 1) % tabs.length
+                  else if (e.key === 'ArrowLeft' || (vertical && e.key === 'ArrowUp')) target = (index + tabs.length - 1) % tabs.length
                   else if (e.key === 'Home') target = 0
                   else if (e.key === 'End') target = tabs.length - 1
                   else return
                   e.preventDefault()
                   const tab = tabs[target][0]
-                  activate(tab)
-                  const bar = e.currentTarget.closest('.rt-tabs')
+                  activatePage(tab)
                   const next = bar && bar.querySelector('[data-tab="' + tab + '"]')
                   if (next) next.focus()
                 },
@@ -18110,6 +18516,92 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   -webkit-backdrop-filter:none!important;
 }
 `;
+		const PURGE_WORKSPACE_THEME_CSS = `
+.dshp-theme-control{display:inline-flex;flex:none;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.dshp-theme-control select{border:1px solid var(--dshp-line);border-radius:8px;
+  padding:5px 8px;color:var(--dshp-ink);background:var(--dsw-alias-bg-layer-2);
+  font:inherit;color-scheme:inherit;-webkit-app-region:no-drag}
+.dshp-theme-control select:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:2px}
+
+.dshp-dock:is(.dshp-workspace,.dshp-floating-dock)[data-theme="white"]{
+  color-scheme:light;
+  --dsw-alias-bg-base:#f3f6fa;--dsw-alias-bg-layer-1:#fff;
+  --dsw-alias-bg-layer-2:#edf2f8;--dsw-alias-bg-l2:#edf2f8;
+  --dsw-alias-label-primary:#172b43;--dsw-alias-label-secondary:#405673;
+  --dsw-alias-brand-primary:#225d9a;--dsw-alias-border-l1:#c9d6e5;--dsw-alias-border-l2:#9db2cc;
+  --dsw-alias-state-error-primary:#a53742;
+  --rt-env-bg:#f3f6fa;--rt-env-card:#fff;--rt-env-input:#edf2f8;--rt-env-border:#c9d6e5;
+  --dshp-full-scheme:light;--dshp-full-bg:#f3f6fa;--dshp-full-paper:#fff;
+  --dshp-full-input:#edf2f8;--dshp-full-ink:#172b43;--dshp-full-mute:#405673;
+  --dshp-full-accent:#225d9a;--dshp-full-line:#c9d6e5;--dshp-full-strong-line:#9db2cc;
+  --dshp-full-chrome:#fff;--dshp-full-rail:#eaf0f8;--dshp-full-hover:#e1ebf7;
+  --dshp-full-selected:#dceaf9;--dshp-full-selection-line:#8baed4;
+  --dshp-full-ok:#27664d;--dshp-full-warn:#815216;--dshp-full-bad:#a53742;--dshp-full-hi:#fff;
+}
+.dshp-dock:is(.dshp-workspace,.dshp-floating-dock)[data-theme="dusk"]{
+  color-scheme:dark;
+  --dsw-alias-bg-base:#0c1422;--dsw-alias-bg-layer-1:#15243a;
+  --dsw-alias-bg-layer-2:#1c2d44;--dsw-alias-bg-l2:#1c2d44;
+  --dsw-alias-label-primary:#e5eefb;--dsw-alias-label-secondary:#a2b5cf;
+  --dsw-alias-brand-primary:#4a77af;--dsw-alias-border-l1:#304663;--dsw-alias-border-l2:#506b90;
+  --dsw-alias-state-error-primary:#ff8e92;
+}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main{
+  --rt-paper:var(--rt-env-card);--rt-well:var(--rt-env-input)
+}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main,
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main>.rt-pane{background:var(--rt-env-bg)!important}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main .rt-card{
+  background:var(--rt-env-card)!important;border-color:var(--rt-env-border)!important
+}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main
+  :is(.rt-input,.rt-eng-select,.rt-textarea){background:var(--rt-env-input)!important}
+.dshp-dock.dshp-workspace[data-theme="white"][data-maximized="1"]:is([data-default-full="1"],:fullscreen){
+  background:#f3f6fa!important;color-scheme:light
+}
+.dshp-dock.dshp-workspace[data-theme="white"]:fullscreen::backdrop{background:#f3f6fa}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav{
+  background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);
+  border-bottom-color:var(--dsw-alias-border-l1)
+}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button{
+  border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary)
+}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button:hover{background:#edf2f8}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button[aria-selected="true"]{
+  background:#dceaf9;border-color:#8baed4;color:#173f6d
+}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button:focus-visible{outline-color:#225d9a}
+.dshp-workspace[data-theme="white"] .dshp-workspace-fullscreen-error{color:#864616}
+.dshp-workspace[data-theme="white"][data-workspace="clean"] .dshp-root.dshp-clean-workspace{
+  background:#f3f6fa!important;color:#172b43;
+  --dsw-alias-bg-layer-1:#fff;--dsw-alias-bg-layer-2:#edf2f8;
+  --dsw-alias-label-primary:#172b43;--dsw-alias-label-secondary:#405673;
+  --dsw-alias-brand-primary:#225d9a;--dsw-alias-border-l1:#c9d6e5;
+  --dshp-paper:#fff;--dshp-ink:#172b43;--dshp-mute:#405673;--dshp-line:#c9d6e5;
+  --dshp-fill:#dceaf9;--dshp-accent:#225d9a;--dshp-accent-soft:#dceaf9;
+  --dshp-ok:#27664d;--dshp-warn:#815216;--dshp-bad:#a53742;
+}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav{background:#eaf0f8;border-color:var(--dshp-line)}
+.dshp-workspace[data-theme="white"] :is(.dshp-clean-nav-heading,.dshp-clean-nav-item,.dshp-clean-nav-item small,
+  .dshp-clean-page-heading p,.dshp-prompt-help,.dshp-prompt-field-note,.dshp-prompt-manual summary){
+  color:var(--dshp-mute)
+}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav-item:hover{background:#e1ebf7;color:var(--dshp-ink)}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav-item[aria-current="page"]{
+  background:#dceaf9;border-color:#8baed4;color:#173f6d
+}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav-item:focus-visible{outline-color:var(--dshp-accent)}
+.dshp-workspace[data-theme="white"] :is(.dshp-clean-page-heading,.dshp-prompt-help,.dshp-prompt-environment,
+  .dshp-prompt-list-card){border-color:var(--dshp-line)}
+.dshp-workspace[data-theme="white"] :is(.dshp-clean-page-heading h2,.dshp-prompt-help strong,
+  .dshp-workspace-recovery){color:var(--dsw-alias-label-primary)}
+.dshp-workspace[data-theme="white"] :is(.dshp-prompt-help,.dshp-prompt-environment){
+  background:var(--dshp-paper)
+}
+.dshp-workspace[data-theme="white"] :is(.dshp-prompt-examples code,.dshp-prompt-target-options button,
+  .dshp-prompt-target-tags button){background:#dceaf9;border-color:#8baed4;color:#173f6d}
+`;
 		// Both the native main slot and the old Dock use the same runtime stylesheet.
 		// The main slot must not rely on the overlay slot being mounted first.
 		function ensurePurgeWorkspaceStyles() {
@@ -18119,7 +18611,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				uiTag.setAttribute("data-dsh-purge-ui", "1");
 				document.head.append(uiTag);
 			}
-			uiTag.textContent = PURGE_CSS + PURGE_WORKSPACE_CSS + PURGE_WORKSPACE_PAINT_CSS + PURGE_PROMPT_PAGE_CSS;
+			uiTag.textContent = PURGE_CSS + PURGE_WORKSPACE_CSS + PURGE_WORKSPACE_PAINT_CSS + PURGE_PROMPT_PAGE_CSS + PURGE_WORKSPACE_THEME_CSS;
 			if (__dshPurgeDrill && __dshPurgeDrill.CSS) {
 				let drillTag = document.querySelector('style[data-dsh-purge-drill="1"]');
 				if (!drillTag) {
@@ -18147,16 +18639,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					h("button", { type: "button", onClick: () => this.setState({ failed: false }) }, "重试此页面"));
 			}
 		}
-		function PurgeWorkspaceContent({ page, t, onOpenReportSession, maskReportOrigin }) {
-			return page === "clean" ? h(SettingsRoot, { t, workspace: true })
+		function PurgeWorkspaceContent({ page, t, theme, onOpenReportSession, maskReportOrigin }) {
+			return page === "clean" ? h(SettingsRoot, { t, workspace: true, theme, maskHistory: maskReportOrigin })
 				: h(__dshPurgeDrill.Panel, { embedded: true, onOpenReportSession, maskReportOrigin });
 		}
-		function installPurgeCaptionPalette(doc, Observer) {
+		function installPurgeCaptionPalette(doc, Observer, theme = "dusk") {
 			const body = doc.body;
 			const root = doc.documentElement;
 			if (!body || !root) return;
 			const style = body.style;
-			const palette = [["--dsw-specific-sidebar-fill", "#101c2d"], ["--dsw-alias-label-primary", "#e5eefb"]];
+			const palette = theme === "white"
+				? [["--dsw-specific-sidebar-fill", "#fff"], ["--dsw-alias-label-primary", "#172b43"]]
+				: [["--dsw-specific-sidebar-fill", "#101c2d"], ["--dsw-alias-label-primary", "#e5eefb"]];
 			const previous = new Map();
 			const restore = () => {
 				for (const [name, saved] of previous) {
@@ -18312,6 +18806,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 		}
 		function PurgeWorkspacePage() {
 			const t = useT();
+			const { mode: themeMode, theme } = usePurgeTheme();
 			useLayoutEffect(() => { ensurePurgeWorkspaceStyles(); }, []);
 			const [page, setPage] = useState(purgeWorkspaceBus.page);
 			const [workspaceVisible, setWorkspaceVisible] = useState(true);
@@ -18339,8 +18834,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			// Restore only the palette values that Purge itself still owns.
 			useEffect(() => {
 				if (!workspaceVisible || typeof MutationObserver !== "function") return;
-				return installPurgeCaptionPalette(document, MutationObserver);
-			}, [workspaceVisible]);
+				return installPurgeCaptionPalette(document, MutationObserver, theme);
+			}, [workspaceVisible, theme]);
 			const workspaceRef = useRef(null);
 			const [immersive, setImmersive] = useState(false);
 			const [fullscreenError, setFullscreenError] = useState("");
@@ -18402,7 +18897,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				className: "dshp-dock dshp-workspace",
 				"data-default-full": "1",
 				"data-workspace": page === "clean" ? "clean" : "redteam",
-				"data-maximized": "1", "data-open": "1", "data-theme": "dusk",
+				"data-maximized": "1", "data-open": "1", "data-theme": theme,
 				"aria-label": "Purge 工作区",
 			},
 				h("header", { className: "dshp-workspace-nav" },
@@ -18422,6 +18917,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 						title: privacySummary.detail, "aria-label": "打开本机隐私设置。" + privacySummary.detail,
 						onClick: () => { __dshPurgeDrill.setUI({ open: true, tab: "low-impact", focus: null }); showPurgeWorkspace("drill"); }
 					}, privacySummary.label + (temporaryPrivacy ? " · 临时" : "")),
+					h(PurgeThemeControl, { mode: themeMode }),
 					h("button", { type: "button", className: "dshp-workspace-back", onClick: back }, "返回会话"),
 					h("button", { type: "button", className: "dshp-workspace-fullscreen",
 						"aria-pressed": immersive ? "true" : "false", title: "可选系统级全屏，Purge 默认已铺满 Harness 窗口",
@@ -18435,7 +18931,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					hidden: page !== key,
 					style: page === key ? undefined : { display: "none" },
 				}, page === key ? h(PurgeWorkspaceBoundary, { key: page },
-					h(PurgeWorkspaceContent, { page, t, onOpenReportSession, maskReportOrigin })) : null)));
+					h(PurgeWorkspaceContent, { page, t, theme, onOpenReportSession, maskReportOrigin })) : null)));
 			// Portal escapes the Harness main-panel layout and its sidebar/clipping container.
 			// Keep the same React state and host API; no separate browser window.
 			try {
@@ -19055,16 +19551,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			const t = useT();
 			const st = useDock();
 			const [geom, editGeom] = useDockGeometry();
-			const [dockTheme, setDockTheme] = useState(detectHostTheme);
-			useEffect(() => {
-				const sync = () => setDockTheme(detectHostTheme());
-				sync();
-				const obs = new MutationObserver(sync);
-				if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
-				obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
-				const timer = window.setInterval(sync, 1500);
-				return () => { obs.disconnect(); window.clearInterval(timer); };
-			}, []);
+			const { mode: themeMode, theme: dockTheme } = usePurgeTheme();
 			useEffect(() => {
 				ensurePurgeWorkspaceStyles();
 				const widthTag = document.createElement("style");
@@ -19165,13 +19652,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				window.addEventListener("mouseup", up);
 			};
 			const body = !st.open ? null : st.tab === "clean"
-				? h(SettingsRoot, { t })
+				? h(SettingsRoot, { t, theme: dockTheme })
 				: (readDrillAuth() && __dshPurgeDrill.Panel
 					? h(__dshPurgeDrill.Panel, { embedded: true })
 					: h("div", { style: { padding: 16, color: "var(--dsw-alias-label-secondary)" } }, t("dock.unauthorized")));
 			const panel = h("div", {
 				className: "dshp-dock dshp-floating-dock",
-				"data-theme": dockTheme === "white" ? "white" : "dusk",
+				"data-theme": dockTheme,
 				"data-open": st.open ? "1" : "0",
 				"data-maximized": st.maximized ? "1" : "0",
 				"data-workspace": st.tab === "clean" ? "clean" : "redteam",
@@ -19187,6 +19674,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				h("div", { className: "dshp-dock-head", onMouseDown: startDrag, title: "Drag to move the panel" },
 					h("b", null, "dsh-purge"),
 					h("span", { style: { flex: 1 } }),
+					h(PurgeThemeControl, { mode: themeMode }),
 					h("button", { type: "button", title: "在当前窗口最大化或还原",
 							onClick: () => setDock({ maximized: !st.maximized }) }, st.maximized ? "还原窗口" : "最大化"),
 					h("button", { type: "button", onClick: () => setDock({ open: false, authOpen: false, tab: "clean", pending: "tab" }) }, t("dock.close")),
