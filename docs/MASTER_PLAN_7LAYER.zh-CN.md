@@ -61,7 +61,7 @@
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
 | **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | █████░░░ 55% | 真实节点部署与隧道落地未实现；当前均为规划层 |
-| **七 · MCP/Agent/工具系统** | █████████ 88% | 仅剩跨项目联动与真实执行链接线 |
+| **七 · MCP/Agent/工具系统** | █████████ 95% | 仅剩真实执行链接线与外部组件实机对接 |
 
 ---
 
@@ -456,9 +456,13 @@ lib/redteam/multi-agent/
 
 #### Phase 7.3 — 跨项目攻击联动（预估：2 周）
 
-- [ ] **M7.3.1**：Purge + ARTEX 联动 — 利用 ARTEX 实现跨 Harness 实例的攻击协同
-- [ ] **M7.3.2**：Purge + C2 框架联动 — 与 Sliver/CobaltStrike/Mythic 等 C2 框架的自动对接
-- [ ] **M7.3.3**：Purge + 外部扫描器联动 — 自动化调用 Nuclei/Masscan/Nmap 的结果驱动攻击链
+#### Phase 7.3 — 跨项目攻击联动（预估：2 周）
+
+> **实施状态（Wave 19，v1.1.92-wxcvm.59）**：M7.3.1–M7.3.3 已交付 `lib/redteam/interop/`（interop-plan + handoff + 聚合出口），7 个用例。使用说明见 [INTEROP.zh-CN.md](INTEROP.zh-CN.md)。契约与信封均已就绪，真实连通性需逐组件实机验证。
+
+- [x] **M7.3.1**：Purge + ARTEX 联动 — 以 `artex` 组件的 provides/consumes 契约进入管线，交接字段显式列出
+- [x] **M7.3.2**：Purge + C2 框架联动 — `c2` 组件声明 `session` 产出与 `target/payload` 消费，传输方式 `rpc`
+- [x] **M7.3.3**：Purge + 外部扫描器联动 — `scanner` 组件产出 `finding/service-map`，供 store/artex 消费；缺口进 `gaps`
 
 ---
 

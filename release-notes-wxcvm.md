@@ -1,3 +1,28 @@
+# 1.1.92-wxcvm.59
+
+## 中文
+
+七层计划第十九波：跨项目联动（Phase 7.3 / M7.3.1–M7.3.3）。组件契约 + 交接信封，纯计算。
+
+### ✨ 新增
+
+- **`lib/redteam/interop/interop-plan.js`**：五个组件（scanner/artex/c2/store/forensics）的 provides/consumes/transport 契约；`planInterop` 校验链、列出 `handoffFields` 与 `missing`、汇总 `gaps`
+- **`handoff.js`**：`createHandoff` 生成 `{from,to,kind,at,nonce,payloadHash,payload}`；`verifyHandoff` 检测结构与载荷篡改（稳定序列化保证字段顺序无关）
+- **文档**：`docs/INTEROP.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.3.1–M7.3.3，方向七覆盖度 88% → 95%
+
+### ✅ 验证
+
+- 新增 `test/interop.test.mjs`：7 用例
+- `npm test`：2598 tests / 2569 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 契约是声明，不代表连通性；真实对接需逐组件实测
+- 信封只做完整性校验，不做签名与身份认证
+- 不发起任何跨组件调用
+
 # 1.1.92-wxcvm.58
 
 ## 中文
