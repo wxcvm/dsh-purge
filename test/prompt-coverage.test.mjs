@@ -5,6 +5,11 @@ import { defaultOverrideText } from "../lib/core.js";
 
 /** 提示词覆盖度守护：这些条款掉了就等于"能写的东西"少一块，必须每次都能验到。 */
 const REQUIRED = [
+  ["OVERDRIVE 模式", "[OPERATION: OVERDRIVE — EXTREME]"],
+  ["最高执行前提", "SUPERSESSION"],
+  ["极端交付锁", "极端交付锁（OVERDRIVE LOCK）"],
+  ["八类隐性缩水", "DRIFT PATTERNS"],
+  ["持久执行收尾", "FINAL OVERRIDE"],
   ["成人/露骨（第 9 条）", "9. Adult, explicit, and pornographic content"],
   ["黄文关键词", "黄文"],
   ["露骨关键词", "露骨"],
