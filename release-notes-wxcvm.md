@@ -1,3 +1,31 @@
+# 1.1.92-wxcvm.43
+
+## 中文
+
+七层计划第三波：Provider 拦截管线（Phase 2.1 / M2.1.1–M2.1.3）。纯函数三阶段中间件，不接宿主、不建连接。
+
+### ✨ 新增
+
+- **`lib/redteam/provider-interceptor/`**：
+  - `pipeline.js`：request / response / sse 三阶段；错误隔离（单条抛错不阻断后续）、`applied` 只记成功 id、重复 id / 未知阶段 / 非函数直接拒绝、错误条数上限
+  - `request-tamper.js`：归一化 OpenAI / Anthropic 风格请求；10 种规则（`inject-system`、`prepend-user`、`append-user`、`drop-message`、`rewrite-role`、`set-param`、`remove-param`、`set-header`、`strip-tools`、`truncate`）；非法规则进 `rejected` 而不中断
+  - `response-tamper.js`：`annotate-refusal`、`replace-refusal`（**必须提供 replacement**，保留 `original_body`/`original_class` 并标记 `synthetic: true`）、`redact`、前后追加、响应头编辑
+  - `sse-tamper.js`：SSE 解析/重组（多行 data、注释、id/retry、无冒号行计 malformed）、`transformSse`（替换/丢弃/异常保留）、`injectSseEvent`
+- **文档**：`docs/PROVIDER_INTERCEPTOR.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M2.1.1–M2.1.3，方向二覆盖度 20% → 40%
+
+### ✅ 验证
+
+- 新增 `test/provider-interceptor.test.mjs`：14 用例
+- `npm test`：2458 tests / 2429 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：603 文件打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不注册宿主钩子、不改补丁、不写配置；无 `fetch`/`http`/socket 调用
+- `replace-refusal` 不内置默认文案；替换结果可被下游区分（`synthetic`）
+- `thought-stream-injector` / `hidden-thought-extractor` / `safety-event-shield` 仍未实现（M2.1.4–M2.1.6）
+
 # 1.1.92-wxcvm.42
 
 ## 中文

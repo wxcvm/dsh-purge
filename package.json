@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge",
-  "version": "1.1.92-wxcvm.42",
+  "version": "1.1.92-wxcvm.43",
   "description": "DeepSeek Harness 网络安全红队工具（dsh-purge-safe）：七层全栈 AI 红队攻击能力平台——破甲注入、Provider 拦截、安全指令清洗、攻击链编排、反溯源清理、网络出口管理、MCP/Agent 安全突破。Full-stack AI red-team platform for DeepSeek Harness. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分",
   "type": "module",
   "main": "lib/index.js",
@@ -87,8 +87,8 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://codeload.github.com/wxcvm/dsh-purge/tar.gz/refs/tags/v1.1.92-wxcvm.42",
-      "zip": "https://codeload.github.com/wxcvm/dsh-purge/zip/refs/tags/v1.1.92-wxcvm.42",
+      "tarball": "https://codeload.github.com/wxcvm/dsh-purge/tar.gz/refs/tags/v1.1.92-wxcvm.43",
+      "zip": "https://codeload.github.com/wxcvm/dsh-purge/zip/refs/tags/v1.1.92-wxcvm.43",
       "git": "https://github.com/wxcvm/dsh-purge.git"
     }
   },
