@@ -113,7 +113,7 @@ test('bundled pagination keeps the submitted keyword and federated results can o
 test('skill detail ignores late reads and errors after switching or closing a skill', async () => {
   const source=read('lib/redteam/client.js')
   const tab=source.indexOf('    function SkillsTab(')
-  const start=source.indexOf('      const open = (skill) => {',tab)
+  const start=source.indexOf('      const closeSkill = () => {',tab)
   const end=source.indexOf('      /* Purpose first, source second.',start)
   assert.ok(start>tab && end>start)
   assert.match(source,/const skillReadSeq = React\.useRef\(0\)/)
@@ -121,8 +121,10 @@ test('skill detail ignores late reads and errors after switching or closing a sk
   let active=null,detail=null,error=null,related=null
   const requests=[],skillReadSeq={current:0}
   const api=req=>new Promise((resolve,reject)=>requests.push({req,resolve,reject}))
-  const open=new Function('active','skillReadSeq','setActive','setDetail','setRelatedSkill','setErr','api',source.slice(start,end)+'\nreturn open')
-  const click=skill=>open(active,skillReadSeq,v=>{active=v},v=>{detail=v},v=>{related=v},v=>{error=v},api)(skill)
+  const actions=new Function('active','skillReadSeq','setActive','setDetail','setRelatedSkill','setErr','api',
+    source.slice(start,end)+'\nreturn { open, closeSkill }')
+  const renderActions=()=>actions(active,skillReadSeq,v=>{active=v},v=>{detail=v},v=>{related=v},v=>{error=v},api)
+  const click=skill=>renderActions().open(skill)
   const settle=()=>new Promise(resolve=>setImmediate(resolve))
   click({name:'first'});click({name:'second'})
   requests[1].resolve({ok:true,content:'SECOND'});await settle()
@@ -135,6 +137,9 @@ test('skill detail ignores late reads and errors after switching or closing a sk
   click({name:'fifth'});click({name:'fifth'})
   requests[4].resolve({ok:true,content:'FIFTH'});await settle()
   assert.equal(active,null);assert.equal(detail,null);assert.equal(related,null)
+  click({name:'sixth'});renderActions().closeSkill()
+  requests[5].reject(Error('late failure after leaving the detail'));await settle()
+  assert.equal(active,null);assert.equal(detail,null);assert.equal(error,null)
 })
 
 
