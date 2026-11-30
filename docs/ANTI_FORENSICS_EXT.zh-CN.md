@@ -11,6 +11,8 @@
 | `log-forgery.js` | 生成 syslog / Windows Event XML 文本；生成时间线回填计划 | 不写文件、不改系统日志、不调用系统 API |
 | `monitoring-evasion.js` | 列出 Sysmon/EventLog/EDR/AMSI/auditd/journald/eBPF/历史 的遥测与已知缺口 | 不连监控系统、不执行命令、不声称验证过 |
 | `identity-spoof.js` | 由 seed 确定性生成主机名/用户名/MAC/UA/SSH 标识/时区/UUID | 不改网卡、不改主机名、不写配置 |
+| `forensics-counter.js` | 只读匹配取证工具进程与镜像/转储文件，给方向性处置 | 不扫描磁盘、不枚举进程、不声称对抗成功 |
+| `payload-obfuscation.js` | XOR 往返变换、C 加载器骨架、变形计划 | 不编译、不执行、不保证 AV/EDR 结果 |
 
 ## 日志伪造
 
@@ -59,6 +61,33 @@ verifyIdentity(id)   // { valid: true, errors: [] }
 - MAC 首字节置本地管理位、清组播位；
 - UUID 为 v4 形态（version=4、variant=10xx）；
 - `verifyIdentity` 逐字段报告错误码：`hostname` / `username` / `mac` / `mac-multicast` / `mac-not-local` / `userAgent` / `sshClient` / `timezone` / `uuid`。
+
+## 取证工具对抗
+
+```js
+analyzeExposure({ processes: ['C:\\Tools\\volatility.exe -f mem.raw'], files: ['/cases/disk.E01'] })
+// findings: [{kind:'tool-process', tool:'volatility'}, {kind:'image-or-dump', extension:'.e01'}]
+// score = max(0, 100 - findings*15)
+
+planCounter({ findings })   // 按 kind 去重给方向性建议，note 明确未验证
+```
+
+覆盖 `volatility / winpmem / dumpit / avml / autopsy / sleuthkit(fls,icat,…) / plaso / kape / velociraptor / ftk / dc3dd / dd`；
+镜像扩展名 `raw/vmem/dmp/e01/dd/aff4/vhd/vmdk/pcap/pcapng/hive/evtx`。进程名取第一个空白分隔 token，参数不参与匹配。
+
+## 载荷变形
+
+```js
+const cipher = xorEncode('payload-bytes', 'k3y')     // Buffer
+xorDecode(cipher, 'k3y').toString()                  // 'payload-bytes'
+
+const loader = emitLoader({ arch: 'x64', technique: 'xor', keyHex: 'deadbeef', payloadHex: '00112233' })
+const plan = planObfuscation({ format: 'elf', techniques: ['xor', 'string-encryption'] })
+```
+
+- XOR：key 1–64 字节，往返可验；
+- `emitLoader`：生成 C 骨架（密钥/密文数组 + `xor_decode`），技术选型只影响注释与占位段；
+- `planObfuscation`：7 种技术的 `requires/produces/verify` 有序计划；`verify` 是自测项，不是绕过结论。
 
 ## 边界
 

@@ -59,7 +59,7 @@
 | **二 · Provider 与流式层** | ██████░░ 60% | 协议漏洞利用、服务端限制规避未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
-| **五 · 反溯源与反取证** | ████████░ 85% | 取证工具对抗、恶意程序免杀未实现 |
+| **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | ███░░░░░ 30% | 流量伪装、封禁规避、VPS 编排未实现；出口链仅规划不建连 |
 | **七 · MCP/Agent/工具系统** | ███████░ 60% | 工具权限规避、通信滥用、跨项目联动未实现 |
 
@@ -330,12 +330,13 @@ lib/redteam/attack-chain/
 
 #### Phase 5.2 — 反取证能力扩展（预估：3 周）
 
-> **实施状态（Wave 9，v1.1.92-wxcvm.49）**：M5.2.1/M5.2.3/M5.2.5 已交付 `lib/redteam/anti-forensics-ext/`（log-forgery / monitoring-evasion / identity-spoof + 聚合出口），6 个用例。使用说明见 [ANTI_FORENSICS_EXT.zh-CN.md](ANTI_FORENSICS_EXT.zh-CN.md)。取证工具对抗（M5.2.2）与免杀模块（M5.2.4）未实现。
+> **实施状态（Wave 9/10，v1.1.92-wxcvm.49 / .50）**：M5.2.1/M5.2.2/M5.2.3/M5.2.4/M5.2.5 已交付 `lib/redteam/anti-forensics-ext/`（log-forgery / forensics-counter / monitoring-evasion / payload-obfuscation / identity-spoof + 聚合出口），12 个用例。使用说明见 [ANTI_FORENSICS_EXT.zh-CN.md](ANTI_FORENSICS_EXT.zh-CN.md)。磁盘镜像与内存分析的实机对抗（M5.2.2b）仍待真实样本与工具链。
 
 - [x] **M5.2.1**：实现 `log-forgery.js` — syslog（PRI/单行校验）与 Windows Event XML，`planLogBackfill` 时间线回填（上限 500）
-- [ ] **M5.2.2**：取证规避扩展 — 实现对取证工具的对抗（Volatility 检测、磁盘镜像分析对抗、内存分析对抗）
+- [x] **M5.2.2**：实现 `forensics-counter.js` — 只读匹配取证工具进程（volatility/winpmem/autopsy/sleuthkit/plaso/kape/velociraptor/ftk/dd…）与镜像/转储扩展名，`planCounter` 给方向性处置
+- [ ] **M5.2.2b**：磁盘镜像与内存分析的实机对抗（需真实样本与取证工具链）
 - [x] **M5.2.3**：实现 `monitoring-evasion.js` — 八类监控面（Sysmon/EventLog/EDR/AMSI·ETW/auditd/journald/eBPF/历史）的遥测、缺口与方向性动作，全部标 `not-verified`
-- [ ] **M5.2.4**：恶意程序免杀模块 — 构建 `malware-obfuscation-kit.js`：PE/ELF 的加密、混淆、变形、打包
+- [x] **M5.2.4**：实现 `payload-obfuscation.js` — XOR 往返、C 加载器骨架（密钥/密文内嵌）、7 种技术的变形计划与自测项
 - [x] **M5.2.5**：实现 `identity-spoof.js` — 由 seed 确定性生成主机名/用户名/MAC/UA/SSH/timezone/UUID，`verifyIdentity` 逐字段校验
 
 #### Phase 5.3 — 反溯源编排升级（预估：2 周）

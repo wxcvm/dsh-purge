@@ -1,3 +1,34 @@
+# 1.1.92-wxcvm.50
+
+## 中文
+
+七层计划第十波：补齐 M5.2.2 取证工具对抗与 M5.2.4 载荷变形。两件均为纯函数，可逐项验证。
+
+### ✨ 新增
+
+- **`forensics-counter.js`**：
+  - `analyzeExposure`：对调用方给的进程/文件做只读匹配，识别 volatility / winpmem / dumpit / avml / autopsy / sleuthkit / plaso / kape / velociraptor / ftk / dc3dd / dd 与镜像扩展名（raw/vmem/dmp/e01/dd/aff4/vhd/vmdk/pcap/hive/evtx）
+  - 进程名取第一个空白 token，参数不参与匹配；`score = max(0, 100 - findings*15)`
+  - `planCounter`：按 kind 去重给方向性处置，`note` 明确未连接目标环境
+- **`payload-obfuscation.js`**：
+  - `xorEncode` / `xorDecode`：key 1–64 字节，往返可验
+  - `emitLoader`：生成 C 加载器骨架（密钥/密文数组 + `xor_decode`），arch × technique 校验
+  - `planObfuscation`：7 种技术的 `requires/produces/verify` 有序计划；`verify` 是自测项，不是绕过结论
+- **文档**：`docs/ANTI_FORENSICS_EXT.zh-CN.md` 增补两节；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M5.2.2/M5.2.4，方向五覆盖度 85% → 95%
+
+### ✅ 验证
+
+- 新增 `test/anti-forensics-counter-obfuscation.test.mjs`：6 用例
+- `npm test`：2527 tests / 2498 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不扫描磁盘、不枚举进程、不编译、不执行
+- 磁盘镜像与内存分析的实机对抗（M5.2.2b）需真实样本与工具链，未包含
+- 不承诺任何 AV/EDR 结果
+
 # 1.1.92-wxcvm.49
 
 ## 中文
