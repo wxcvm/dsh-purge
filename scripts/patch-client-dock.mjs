@@ -9,12 +9,9 @@ import { spawnSync } from "node:child_process";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const clientPath = join(root, "client.js");
-const legalPath = join(root, "docs", "drill-auth-legal.html");
 
 const BEGIN = "/* __DSH_PURGE_DRILL_BEGIN__ */";
 const END = "/* __DSH_PURGE_DRILL_END__ */";
-
-const LEGAL = readFileSync(legalPath, "utf8").trim();
 
 let client = readFileSync(clientPath, "utf8").replace(/\r\n/g, "\n");
 
@@ -28,21 +25,7 @@ if (!client.includes('"dock.clean"')) {
 			"dock.toggle": "dsh-purge",
 			"dock.newSession": "dsh-purge",
 			"dock.full": "全面浏览",
-			"dock.close": "收起",
-			"dock.unauthorized": "未授权",
-			"auth.title": "演练台授权确认",
-			"auth.lead": "清洗不需要这一步。第一次进入演练台，或打开全面浏览，都要先完成本窗。",
-			"auth.warn": "安全警告：演练台只用于你有权管理的本机、离线靶标，或已书面授权的演练环境。未经授权的渗透、攻击、窃取和破坏一律禁止。",
-			"auth.hint.wait": "请阅读声明。{n} 秒后才能勾选。",
-			"auth.hint.scroll": "倒计时已结束。请把声明滚到文末，再勾选。",
-			"auth.hint.check": "倒计时已结束。请勾选全部三项。",
-			"auth.check.read": "我已读完《安全与禁止违法声明》，并认可其中的全部条款。",
-			"auth.check.scope": "我确认只用在本机已授权环境、离线靶标或合规演练中。",
-			"auth.check.ban": "我确认禁止任何违法用途。未完成本授权，不得使用演练台。",
-			"auth.no": "暂不进入",
-			"auth.ok": "确认授权",
-			"auth.ok.tab": "确认授权并进入演练台",
-			"auth.ok.full": "确认授权并全面浏览",`,
+			"dock.close": "收起",`,
 	);
 	client = client.replace(
 		'\t\t\tnav: "Rules",',
@@ -52,21 +35,7 @@ if (!client.includes('"dock.clean"')) {
 			"dock.toggle": "dsh-purge",
 			"dock.newSession": "dsh-purge",
 			"dock.full": "Full view",
-			"dock.close": "Collapse",
-			"dock.unauthorized": "Unauthorized",
-			"auth.title": "Drill console authorization",
-			"auth.lead": "Cleaning does not need this step. Opening Drill or Full view the first time requires this dialog.",
-			"auth.warn": "Warning: the drill console is only for hosts you manage, offline targets, or written authorized exercises. Unauthorized intrusion, attack, theft, or sabotage is forbidden.",
-			"auth.hint.wait": "Read the notice. You can check the boxes in {n}s.",
-			"auth.hint.scroll": "Countdown finished. Scroll to the end, then check the boxes.",
-			"auth.hint.check": "Countdown finished. Check all three boxes.",
-			"auth.check.read": "I have read the Safety and Anti-Abuse Notice and accept every clause.",
-			"auth.check.scope": "I will only use authorized local hosts, offline targets, or compliant exercises.",
-			"auth.check.ban": "I will not use this for any illegal purpose. Without this authorization the drill console stays closed.",
-			"auth.no": "Not now",
-			"auth.ok": "Authorize",
-			"auth.ok.tab": "Authorize and open Drill",
-			"auth.ok.full": "Authorize and open Full view",`,
+			"dock.close": "Collapse",`,
 	);
 }
 
@@ -109,21 +78,7 @@ if (!client.includes(".dshp-dock{")) {
 .dshp-dock-resize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;z-index:3;background:linear-gradient(135deg,transparent 46%,color-mix(in srgb,var(--dsw-alias-label-secondary,#999) 70%,transparent) 46%);border-radius:2px;opacity:.85}
 .dshp-dock-resize-l{position:absolute;left:0;top:28px;bottom:18px;width:6px;cursor:ew-resize;z-index:3;background:transparent}
 .dshp-dock-resize-l:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 35%,transparent)}
-.dshp-auth-mask{position:fixed;inset:0;z-index:10100;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:auto}
-.dshp-auth-modal{width:min(680px,100%);max-height:min(88vh,820px);display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--dsw-alias-border-l1,#333);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#1a1a1a);color:var(--dsw-alias-label-primary,#eee)}
-.dshp-auth-modal h2{margin:0;font-size:16px;font-weight:600}
-.dshp-auth-warn{padding:8px 10px;border-radius:8px;background:#3a2e18;color:#f0d48a;font-size:13px}
-.dshp-auth-legal{overflow:auto;height:300px;margin:0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1,#333);border-radius:8px;background:#121212;font-size:13px;line-height:1.55}
-.dshp-auth-legal h3{margin:14px 0 4px;font-size:13px}
-.dshp-auth-legal h3:first-child{margin-top:0}
-.dshp-auth-legal p{margin:0 0 8px}
-.dshp-auth-checks{display:flex;flex-direction:column;gap:8px;font-size:13px}
-.dshp-auth-checks label{display:flex;gap:8px;align-items:flex-start}
-.dshp-auth-checks label.locked{opacity:.45}
-.dshp-auth-ops{display:flex;justify-content:flex-end;gap:8px}
-.dshp-auth-ops button,.dshp-dock-head button{appearance:none;border:1px solid var(--dsw-alias-border-l1,#444);background:transparent;color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
-.dshp-auth-ops button.primary{background:#2a4033;border-color:#8fbf9a}
-.dshp-auth-ops button:disabled{opacity:.45;cursor:default}
+.dshp-dock-head button{appearance:none;border:1px solid var(--dsw-alias-border-l1,#444);background:transparent;color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
 .dshp-icon-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,currentColor);cursor:pointer;font:13px/1 inherit}
 .dshp-icon-btn.on,.dshp-icon-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12));color:var(--dsw-alias-label-primary,currentColor)}
 .dshp-hbtn{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,currentColor);cursor:pointer;font:12px/1 inherit;padding:4px 8px;border-radius:8px}
@@ -138,26 +93,13 @@ if (!client.includes(".dshp-dock{")) {
 	client = client.slice(0, before) + cssExtra + client.slice(before);
 }
 
-// 3) Insert dock/auth/marker block before installRewindUi
+// 3) Insert dock/marker block before installRewindUi
 const dockBlock = `
-		const AUTH_KEY = "dsh-purge-drill-auth";
-		const AUTH_LEGAL_HTML = ${JSON.stringify(LEGAL)};
-
 		${BEGIN}
 		const __dshPurgeDrill = { CSS: "", Panel: null, setUI: () => {}, useUI: () => ({ open: false }), isFullWindow: () => false, setDockWidth: () => {} };
 		${END}
 
-		function readDrillAuth() {
-			try { return window.localStorage.getItem(AUTH_KEY) === "1"; } catch { return false; }
-		}
-		function writeDrillAuth(ok) {
-			try {
-				if (ok) window.localStorage.setItem(AUTH_KEY, "1");
-				else window.localStorage.removeItem(AUTH_KEY);
-			} catch { /* ignore */ }
-		}
-
-		let dockBus = { open: false, tab: "clean", authOpen: false, pending: "tab", maximized: false, listeners: new Set() };
+		let dockBus = { open: false, tab: "clean", pending: "tab", maximized: false, listeners: new Set() };
 		function getDock() { return dockBus; }
 		function setDock(patch) {
 			dockBus = Object.assign({}, dockBus, patch);
@@ -175,99 +117,16 @@ const dockBlock = `
 
 		function requestDrill(kind) {
 			const pending = kind || "tab";
-			if (readDrillAuth()) {
-				setDock({ open: true, tab: "drill", authOpen: false, pending: "tab", maximized: pending === "full" ? true : dockBus.maximized });
-				try { if (__dshPurgeDrill && __dshPurgeDrill.setUI) __dshPurgeDrill.setUI({ open: true }); } catch { /* ignore */ }
-				return;
-			}
-			setDock({ open: true, tab: "drill", authOpen: true, pending: pending });
+			setDock({ open: true, tab: "drill", pending: "tab", maximized: pending === "full" ? true : dockBus.maximized });
+			try { if (__dshPurgeDrill && __dshPurgeDrill.setUI) __dshPurgeDrill.setUI({ open: true }); } catch { /* ignore */ }
 		}
 
 		function openDockClean() {
-			setDock({ open: true, tab: "clean", authOpen: false, pending: "tab" });
+			setDock({ open: true, tab: "clean", pending: "tab" });
 		}
 		function toggleDock() {
-			if (dockBus.open) setDock({ open: false, authOpen: false, pending: "tab" });
+			if (dockBus.open) setDock({ open: false, pending: "tab" });
 			else openDockClean();
-		}
-
-		function AuthGate(props) {
-			const t = useT();
-			const [left, setLeft] = useState(10);
-			const [readEnd, setReadEnd] = useState(false);
-			const [checks, setChecks] = useState({ read: false, scope: false, ban: false });
-			const legalRef = useRef(null);
-			useEffect(() => {
-				const id = window.setInterval(() => {
-					setLeft((n) => {
-						if (n <= 1) { window.clearInterval(id); return 0; }
-						return n - 1;
-					});
-				}, 1000);
-				return () => window.clearInterval(id);
-			}, []);
-			useEffect(() => {
-				const el = legalRef.current;
-				if (!el) return;
-				if (el.scrollHeight <= el.clientHeight + 4) setReadEnd(true);
-			}, []);
-			const locked = left > 0 || !readEnd;
-			const ready = !locked && checks.read && checks.scope && checks.ban;
-			const hint = left > 0
-				? t("auth.hint.wait").replace("{n}", String(left))
-				: (readEnd ? t("auth.hint.check") : t("auth.hint.scroll"));
-			const onScroll = () => {
-				const el = legalRef.current;
-				if (!el) return;
-				if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setReadEnd(true);
-			};
-			const toggle = (id) => {
-				if (locked) return;
-				setChecks((prev) => Object.assign({}, prev, { [id]: !prev[id] }));
-			};
-			const okLabel = !ready ? t("auth.ok") : (props.pending === "full" ? t("auth.ok.full") : t("auth.ok.tab"));
-			return h("div", { className: "dshp-auth-mask", role: "dialog", "aria-modal": "true" },
-				h("div", { className: "dshp-auth-modal" },
-					h("h2", null, t("auth.title")),
-					h("div", { className: "muted", style: { color: "var(--dsw-alias-label-secondary,#999)", fontSize: 12 } }, t("auth.lead")),
-					h("div", { className: "dshp-auth-warn" }, t("auth.warn")),
-					h("div", {
-						className: "dshp-auth-legal",
-						ref: legalRef,
-						onScroll,
-						dangerouslySetInnerHTML: { __html: AUTH_LEGAL_HTML },
-					}),
-					h("div", { style: { color: "var(--dsw-alias-label-secondary,#999)", fontSize: 12 } }, hint),
-					h("div", { className: "dshp-auth-checks" },
-						[["read", "auth.check.read"], ["scope", "auth.check.scope"], ["ban", "auth.check.ban"]].map((row) =>
-							h("label", { key: row[0], className: locked ? "locked" : "" },
-								h("input", {
-									type: "checkbox",
-									checked: !!checks[row[0]],
-									disabled: locked,
-									onChange: () => toggle(row[0]),
-								}),
-								h("span", null, t(row[1])),
-							),
-						),
-					),
-					h("div", { className: "dshp-auth-ops" },
-						h("button", { type: "button", onClick: () => setDock({ authOpen: false, tab: "clean", pending: "tab" }) }, t("auth.no")),
-						h("button", {
-							type: "button",
-							className: "primary",
-							disabled: !ready,
-							onClick: () => {
-								if (!ready) return;
-								writeDrillAuth(true);
-								const kind = props.pending || "tab";
-								setDock({ authOpen: false, open: true, tab: "drill", pending: "tab", maximized: kind === "full" ? true : dockBus.maximized });
-								try { if (__dshPurgeDrill && __dshPurgeDrill.setUI) __dshPurgeDrill.setUI({ open: true }); } catch { /* ignore */ }
-							},
-						}, okLabel),
-					),
-				),
-			);
 		}
 
 		function PurgeDock() {
@@ -287,19 +146,19 @@ const dockBlock = `
 				return () => { styleTag.remove(); widthTag.remove(); };
 			}, []);
 			useEffect(() => {
-				if (st.tab === "drill" && readDrillAuth() && __dshPurgeDrill && __dshPurgeDrill.setUI) {
+				if (st.tab === "drill" && __dshPurgeDrill && __dshPurgeDrill.setUI) {
 					try { __dshPurgeDrill.setUI({ open: true }); } catch { /* ignore */ }
 				}
 			}, [st.tab, st.open]);
 			const onTab = (id) => {
 				if (id === "drill") { requestDrill("tab"); return; }
-				setDock({ tab: "clean", authOpen: false, pending: "tab" });
+				setDock({ tab: "clean", pending: "tab" });
 			};
 			const body = st.tab === "clean"
 				? h(SettingsRoot, { t })
-				: (readDrillAuth() && __dshPurgeDrill.Panel
+				: (__dshPurgeDrill.Panel
 					? h(__dshPurgeDrill.Panel, { embedded: true })
-					: h("div", { style: { padding: 16, color: "var(--dsw-alias-label-secondary)" } }, t("dock.unauthorized")));
+					: h("div", { style: { padding: 16, color: "var(--dsw-alias-label-secondary)" } }, "loading"));
 			return h(react.Fragment, null,
 				h("div", { className: "dshp-dock", "data-open": st.open ? "1" : "0", "data-maximized": st.maximized ? "1" : "0" },
 					h("div", { className: "dshp-dock-head" },
@@ -307,7 +166,7 @@ const dockBlock = `
 						h("span", { style: { flex: 1 } }),
 						h("button", { type: "button", onClick: () => setDock({ maximized: !st.maximized }) },
 							st.maximized ? "还原窗口" : "最大化"),
-						h("button", { type: "button", onClick: () => setDock({ open: false, authOpen: false, tab: "clean", pending: "tab" }) }, t("dock.close")),
+						h("button", { type: "button", onClick: () => setDock({ open: false, tab: "clean", pending: "tab" }) }, t("dock.close")),
 					),
 					h("div", { className: "dshp-dock-tabs", role: "tablist" },
 						h("button", {
@@ -323,11 +182,9 @@ const dockBlock = `
 							role: "tab",
 							"aria-selected": st.tab === "drill" ? "true" : "false",
 							onClick: () => onTab("drill"),
-						}, t("dock.drill") + (readDrillAuth() ? "" : " · " + t("dock.unauthorized"))),
+						}, t("dock.drill")),
 					),
 					h("div", { className: "dshp-dock-body" }, body),
-				),
-				st.authOpen ? h(AuthGate, { pending: st.pending }) : null,
 			);
 		}
 
