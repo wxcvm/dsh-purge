@@ -59,7 +59,7 @@
 | **二 · Provider 与流式层** | ███████░ 75% | 多 Provider 路由劫持未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
-| **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
+| **五 · 反溯源与反取证** | █████████ 98% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | █████░░░ 55% | 真实节点部署与隧道落地未实现；当前均为规划层 |
 | **七 · MCP/Agent/工具系统** | █████████ 95% | 仅剩真实执行链接线与外部组件实机对接 |
 
@@ -348,10 +348,12 @@ lib/redteam/attack-chain/
 
 #### Phase 5.3 — 反溯源编排升级（预估：2 周）
 
-- [ ] **M5.3.1**：多端点并行清除 — 编排器支持对多个目标/多台机器并行执行清除策略
-- [ ] **M5.3.2**：自适应策略 — 根据已检测到的取证工具自动切换策略
-- [ ] **M5.3.3**：清除效果验证 — 清除后自动验证痕迹是否消除（通过取证工具再扫描）
-- [ ] **M5.3.4**：dry-run 全覆盖 — 所有清除操作在实机执行前必须通过 dry-run 验证
+> **实施状态（Wave 20，v1.1.92-wxcvm.60）**：M5.3.1–M5.3.4 已交付 `lib/redteam/forensics-orchestration/`（parallel-cleanup / adaptive-strategy / verification / dry-run-coverage + 聚合出口），6 个用例。使用说明见 [FORENSICS_ORCHESTRATION.zh-CN.md](FORENSICS_ORCHESTRATION.zh-CN.md)。
+
+- [x] **M5.3.1**：实现 `parallel-cleanup.js` — 多端点按 `maxParallel` 切波，重复目标拒绝
+- [x] **M5.3.2**：实现 `adaptive-strategy.js` — 取证工具进程 → aggressive、镜像/转储 → 至少 balanced，且不得低于基础策略
+- [x] **M5.3.3**：实现 `verification.js` — 按能力给只读复核步骤；`evaluateCleanup` 仅在带证据时计 `verified`，全量通过才 `complete`
+- [x] **M5.3.4**：实现 `dry-run-coverage.js` — 区分 `uncovered`（不支持 dry-run）与 `missingPreview`（无预览），两者清零才 `complete`
 
 ---
 

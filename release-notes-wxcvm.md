@@ -1,3 +1,30 @@
+# 1.1.92-wxcvm.60
+
+## 中文
+
+七层计划第二十波：反溯源编排升级（Phase 5.3 / M5.3.1–M5.3.4）。并行、策略、复核与 dry-run 覆盖，全部纯规划。
+
+### ✨ 新增
+
+- **`lib/redteam/forensics-orchestration/parallel-cleanup.js`**：多端点按 `maxParallel`（1–16）切波，重复目标拒绝
+- **`adaptive-strategy.js`**：取证工具进程 → `aggressive`；镜像/转储 → 至少 `balanced`；不得低于基础策略
+- **`verification.js`**：按能力生成只读复核步骤（check / expected / evidence）；`evaluateCleanup` 仅在 `success + evidence` 时计 `verified`，全量通过才 `complete`
+- **`dry-run-coverage.js`**：区分 `uncovered`（不支持）与 `missingPreview`（无预览），两者清零才 `complete`
+- **文档**：`docs/FORENSICS_ORCHESTRATION.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M5.3.1–M5.3.4，方向五覆盖度 95% → 98%
+
+### ✅ 验证
+
+- 新增 `test/forensics-orchestration.test.mjs`：6 用例
+- `npm test`：2604 tests / 2575 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不执行清除、不连接端点；复核证据来自调用方
+- 策略升级是启发式，需人工确认影响面
+- "无法归属的残留"不能声称已清除
+
 # 1.1.92-wxcvm.59
 
 ## 中文
