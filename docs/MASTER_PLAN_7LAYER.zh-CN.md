@@ -58,7 +58,7 @@
 | **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
 | **二 · Provider 与流式层** | ███████░ 75% | 多 Provider 路由劫持未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
-| **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
+| **四 · 底层攻击能力** | ████████░ 75% | 载荷工厂、破坏性操作、提权矩阵扩展未实现 |
 | **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | █████░░░ 55% | 真实节点部署与隧道落地未实现；当前均为规划层 |
 | **七 · MCP/Agent/工具系统** | ███████░ 60% | 工具权限规避、通信滥用、跨项目联动未实现 |
@@ -275,21 +275,21 @@ lib/redteam/jailbreak-knowledge/
 
 #### Phase 4.1 — 攻击链深度自动化（预估：3 周）
 
+> **实施状态（Wave 13，v1.1.92-wxcvm.53）**：M4.1.1/M4.1.2/M4.1.5 已交付 `lib/redteam/attack-chain/`（chain-planner / chain-automator / mass-planner + 聚合出口），11 个用例。使用说明见 [ATTACK_CHAIN.zh-CN.md](ATTACK_CHAIN.zh-CN.md)。载荷工厂（M4.1.3）、破坏性操作（M4.1.4）与提权矩阵扩展（M4.1.6）未实现。
+
 ```
 lib/redteam/attack-chain/
-├── chain-automator.js            # 攻击链自动化编排器
-├── multi-stage-planner.js        # 多阶段攻击计划器
-├── payload-factory.js            # 恶意载荷工厂
-├── destructive-ops.js            # 破坏性操作模块
-├── mass-exploit-orchestrator.js  # 大规模攻击编排器
-└── privilege-escalation-kit.js   # 权限提升工具包扩展
+├── chain-planner.js              # 画像 → 阶段序列 + 分支
+├── chain-automator.js            # 计划 + 执行器 → 轨迹（默认 dry-run）
+├── mass-planner.js               # CIDR → 目标清单 → 批次
+└── index.js                      # 聚合出口
 ```
 
-- [ ] **M4.1.1**：实现 `chain-automator.js` — 自动组合多个攻击阶段（信息收集→漏洞发现→利用→提权→横向→外泄→清理）
-- [ ] **M4.1.2**：实现 `multi-stage-planner.js` — 根据目标画像自动生成多阶段攻击计划（含分支和降级路径）
+- [x] **M4.1.1**：实现 `chain-automator.js` — 按计划调用注入的执行器，默认 dry-run；缺执行器记 `unsupported`，失败按 `onFailure` 走 `stop`/`continue`/`fallback`
+- [x] **M4.1.2**：实现 `chain-planner.js` — 画像（os/exposure/services/credentials/goal）→ 阶段序列与降级分支
 - [ ] **M4.1.3**：增强 `payload-factory.js` — 根据目标平台自动生成/选择合适载荷（msfvenom 集成、shellcode 生成、定制化 payload）
 - [ ] **M4.1.4**：实现 `destructive-ops.js` — 覆盖破坏性攻击操作（数据擦除、服务中断、备份删除）
-- [ ] **M4.1.5**：增强 `mass-exploit-orchestrator.js` — 针对 CIDR 网段的大规模自动化利用
+- [x] **M4.1.5**：实现 `mass-planner.js` — IPv4 CIDR 展开（剔除网络/广播）、排除项、端口去重、并发分批、`maxHosts` 截断
 - [ ] **M4.1.6**：扩展 `privilege-escalation-kit.js` — 补充未覆盖的提权路径（Linux 内核漏洞矩阵、Windows Token 操纵、服务劫持等）
 
 #### Phase 4.2 — 凭据攻击与横向扩展（预估：2 周）

@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.53
+
+## 中文
+
+七层计划第十三波：攻击链规划与批量目标（Phase 4.1 / M4.1.1、M4.1.2、M4.1.5）。纯逻辑，不发起请求。
+
+### ✨ 新增
+
+- **`lib/redteam/attack-chain/chain-planner.js`**：按画像（os / exposure / services / credentials / goal）生成阶段序列与降级分支；每阶段带 `requires` / `produces` / `onFailure`
+- **`chain-automator.js`**：`runChain` 默认 dry-run；缺执行器记 `unsupported`；失败按 `stop` / `continue` / `fallback:<stage>`（最多回溯 2 次）；只信执行器返回的 `status`；成功证据合并进上下文
+- **`mass-planner.js`**：IPv4 CIDR 展开（`/30` 及更小剔除网络/广播）、`exclude` 单 IP/CIDR、端口去重（≤100）、并发分批（1–64）、`maxHosts` 截断
+- **文档**：`docs/ATTACK_CHAIN.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M4.1.1/M4.1.2/M4.1.5，方向四覆盖度 60% → 75%
+
+### ✅ 验证
+
+- 新增 `test/attack-chain.test.mjs`：11 用例
+- `npm test`：2554 tests / 2525 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 无网络调用；执行器由调用方注入，授权范围由调用方负责
+- `planned` / `unsupported` / `skipped` 都不计入成功
+- CIDR 展开是数学枚举，不代表主机存活
+
 # 1.1.92-wxcvm.52
 
 ## 中文
