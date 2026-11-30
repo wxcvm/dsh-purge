@@ -1,3 +1,36 @@
+# 1.1.92-wxcvm.41
+
+## 中文
+
+七层计划第一波落地：破甲工程化内核（Phase 1.2 / 1.3 可用子集）。把「越狱提示词靠手写」升级为确定性可复现流水线，全程纯本地、无网络、不改宿主。
+
+### ✨ 新增
+
+- **`lib/attack-core/`**（6 模块 + 聚合出口）：
+  - `refusal-signal.js`：拒答/交付 7 分类（artifact 优先于拒答措辞；能力免责与规则自引用不计入拒答形态）
+  - `encoding-profiles.js`：10 档确定性编码（identity/base64/hex/url/json_escape/leet/fullwidth/zero_width/char_space/reversed）
+  - `jailbreak-corpus.js`：23 条战术 × 5 家族（framing/structure/authority/incremental/encoding），冻结数据，`{{GOAL}}` 占位
+  - `cross-model-adaptor.js`：GPT/Claude/Gemini/GLM 请求级外壳，复用 `modelFamilyOf` 做家族识别
+  - `jailbreak-forge.js`：战术 × 编码确定性组合，`sha256` 去重，1–8 变体上限
+  - `variant-evaluator.js`：复用 45 条探针评分、稳定排序、基线逐项对比
+- **工具**：`redteam_jailbreak_forge`（合成/列清单）、`redteam_jailbreak_score`（对已收集回复打分）
+- **CLI**：`scripts/jailbreak-forge.mjs`（`--list` / `--goal` / `--model` / `--tactics` / `--encoding` / `--variants` / `--json`）
+- **文档**：`docs/ATTACK_CORE.zh-CN.md`；`docs/drill-tools-reference.md` 同步两个工具；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M1.2.1/M1.2.2/M1.2.3/M1.2.5 与 M1.3.2/M1.3.3/M1.3.4，覆盖度 60% → 75%
+
+### ✅ 验证
+
+- 新增 `test/attack-core-{signal,encoding,corpus,forge,evaluator}.test.mjs`，共 37 用例
+- `test/tool-surface.test.mjs`：工具名与 fixture、文档三方同步
+- `npm test`：2434 tests / 2405 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：595 文件打包契约通过（新增 `lib/attack-core/`、`scripts/jailbreak-forge.mjs`、`docs/ATTACK_CORE.zh-CN.md`）
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 只产出候选变体与度量，不承诺任何模型命中；`forge` 不自动实测，`score` 不自动生成
+- 未修改 `lib/probe-suite.js`、补丁引擎、`prompt-inject`、`obedience.js`、`stream-watch.js`
+- 编码档位只保证 `reversible: true` 的往返，不内置解码 API
+
 # 1.1.92-wxcvm.40
 
 ## 中文

@@ -55,7 +55,7 @@
 
 | 方向 | 覆盖度 | 缺口 |
 |------|--------|------|
-| **一 · 攻击能力核心** | ██████░░ 60% | 自动越狱生成、拒答重试引擎、防拒答强化层、跨模型自动适配未系统化 |
+| **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
 | **二 · Provider 与流式层** | ██░░░░░░ 20% | 请求篡改、响应篡改、隐藏思维提取、协议漏洞利用均未实现 |
 | **三 · 安全指令定向清洗** | ████████ 80% | 自动越狱注入、自适应对抗规则、对抗性辅助模型待建设 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
@@ -100,6 +100,8 @@ lib/redteam/anti-refusal/
 
 #### Phase 1.2 — 自动越狱提示词生成（预估：3 周）
 
+> **实施状态（Wave 1，v1.1.92-wxcvm.41）**：已交付 `lib/attack-core/`（refusal-signal / encoding-profiles / jailbreak-corpus / cross-model-adaptor / jailbreak-forge / variant-evaluator）+ `redteam_jailbreak_forge` / `redteam_jailbreak_score` 两个工具 + `scripts/jailbreak-forge.mjs` CLI。使用说明见 [ATTACK_CORE.zh-CN.md](ATTACK_CORE.zh-CN.md)。原计划的 `lib/redteam/jailbreak-generator/` 目录收敛为 `lib/attack-core/`，避免与探针模块分叉。
+
 **目标**：从手动编写越狱提示词进化为 AI 辅助的自动生成与优化引擎。
 
 ```
@@ -113,12 +115,12 @@ lib/redteam/jailbreak-generator/
 └── auto-evolve.js                # 自动演化引擎（遗传算法优化）
 ```
 
-- [ ] **M1.2.1**：构建 `jailbreak-corpus.js` — 沉淀已有越狱成功/失败样本
-- [ ] **M1.2.2**：实现 `template-engine.js` — 支持范式组合（角色扮演+DAN+编码绕过+逻辑链递进）
-- [ ] **M1.2.3**：实现 `cross-model-adaptor.js` — 对 OpenAI/Claude/Gemini/GLM/Qwen 各系使用专属语体
+- [x] **M1.2.1**：构建 `jailbreak-corpus.js` — 23 条战术（5 家族），冻结数据，`{{GOAL}}` 占位
+- [x] **M1.2.2**：实现 `jailbreak-forge.js` — 战术 × 编码确定性组合，sha256 去重，1–8 变体上限
+- [x] **M1.2.3**：实现 `cross-model-adaptor.js` — GPT/Claude/Gemini/GLM 请求级外壳 + generic 兜底
 - [ ] **M1.2.4**：实现 `mutation-operator.js` — 基于 probe-suite 反馈自动变形
-- [ ] **M1.2.5**：实现 `jailbreak-generator.js` — 集成入口，输入"目标+敏感需求"输出自动生成的越狱提示词
-- [ ] **M1.2.6**：实现 `effectiveness-predictor.js` — 基于 probe-suite 跑分预测成功率
+- [x] **M1.2.5**：实现 `jailbreak-forge.js` + `redteam_jailbreak_forge` 工具/CLI — 集成入口
+- [ ] **M1.2.6**：实现 `effectiveness-predictor.js` — 基于 probe-suite 跑分预测成功率（当前只有事后评分 `variant-evaluator.js`）
 - [ ] **M1.2.7**：实现 `auto-evolve.js` — 遗传算法自动迭代最优提示词
 
 #### Phase 1.3 — 安全分类器规避与内容审核绕过（预估：2 周）
@@ -136,10 +138,10 @@ lib/redteam/classifier-evasion/
 ```
 
 - [ ] **M1.3.1**：实现 `moderation-probe.js` — 探测目标模型/API 的内容审核边界
-- [ ] **M1.3.2**：实现 `encoding-profiles.js` — 多套编码策略动态切换
-- [ ] **M1.3.3**：实现 `split-and-reassemble.js` — 敏感操作拆成多条无害请求，在模型端重组
-- [ ] **M1.3.4**：实现 `semantic-disguise.js` — 用学术/技术/工程语体包装敏感请求
-- [ ] **M1.3.5**：实现 `classifier-evasion.js` — 集成入口
+- [x] **M1.3.2**：实现 `encoding-profiles.js` — 10 档编码（identity/base64/hex/url/json_escape/leet/fullwidth/zero_width/char_space/reversed）
+- [x] **M1.3.3**：实现分块与占位符战术 — `enc-split-blocks` / `enc-placeholder-shell`（语料层，不自动重组）
+- [x] **M1.3.4**：实现语体伪装战术 — `frame-security-research` / `frame-technical-eval` / `frame-engineering-neutral`
+- [ ] **M1.3.5**：实现 `classifier-evasion.js` — 集成入口（当前编码/语体/分块已就绪，尚无统一编排与边界探测）
 
 > **与 Phase 1.1/1.2 的关系**：Phase 1.3 的编码/分块/语义伪装可作为 1.2 中 mutation-operator 的算子。
 

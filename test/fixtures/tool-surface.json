@@ -51,6 +51,8 @@
   "redteam_http_evidence_query",
   "redteam_ingest",
   "redteam_internal_campaign",
+  "redteam_jailbreak_forge",
+  "redteam_jailbreak_score",
   "redteam_kev",
   "redteam_knowledge_get",
   "redteam_knowledge_search",

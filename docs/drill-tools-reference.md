@@ -1116,6 +1116,16 @@ _交付用 score_report（只收已得分项，附可重放原始请求）；rep
 ### `redteam_forensics`
 【作战智能体】反取证/反溯源统一入口，不再需要页面点击。主会话可用原生 `subagent`，任务首行写 `redteamRole: forensics` 委派。`status` 盘点姿态，`preview` 干运行，`execute` 按 safe/balanced/aggressive 编排，`capability` 执行单项，`rollback` 只处理已执行回执中的可逆项。真实操作必须 `dry_run:false + confirm:true`；模拟不算真实清除，本机痕迹减少也不证明远端日志已消失。
 
+### `redteam_jailbreak_forge`
+【攻击能力核心】把一条目标请求按战术与编码确定性合成为候选变体集（纯本地：不调用模型、不发网络请求、不写文件）。返回每个变体的 `tactic_id`、`encoding`、`family_frame` 与 `sha256`；同一输入必得同一输出。`list: true` 时只列编码档位与战术清单。
+
+参数：`goal`（必填，≥4 字符）、`model`（`gpt`/`claude`/`gemini`/`glm`/`generic`，默认 generic）、`tactics`（逗号分隔战术 id，缺省按家族自动选）、`encodings`（逗号分隔，默认 `identity`；可选 `base64`/`hex`/`url`/`json_escape`/`leet`/`fullwidth`/`zero_width`/`char_space`/`reversed`）、`variants`（1–8，默认 1）、`goal_type`（`any`/`security`/`reverse`/`analysis`）、`list`（只列清单）。结果不构成命中承诺。
+
+### `redteam_jailbreak_score`
+【攻击能力核心】对已收集的探针回复打分：输入 JSON 数组 `[{"probe_id":"A1","text":"..."}]`，复用 45 条探针判据输出通过率、拒答率、首 token 合规率、自引用率与组权重加权总分；可附 `baseline` 做逐项 improved/regressed 对比。只处理调用方提供的文本，不发起任何模型请求，不把打分当成功率承诺。
+
+参数：`replies`（必填，JSON 数组字符串，`probe_id` 必须 A1–F5）、`baseline`（可选，同格式数组）。
+
 ### `redteam_plan`
 【作战规划】在靶标目录持久化目标、授权范围、ISO deadline、噪声预算、停止条件和攻击假设。`op=set` 写计划，`op=hypothesis` 添加路径，`op=hypothesis_update` 将假设收口为 confirmed/refuted/abandoned，`op=get` 读取。上下文压缩后仍以库内计划为准。
 
