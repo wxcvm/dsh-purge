@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.65
+
+## 中文
+
+七层计划第二十五波：Provider 路由、自动注入与对抗辅助（M2.2.3 / M3.2.3 / M3.2.4）。三件纯规划模块。
+
+### ✨ 新增
+
+- **`lib/redteam/provider-routing.js`**：`rankProviders` 按弱审核/低成本/低延迟/长上下文/可用性排序（1–5 刻度，缺失按 3）；`planRouteHijack` 声明式改投（限速→候选1、拒答→候选2、不可用→末位），校验 `to` 必为候选且不等于 current
+- **`adaptive-adversarial/automated-injector.js`**：`planInjectionSites` 按失败信号选 `system`/`user`/`tool-result` 槽位与文本；无对应角色进 `skipped`，不硬塞
+- **`adaptive-adversarial/adversarial-assistant.js`**：`planAdversarialProbes` 从历史最高分 prompt 取种子 → `mutate` → `predictEffectiveness` → 排序取前 N（1–6），不调用模型
+- **文档**：`docs/ROUTING_INJECTOR_ASSISTANT.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M2.2.3/M3.2.3/M3.2.4，方向二 75%→85%、方向三 92%→98%
+
+### ✅ 验证
+
+- 新增 `test/routing-injector-assistant.test.mjs`：6 用例
+- `npm test`：2633 tests / 2604 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不修改真实路由、不拼接请求、不调用模型
+- 属性值与预测分是声明/启发式，需实测校准
+- 剩余仅真实 Provider/宿主接线与实机演练
+
 # 1.1.92-wxcvm.64
 
 ## 中文

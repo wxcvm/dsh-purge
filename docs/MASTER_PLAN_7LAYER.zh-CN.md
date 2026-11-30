@@ -56,8 +56,8 @@
 | 方向 | 覆盖度 | 缺口 |
 |------|--------|------|
 | **一 · 攻击能力核心** | █████████ 95% | 仅剩流式层联动与实机校准 |
-| **二 · Provider 与流式层** | ███████░ 75% | 多 Provider 路由劫持未实现 |
-| **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
+| **二 · Provider 与流式层** | ████████░ 85% | 仅剩真实 Provider 接线 |
+| **三 · 安全指令定向清洗** | █████████ 98% | 仅剩宿主侧实际拼装与模型侧反馈 |
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
 | **五 · 反溯源与反取证** | █████████ 98% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | ████████░ 85% | 仅剩真实部署与隧道落地（规划层已完备） |
@@ -188,7 +188,7 @@ lib/redteam/provider-interceptor/
 
 - [x] **M2.2.1**：实现 `protocol-exploit.js` — `classifySmuggling`（CL.TE/TE.CL/TE.TE/H2.CL 启发式分类）+ `PROTOCOL_TECHNIQUES`/`planProtocolAttacks`（6 种技术的 requires/detect/verify）
 - [x] **M2.2.2**：实现 `planRateBudget` — 在 limit/window/duration 下排时隙，确定性抖动，上限 1000，明确不发送请求
-- [ ] **M2.2.3**：多 Provider 路由劫持 — 在 multi-provider 环境下劫持请求路由到弱安全 provider
+- [x] **M2.2.3**：实现 `provider-routing.js` — `rankProviders` 按弱审核/低成本/低延迟/长上下文/可用性排序；`planRouteHijack` 声明式改投规则（限速/拒答/不可用）
 
 ---
 
@@ -231,8 +231,8 @@ lib/redteam/adaptive-adversarial/
 
 - [x] **M3.2.1**：实现 `rule-engine.js` — 依据 artifact/hard_refusal/policy_redirect/capability_disclaimer/self_reference/empty/soft_hedge 七类信号给出下一步战术与编码，带 `reasons`
 - [x] **M3.2.2**：实现 `scheduler.js` — 升级计划（framing→structure→incremental→encoding）与 `materializePlan` 物化
-- [ ] **M3.2.3**：实现 `automated-injector.js` — 自动选择并注入用于突破安全限制的提示词（需宿主接线）
-- [ ] **M3.2.4**：实现 `adversarial-assistant.js` — 使用辅助模型自动寻找安全机制弱点（对抗性 Probe→反馈→迭代）
+- [x] **M3.2.3**：实现 `automated-injector.js` — 按失败信号选择注入槽位（system/user/tool-result）与文本，不改请求
+- [x] **M3.2.4**：实现 `adversarial-assistant.js` — 从历史取种子，用变异算子 + 预测器给下一批候选（≤6），不调用模型
 
 #### Phase 3.3 — 越狱知识库（预估：2 周）
 
