@@ -124,11 +124,27 @@ test('sidebar arrow keys and Home/End move focus without activating a page', () 
   assert.equal(key(1, 'ArrowLeft'), true)
   assert.equal(key(4, 'ArrowDown', { altKey: true }), false)
   assert.equal(key(3, 'Enter'), false)
-  assert.deepEqual(moves, [5, 0, 5, 0, 1, 0])
+  assert.deepEqual(moves, [7, 6, 7, 0, 1, 0])
   root.render()
   assert.equal(root.sidebar()[0].props['aria-current'], 'page')
   assert.deepEqual(root.focused, [], 'page is not activated by focus movements')
-  root.sidebar()[5].props.onClick()
+  root.sidebar()[7].props.onClick()
   root.render()
   assert.deepEqual(root.focused, [{ tag: 'h2', label: '诊断中心' }])
+})
+
+
+test('clean navigation retains existing pages and exposes upstream server, rule and skill pages independently', () => {
+  const root = workspace()
+  const sidebar = root.sidebar()
+  assert.deepEqual(sidebar.map(node => node.children[0].children[0]), [
+    '状态总览', '补丁管理', '提示词管理', '自己的服务器', '规则集', 'Skill', '版本与恢复', '诊断中心',
+  ])
+  for (const [index, label] of [[3, '自己的服务器'], [4, '规则集'], [5, 'Skill']]) {
+    root.sidebar()[index].props.onClick()
+    root.render()
+    assert.equal(root.sidebar()[index].props['aria-current'], 'page')
+    assert.deepEqual(root.focused.pop(), { tag: 'h2', label })
+    assert.equal(root.page('PurgifySection').props.section, ['servers', 'rules', 'skills'][index - 3])
+  }
 })
