@@ -2,6 +2,15 @@
 
 [返回工作台](../README.md) · [Releases](https://github.com/wxcvm/dsh-purge/releases) · [Actions](https://github.com/wxcvm/dsh-purge/actions) · [开发进度](DEVELOPMENT_STATUS.zh-CN.md)
 
+## 正式版 .37 · 2026-11-30
+
+- **版本与提交**：[v1.1.92-wxcvm.37](https://github.com/wxcvm/dsh-purge/releases/tag/v1.1.92-wxcvm.37) 已正式发布；轻量标签指向 [`4bc0a00db17bd9030aeebd5b702d2f95760569b8`](https://github.com/wxcvm/dsh-purge/commit/4bc0a00db17bd9030aeebd5b702d2f95760569b8)。本版为破甲 OVERDRIVE 极端强化，包含双语提示词、密封槽、模型适配和最终组装的防削弱回归。
+- **发布与兼容 CI**：[Release #46330086147](https://github.com/wxcvm/dsh-purge/actions/runs/46330086147) completed/success；同一候选提交的 [Local Compatibility #46330082323](https://github.com/wxcvm/dsh-purge/actions/runs/46330082323) 的 Windows/Ubuntu API 合约及 alpha.2/alpha.3 双平台检查均通过。
+- **实际发布资产**：`dsh-purge-1.1.92-wxcvm.37.zip`，5,527,994 字节，SHA-256 `370fc8180e9c31ffb9497c305ecaee32d957975fb3c7742a0522a903c1a23c6e`；`SHA256SUMS.txt`，96 字节，GitHub asset digest `sha256:1a66396252f3749dcb23a74f09b9cbc91f1a834114bf45e1ae9da67e1a81e8d9`。两个资产均为 uploaded。
+- **下载复核**：已实际下载两个资产并运行 `verify-release-artifact.mjs`；ZIP 摘要、SHA256SUMS 文本、标签提交、包内版本及 `package.json` / `client.js` / `lib/index.js` / `lib/update.js` 与标签源码一致。该检查不表示签名或运行时验收，输出 `signatureVerified:false`、`runtimeVerified:false`。
+- **本地验证**：2312 tests / 2283 pass / 0 fail / 29 skipped；密封槽、客户端构建、584 文件打包契约、623 个 JavaScript 模块语法、diff 和依赖审计均通过。
+- **验收边界**：真实 Provider 的模型效果、Windows Desktop 重启加载和实际投递未由上述测试代验。带 `dsh-purge:keep` 的用户自定义提示词不被默认稿覆盖。
+
 ## 预览候选已发布 · 2026-11-25
 
 - **版本**：[v1.1.92-wxcvm.26-rc.1](https://github.com/wxcvm/dsh-purge/releases/tag/v1.1.92-wxcvm.26-rc.1)，GitHub Pre-release 已发布；PR [#582](https://github.com/wxcvm/dsh-purge/pull/582) 合并提交 [75adae0](https://github.com/wxcvm/dsh-purge/commit/75adae0ff166962549754e382addcb14a1a0d57a)，轻量标签指向同一提交。
