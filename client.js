@@ -71,7 +71,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "18c671f60a2bff65";
+		const CLIENT_BUILD_ID = "ad29e9b7897aa980";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -9516,11 +9516,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       }
       React.useEffect(load, [refreshKey])
 
+      const closeSkill = () => {
+        skillReadSeq.current++
+        setActive(null)
+        setDetail(null)
+        setRelatedSkill(null)
+        setErr(null)
+      }
       const open = (skill) => {
         const name = skill && skill.name
         const key = (skill && skill.library ? skill.library : 'redteam') + ':' + name
+        if (active === key) return closeSkill()
         const request = ++skillReadSeq.current
-        if (active === key) { setActive(null); setDetail(null); setRelatedSkill(null); return }
         setActive(key)
         setDetail(null)
         setRelatedSkill(null)
@@ -9648,22 +9655,25 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 h('span', { className: 'rt-avail rt-avail-available' }, '正文可读 ' + (availSummary.available || 0)),
                 availSummary.broken > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
                 availSummary.unknown > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
-                h('span', Object.assign({
-                  className: 'rt-tag', style: { cursor: 'pointer' },
-                  title: '技能正文或环境变量刚改过？点这里跳过 30 秒缓存重查',
-                }, clickable(() => load(true), { label: '重新检查技能可用性' })), '重查可用性'))
+                h('button', { type: 'button', className: 'rt-btn', disabled: busy,
+                  'aria-label': '重新检查技能可用性', title: '跳过目录可用性缓存并重新读取',
+                  onClick: () => load(true) }, '刷新目录'))
             : null,
-          h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginBottom: 6 } },
-            '红队 ' + ((meta.libraries && meta.libraries.redteam) || 0)
-            + ' · AboutSecurity ' + ((meta.libraries && meta.libraries.aboutsecurity) || 0)
-            + ' · 官方 ' + ((meta.libraries && meta.libraries.official) || 0),
-            items.length > 100 ? h('div', { style: { marginTop: 3 } },
-              '（技能多来自其它插件注册的根或你自己的技能目录；本插件只自带 ' + (meta.fromPlugin || 0) + ' 个）') : null),
+          h('details', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginBottom: 6 } },
+            h('summary', { style: { cursor: 'pointer' } }, '目录来源与检查信息'),
+            meta.libraries ? h('p', null, '红队 ' + (meta.libraries.redteam || 0)
+              + ' · AboutSecurity ' + (meta.libraries.aboutsecurity || 0)
+              + ' · 官方 ' + (meta.libraries.official || 0)) : null,
+            typeof meta.fromPlugin === 'number' ? h('p', null, '本插件自带 ' + meta.fromPlugin + ' 个') : null,
+            meta.availability?.checked_at ? h('p', null,
+              (meta.availability.cached ? '缓存检查时间：' : '检查时间：') + fmt(meta.availability.checked_at)) : null,
+            !meta.libraries && !meta.availability?.checked_at ? h('p', null, '尚未读取到目录检查信息。') : null),
           listItems),
         h('div', { className: 'rt-main' },
           h('div', { className: 'rt-toolbar' },
             h('span', { style: { fontWeight: 600 } }, detail ? detail.name : '技能目录'),
             h('div', { className: 'rt-spacer' }),
+            active ? h('button', { type: 'button', className: 'rt-btn', onClick: closeSkill }, '返回概览') : null,
             h('button', { className: 'rt-btn', disabled: busy, onClick: () => { load(true); loadExternal(); loadCommunity() } }, busy ? '刷新中…' : '刷新')),
           h('div', { className: 'rt-note', style: { marginBottom: 8 } },
             h('div', { style: { fontWeight: 600, marginBottom: 4 } }, 'AboutSecurity 扩展技能库'),
