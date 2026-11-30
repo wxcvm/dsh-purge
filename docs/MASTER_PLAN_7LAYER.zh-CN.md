@@ -59,7 +59,7 @@
 | **二 · Provider 与流式层** | ██████░░ 60% | 协议漏洞利用、服务端限制规避未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
-| **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
+| **五 · 反溯源与反取证** | ████████░ 85% | 取证工具对抗、恶意程序免杀未实现 |
 | **六 · VPS 与网络系统** | ███░░░░░ 30% | 流量伪装、封禁规避、VPS 编排未实现；出口链仅规划不建连 |
 | **七 · MCP/Agent/工具系统** | ███████░ 60% | 工具权限规避、通信滥用、跨项目联动未实现 |
 
@@ -330,11 +330,13 @@ lib/redteam/attack-chain/
 
 #### Phase 5.2 — 反取证能力扩展（预估：3 周）
 
-- [ ] **M5.2.1**：日志伪造引擎 — 构建 `log-forgery-engine.js`：伪造系统日志以隐藏恶意操作（手动构造 syslog/eventlog 条目而非直接删除）
+> **实施状态（Wave 9，v1.1.92-wxcvm.49）**：M5.2.1/M5.2.3/M5.2.5 已交付 `lib/redteam/anti-forensics-ext/`（log-forgery / monitoring-evasion / identity-spoof + 聚合出口），6 个用例。使用说明见 [ANTI_FORENSICS_EXT.zh-CN.md](ANTI_FORENSICS_EXT.zh-CN.md)。取证工具对抗（M5.2.2）与免杀模块（M5.2.4）未实现。
+
+- [x] **M5.2.1**：实现 `log-forgery.js` — syslog（PRI/单行校验）与 Windows Event XML，`planLogBackfill` 时间线回填（上限 500）
 - [ ] **M5.2.2**：取证规避扩展 — 实现对取证工具的对抗（Volatility 检测、磁盘镜像分析对抗、内存分析对抗）
-- [ ] **M5.2.3**：安全监控规避 — 构建 `monitoring-evasion.js`：绕过 EDR/AV/SIEM 的行为监控（不仅靠文件清除，还包括进程行为规避）
+- [x] **M5.2.3**：实现 `monitoring-evasion.js` — 八类监控面（Sysmon/EventLog/EDR/AMSI·ETW/auditd/journald/eBPF/历史）的遥测、缺口与方向性动作，全部标 `not-verified`
 - [ ] **M5.2.4**：恶意程序免杀模块 — 构建 `malware-obfuscation-kit.js`：PE/ELF 的加密、混淆、变形、打包
-- [ ] **M5.2.5**：恶意身份伪装模块 — 构建 `identity-spoof.js`：伪造用户代理、MAC 地址、主机名、SSH 指纹等身份特征
+- [x] **M5.2.5**：实现 `identity-spoof.js` — 由 seed 确定性生成主机名/用户名/MAC/UA/SSH/timezone/UUID，`verifyIdentity` 逐字段校验
 
 #### Phase 5.3 — 反溯源编排升级（预估：2 周）
 

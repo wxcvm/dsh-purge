@@ -1,3 +1,32 @@
+# 1.1.92-wxcvm.49
+
+## 中文
+
+七层计划第九波：反取证扩展（Phase 5.2 / M5.2.1、M5.2.3、M5.2.5）。日志伪造、监控规避规划、身份档案，三件均为纯本地模块。
+
+### ✨ 新增
+
+- **`lib/redteam/anti-forensics-ext/log-forgery.js`**：
+  - `forgeSyslogEntry`：PRI = facility×8 + severity，RFC3164 时间；host/app/message 必须单行
+  - `forgeWindowsEventXml`：System + EventData，时间统一 UTC
+  - `planLogBackfill`：按间隔回填时间线，上限 500 条，`line` 回调返回空串即报错
+- **`monitoring-evasion.js`**：八类监控面（Sysmon / EventLog / EDR 钩子 / AMSI·ETW / auditd / journald / eBPF / Shell 历史），给出遥测、已知缺口、方向性动作与风险级；**全部标 `not-verified`**
+- **`identity-spoof.js`**：`generateIdentity` 由 seed 确定性生成主机名（≤15 字符）/用户名/MAC（本地管理位、非组播）/UA/SSH 标识/时区/UUID v4；`verifyIdentity` 逐字段错误码
+- **文档**：`docs/ANTI_FORENSICS_EXT.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M5.2.1/M5.2.3/M5.2.5，方向五覆盖度 75% → 85%
+
+### ✅ 验证
+
+- 新增 `test/anti-forensics-ext.test.mjs`：6 用例
+- `npm test`：2521 tests / 2492 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 三模块都不写盘、不改系统、不联网；日志产出是文本，落盘与时间线一致性由调用方负责
+- 监控规避是知识库，不构成"已绕过"结论
+- 取证工具对抗（M5.2.2）与免杀模块（M5.2.4）未实现
+
 # 1.1.92-wxcvm.48
 
 ## 中文
