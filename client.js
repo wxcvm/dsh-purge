@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "659193788dc73a74";
+		const CLIENT_BUILD_ID = "711bc8b59fa6764e";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -947,6 +947,11 @@ const productTheme = createProductTheme();
 			"library.serverUnavailable": "暂时无法读取已保存名单，请重试。",
 			"library.duplicateId": "此 ID 已存在，请选择现有项目。",
 			"library.readFailed": "读取失败，请刷新重试。",
+			"library.serverLine": "原始名单行号",
+			"library.serverEntry": "条目",
+			"library.serverSaved": "与最近读取或保存的名单一致",
+			"library.serverDraft": "名单有未保存的修改",
+			"library.serverNotVerified": "未检查地址有效性、连接或授权状态",
 			"rules.none": "无",
 			"rules.reset": "还原",
 			"rules.reset.confirm": "还原全局指令文件？规则库会保留。",
@@ -1346,6 +1351,11 @@ const productTheme = createProductTheme();
 			"library.serverUnavailable": "Cannot read the saved list. Please retry.",
 			"library.duplicateId": "This ID already exists. Select the existing item.",
 			"library.readFailed": "Unable to read the list. Refresh to retry.",
+			"library.serverLine": "Raw list line",
+			"library.serverEntry": "Entry",
+			"library.serverSaved": "Matches the last loaded or saved list",
+			"library.serverDraft": "List has unsaved changes",
+			"library.serverNotVerified": "Address validity, connectivity and authorization not checked",
 			"rules.none": "None",
 			"rules.reset": "Restore",
 			"rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
@@ -4743,7 +4753,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [defaultOverride, setDefaultOverride] = useState("");
 			const [overrideLoaded, setOverrideLoaded] = useState(false);
 			const [ownServers, setOwnServers] = useState("");
-			const ownPreviewRows = ownServers.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+			const ownPreviewRows = ownServers.split(/\r?\n/).map((line, index) => ({ text: line.trim(), line: index + 1 })).filter(row => row.text && !row.text.startsWith("#"));
+			const [ownSavedContent, setOwnSavedContent] = useState(null);
 			const [ownLoaded, setOwnLoaded] = useState(false);
 			const [ownReadError, setOwnReadError] = useState(false);
 			const ownSeeded = useRef(false);
@@ -4985,6 +4996,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						if (!d?.ok || typeof d.content !== "string") { setOwnReadError(true); return; }
 						ownSeeded.current = true;
 						setOwnServers(d.content);
+						setOwnSavedContent(d.content);
 						setOwnLoaded(true);
 					})
 					.catch(() => { if (ticket === ownReadTicket.current && !ownSeeded.current) setOwnReadError(true); });
@@ -5293,6 +5305,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						}
 						const saved = typeof d.content === "string" ? d.content : ownServers;
 						setOwnServers(saved);
+						setOwnSavedContent(saved);
 						setOwnLoaded(true);
 						setNotice({ kind: "ok", text: "已保存自己的服务器" + (d.dropped ? "（忽略 " + d.dropped + " 条非法条目）" : "") });
 					})
@@ -5659,10 +5672,14 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						h("span", null, t(ownReadError ? "library.serverUnavailable" : "library.loading")),
 						h(Btn, { tiny: true, disabled: patchBusy, onClick: loadOwnServers }, t("library.refresh"))) : null,
 					h("p", { className: "dshp-hint", role: "status" }, t("library.serverCount") + ": " + (ownLoaded ? ownPreviewRows.length : "—")),
+					ownLoaded ? h("p", { role: "status", className: "dshp-hint" }, t(ownServers === ownSavedContent ? "library.serverSaved" : "library.serverDraft")) : null,
 					h("h4", { style: { margin: "12px 0 6px" } }, t("library.serverPreview")),
 					ownPreviewRows.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 8, marginBottom: 12 } },
-						ownPreviewRows.slice(0, 24).map((line, index) => h("div", { key: index, className: "dshp-ruleitem", style: { border: "1px solid var(--dshp-line)", borderRadius: 8, boxSizing: "border-box", overflowWrap: "anywhere", minWidth: 0, cursor: "default" } }, line))) :
-						h("p", { className: "dshp-empty" }, t("library.emptyPreview")),
+						ownPreviewRows.slice(0, 24).map(row => h("details", { key: row.line, className: "dshp-ruleitem", style: { display: "block", border: "1px solid var(--dshp-line)", borderRadius: 8, boxSizing: "border-box", overflowWrap: "anywhere", minWidth: 0, cursor: "default" } },
+							h("summary", { style: { cursor: "pointer", overflowWrap: "anywhere" } }, row.text),
+							h("p", { className: "dshp-hint" }, t("library.serverLine") + ": " + row.line),
+							h("p", { className: "dshp-hint" }, t("library.serverNotVerified"))))) :
+						ownLoaded ? h("p", { className: "dshp-empty" }, t("library.emptyPreview")) : null,
 					ownPreviewRows.length > 24 ? h("p", { className: "dshp-hint" }, t("library.remaining") + " (" + (ownPreviewRows.length - 24) + ")") : null,
 					h("details", null, h("summary", { style: { cursor: "pointer", marginBottom: 8 } }, t("library.serverRaw")),
 					h("textarea", {
