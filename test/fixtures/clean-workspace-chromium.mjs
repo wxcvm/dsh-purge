@@ -87,11 +87,29 @@ function measure() {
     sidebar: getComputedStyle($("#drill-palette .rt-tabs")).display,
     compact: getComputedStyle($("#drill-palette .rt-compact-sections")).display,
   };
+  const reading = $("#reading-probe");
+  const readingLayout = () => {
+    const page = $("#reading-probe .rt-reading-page");
+    const list = $("#reading-probe .rt-finding-list");
+    const review = $("#reading-probe .rt-review-grid");
+    const [first, second] = review.children;
+    const fits = node => node.scrollWidth <= node.clientWidth + 1;
+    list.focus({ preventScroll: true });
+    return {
+      fits: fits(page) && fits(review),
+      listScrolls: list.scrollWidth > list.clientWidth,
+      listKeyboardFocusable: document.activeElement === list,
+      sideBySide: first.getBoundingClientRect().top === second.getBoundingClientRect().top,
+    };
+  };
+  const wideReading = readingLayout();
+  reading.style.width = "340px";
+  const narrowReading = readingLayout();
   env.style.width = http.style.width = "330px";
   const narrowProbe = probeLayout();
   $("#result").textContent = JSON.stringify({ wide, narrow, inlineFilter, dialogFilter, compactFilter,
     hostWideFilter, hostWideDialog, focusWorks, scrolled, wideProbe, narrowProbe, disclosuresWork,
-    dusk, white, drillNav });
+    dusk, white, drillNav, wideReading, narrowReading });
 }
 
 const parent = realpathSync(tmpdir());
@@ -143,6 +161,30 @@ try {
       </div></div></div>
     </div></div>
   </section>
+  <div id="reading-probe" style="width:1080px">
+    <section class="rt-main rt-reading-page rt-findings-page" style="height:300px">
+      <header class="rt-reading-header"><h2 class="rt-reading-title">漏洞与证据</h2>
+        <div class="rt-findings-tools">
+          <div class="rt-concl"><span class="rt-concl-i">待补证据 7</span><span class="rt-concl-i">有证据 2</span></div>
+          <div class="rt-toolbar" role="group" aria-label="筛选漏洞记录">
+            <input class="rt-input rt-findings-query" aria-label="搜索漏洞记录"><button class="rt-btn">搜索</button>
+            <select class="rt-input"><option>全部状态</option></select>
+          </div>
+        </div>
+      </header>
+      <div class="rt-table rt-reading-content rt-finding-list" role="region" tabIndex="0" aria-label="漏洞记录列表">
+        <div class="rt-vrow head"><span>等级</span><span>记录</span><span>对象</span><span>备注</span><span>状态</span><span>置信</span></div>
+        <section class="rt-saved-evidence"><h3>证据记录</h3><div class="rt-kv"><b>来源</b>
+          <span>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</span></div>
+        </section>
+      </div>
+    </section>
+    <section class="rt-card rt-review-board"><header class="rt-reading-header"><h3 class="rt-reading-title">人工核对与回报</h3></header>
+      <div class="rt-review-grid"><section class="rt-card rt-review-queue">待阅回报</section>
+        <div class="rt-card">持久任务核对</div>
+      </div>
+    </section>
+  </div>
   <output id="result"></output><script>(` + measure.toString() + `)();</script>`);
   for (const width of [1440, 940]) {
     const dom = execFileSync(executable, ["--headless", "--disable-background-networking", "--disable-extensions",
@@ -174,6 +216,12 @@ try {
     assert.deepEqual(result.drillNav, width > 1120
       ? { sidebar: "flex", compact: "none" }
       : { sidebar: "none", compact: "grid" });
+    assert.deepEqual(result.wideReading, {
+      fits: true, listScrolls: false, listKeyboardFocusable: true, sideBySide: true,
+    });
+    assert.deepEqual(result.narrowReading, {
+      fits: true, listScrolls: true, listKeyboardFocusable: true, sideBySide: false,
+    });
   }
 } finally {
   assert.equal(path.dirname(realpathSync(scratch)), parent);
