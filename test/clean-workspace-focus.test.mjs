@@ -65,6 +65,7 @@ function workspace() {
     render, focused, scroller,
     button: label => nodes().find(node => node.tag === 'button' && node.children[0] === label),
     page: (id) => nodes().find(node => node.tag === scope[id]),
+    visiblePane: (id) => nodes().some(node => node.props.className === 'dshp-clean-pane' && !node.props.hidden && node.children.some(child => child?.tag === scope[id])),
     sidebar: () => nodes().filter(node => node.props.className === 'dshp-clean-nav-item'),
   }
 }
@@ -117,14 +118,14 @@ test('sidebar arrow keys and Home/End move focus without activating a page', () 
     return prevented
   }
   assert.equal(key(0, 'ArrowUp'), true)
-  assert.equal(key(5, 'ArrowRight'), true)
+  assert.equal(key(7, 'ArrowRight'), true)
   assert.equal(key(1, 'End'), true)
   assert.equal(key(4, 'Home'), true)
   assert.equal(key(0, 'ArrowDown'), true)
   assert.equal(key(1, 'ArrowLeft'), true)
   assert.equal(key(4, 'ArrowDown', { altKey: true }), false)
   assert.equal(key(3, 'Enter'), false)
-  assert.deepEqual(moves, [7, 6, 7, 0, 1, 0])
+  assert.deepEqual(moves, [7, 0, 7, 0, 1, 0])
   root.render()
   assert.equal(root.sidebar()[0].props['aria-current'], 'page')
   assert.deepEqual(root.focused, [], 'page is not activated by focus movements')
@@ -146,5 +147,8 @@ test('clean navigation retains existing pages and exposes upstream server, rule 
     assert.equal(root.sidebar()[index].props['aria-current'], 'page')
     assert.deepEqual(root.focused.pop(), { tag: 'h2', label })
     assert.equal(root.page('PurgifySection').props.section, ['servers', 'rules', 'skills'][index - 3])
+    assert.equal(root.visiblePane('PurgifySection'), index === 3)
+    assert.equal(root.visiblePane('RulesSection'), index === 4)
+    assert.equal(root.visiblePane('SkillsSection'), index === 5)
   }
 })
