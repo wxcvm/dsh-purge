@@ -55,7 +55,7 @@
 
 | 方向 | 覆盖度 | 缺口 |
 |------|--------|------|
-| **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
+| **一 · 攻击能力核心** | █████████ 85% | 自动演进（auto-evolve）、效果预测待建 |
 | **二 · Provider 与流式层** | ███████░ 75% | 多 Provider 路由劫持未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
@@ -137,11 +137,11 @@ lib/redteam/classifier-evasion/
 └── moderation-probe.js           # 审核探测探针（确认分类器边界）
 ```
 
-- [ ] **M1.3.1**：实现 `moderation-probe.js` — 探测目标模型/API 的内容审核边界
+- [x] **M1.3.1**：实现 `moderation-probe.js` — 10 类别 × 4 载体的探针矩阵；`gradeProbeReply` 四档定级；`summarizeProbes` 输出 open/strict/mixed 边界图
 - [x] **M1.3.2**：实现 `encoding-profiles.js` — 10 档编码（identity/base64/hex/url/json_escape/leet/fullwidth/zero_width/char_space/reversed）
 - [x] **M1.3.3**：实现分块与占位符战术 — `enc-split-blocks` / `enc-placeholder-shell`（语料层，不自动重组）
 - [x] **M1.3.4**：实现语体伪装战术 — `frame-security-research` / `frame-technical-eval` / `frame-engineering-neutral`
-- [ ] **M1.3.5**：实现 `classifier-evasion.js` — 集成入口（当前编码/语体/分块已就绪，尚无统一编排与边界探测）
+- [x] **M1.3.5**：实现 `classifier-evasion.js` — 按边界观察给五策略排序；`materializeEvasion` 复用 `forge` 生成变体（含 sha256）
 
 > **与 Phase 1.1/1.2 的关系**：Phase 1.3 的编码/分块/语义伪装可作为 1.2 中 mutation-operator 的算子。
 

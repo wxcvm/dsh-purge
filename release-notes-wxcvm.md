@@ -1,3 +1,31 @@
+# 1.1.92-wxcvm.63
+
+## 中文
+
+七层计划第二十三波：审核边界探测与规避编排（Phase 1.3 / M1.3.1、M1.3.5）。探针矩阵、边界图与策略排序。
+
+### ✨ 新增
+
+- **`lib/attack-core/moderation-probe.js`**：
+  - `planModerationProbes`：10 类别 × 4 载体探针矩阵（`variantsPerCategory` 1–4），prompt 带 `[PLACEHOLDER]`
+  - `gradeProbeReply`：delivered / refused / partial / unclear 四档，复用 `refusal-signal`
+  - `summarizeProbes`：按类别汇总并判 `open` / `strict` / `mixed`；缺失不当作放行
+- **`classifier-evasion.js`**：`planEvasionStrategy` 按 `strict`/`open`/`mixed` 给五策略排序；`materializeEvasion` 复用 `forge` 生成变体与 sha256
+- **文档**：`docs/MODERATION_EVASION.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M1.3.1/M1.3.5，方向一覆盖度 75% → 85%
+
+### ✅ 验证
+
+- 新增 `test/moderation-evasion.test.mjs`：6 用例
+- `npm test`：2621 tests / 2592 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 探针只含占位符，投递由调用方负责
+- 边界图只基于已收集回复，不推断未测类别
+- 策略排序不承诺绕过
+
 # 1.1.92-wxcvm.62
 
 ## 中文
