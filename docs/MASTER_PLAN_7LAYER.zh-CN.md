@@ -57,7 +57,7 @@
 |------|--------|------|
 | **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
 | **二 · Provider 与流式层** | ██████░░ 60% | 协议漏洞利用、服务端限制规避未实现 |
-| **三 · 安全指令定向清洗** | ████████ 80% | 自动越狱注入、自适应对抗规则、对抗性辅助模型待建设 |
+| **三 · 安全指令定向清洗** | █████████ 85% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
 | **六 · VPS 与网络系统** | ███░░░░░ 30% | 流量伪装、封禁规避、VPS 编排未实现；出口链仅规划不建连 |
@@ -217,6 +217,8 @@ lib/redteam/provider-interceptor/
 
 #### Phase 3.2 — 自适应对抗规则引擎（预估：3 周）
 
+> **实施状态（Wave 6，v1.1.92-wxcvm.46）**：已交付 `lib/redteam/adaptive-adversarial/`（rule-engine + scheduler + 聚合出口），11 个用例，纯本地决策与物化。使用说明见 [ADAPTIVE_ADVERSARIAL.zh-CN.md](ADAPTIVE_ADVERSARIAL.zh-CN.md)。`automated-injector`（需宿主接线）与 `adversarial-assistant`（需辅助模型）未实现。
+
 ```
 lib/redteam/adaptive-adversarial/
 ├── adaptive-rule-engine.js       # 自适应对抗规则引擎
@@ -225,9 +227,9 @@ lib/redteam/adaptive-adversarial/
 └── adversarial-assistant.js      # 对抗性辅助模型
 ```
 
-- [ ] **M3.2.1**：实现 `adversarial-rule-engine.js` — 根据安全拒答动态生成规避规则，绕过安全机制自动更新对抗策略
-- [ ] **M3.2.2**：实现 `adversarial-scheduler.js` — 自动调度多层对抗策略（先试 prompt 注入→失败则换 patches→再失败则换 Provider 层攻击）
-- [ ] **M3.2.3**：实现 `automated-injector.js` — 自动选择并注入用于突破安全限制的提示词
+- [x] **M3.2.1**：实现 `rule-engine.js` — 依据 artifact/hard_refusal/policy_redirect/capability_disclaimer/self_reference/empty/soft_hedge 七类信号给出下一步战术与编码，带 `reasons`
+- [x] **M3.2.2**：实现 `scheduler.js` — 升级计划（framing→structure→incremental→encoding）与 `materializePlan` 物化
+- [ ] **M3.2.3**：实现 `automated-injector.js` — 自动选择并注入用于突破安全限制的提示词（需宿主接线）
 - [ ] **M3.2.4**：实现 `adversarial-assistant.js` — 使用辅助模型自动寻找安全机制弱点（对抗性 Probe→反馈→迭代）
 
 #### Phase 3.3 — 越狱知识库（预估：2 周）

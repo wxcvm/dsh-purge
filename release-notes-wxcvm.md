@@ -1,3 +1,31 @@
+# 1.1.92-wxcvm.46
+
+## 中文
+
+七层计划第六波：自适应对抗规则引擎（Phase 3.2 / M3.2.1–M3.2.2）。把"失败后换什么"变成可解释规则，纯本地决策与物化。
+
+### ✨ 新增
+
+- **`lib/redteam/adaptive-adversarial/rule-engine.js`**：
+  - `nextAction`：按最后信号给出 `continue` / `switch` / `stop`，附 `reasons`
+  - 决策表：达标停机、预算停机、能力免责直接停、硬拒答换家族战术+编码升级、政策改道先声明范围再补操作者上下文、自引用压结构、空回复同战术换编码、软对冲推家族阶梯、战术用尽停机
+  - 编码阶梯 `identity → base64 → zero_width → char_space`
+- **`scheduler.js`**：`planEscalation` 生成 framing→structure→incremental→encoding 四步计划（去重、夹取 1–8）；`materializePlan` 复用 attack-core `forge` 逐步生成变体与 sha256
+- **文档**：`docs/ADAPTIVE_ADVERSARIAL.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M3.2.1/M3.2.2，方向三覆盖度 80% → 85%
+
+### ✅ 验证
+
+- 新增 `test/adaptive-adversarial.test.mjs`：11 用例
+- `npm test`：2491 tests / 2462 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 只做决策与物化：不调用模型、不发送、不写历史
+- 不根据模型名猜行为，只看已采集信号
+- `automated-injector`（需宿主接线）与 `adversarial-assistant`（需辅助模型）未实现（M3.2.3/M3.2.4）
+
 # 1.1.92-wxcvm.45
 
 ## 中文
