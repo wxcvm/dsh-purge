@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "d5544ea4a3105b8a";
+		const CLIENT_BUILD_ID = "278da9fa00186373";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -912,6 +912,18 @@ const productTheme = createProductTheme();
 			"btn.saveInject": "保存",
 			"saved.override": "已保存",
 			"rules.title": "规则集",
+			"library.searchRules": "搜索规则名称 / ID",
+			"library.searchSkills": "搜索技能名称 / 描述",
+			"library.noResults": "没有匹配的项目",
+			"library.refresh": "刷新",
+			"library.all": "全部",
+			"library.valid": "格式有效",
+			"library.invalid": "格式无效",
+			"library.advanced": "高级配置",
+			"library.serverRaw": "编辑原始名单",
+			"library.serverCount": "名单中的非空非注释行",
+			"library.selected": "已选择 / 总计",
+			"library.ruleLibrary": "规则库",
 			"rules.none": "无",
 			"rules.reset": "还原",
 			"rules.reset.confirm": "还原全局指令文件？规则库会保留。",
@@ -1276,6 +1288,18 @@ const productTheme = createProductTheme();
 			"btn.saveInject": "Save",
 			"saved.override": "Saved",
 			"rules.title": "Rule sets",
+			"library.searchRules": "Search rule name / ID",
+			"library.searchSkills": "Search skill name / description",
+			"library.noResults": "No matching items",
+			"library.refresh": "Refresh",
+			"library.all": "All",
+			"library.valid": "Valid format",
+			"library.invalid": "Invalid format",
+			"library.advanced": "Advanced settings",
+			"library.serverRaw": "Edit raw list",
+			"library.serverCount": "Non-empty, non-comment lines",
+			"library.selected": "Selected / total",
+			"library.ruleLibrary": "Rule library",
 			"rules.none": "None",
 			"rules.reset": "Restore",
 			"rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
@@ -5574,6 +5598,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				cleanPane(["servers"], h("div", { className: "dshp-sub" },
 					h("h4", null, t("own.title")),
 					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
+					h("p", { className: "dshp-hint", role: "status" }, t("library.serverCount") + ": " + ownServers.split(/\r?\n/).filter(line => line.trim() && !line.trim().startsWith("#")).length),
+					h("details", { open: true }, h("summary", { style: { cursor: "pointer", marginBottom: 8 } }, t("library.serverRaw")),
 					h("textarea", {
 						className: "dshp-area",
 						value: ownServers,
@@ -5584,7 +5610,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					}),
 					h("div", { className: "dshp-row", style: { margin: "6px 0 0" } },
 						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, "保存名单"),
-					),
+					)),
 				)),
 			);
 		}
@@ -5605,6 +5631,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [editTarget, setEditTarget] = useState("AGENTS.md");
 			const [content, setContent] = useState("");
 			const [newId, setNewId] = useState("");
+			const [libraryQuery, setLibraryQuery] = useState("");
 			const [newName, setNewName] = useState("");
 			const [newTarget, setNewTarget] = useState("AGENTS.md");
 			const [busy, setBusy] = useState(false);
@@ -5673,13 +5700,16 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				setContent("");
 			};
 
+			const allRules = Array.isArray(st?.rules) ? st.rules : [];
+			const query = libraryQuery.trim().toLowerCase();
+			const visibleRules = allRules.filter(r => [r.id, r.name, r.target].some(v => String(v || "").toLowerCase().includes(query)));
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
 			} else if (!st.rules || st.rules.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("rules.empty"));
 			} else {
-				list = st.rules.map((r) => {
+				list = visibleRules.length === 0 ? h("p", { className: "dshp-empty" }, t("library.noResults")) : visibleRules.map((r) => {
 					const isActive = r.id === st.active;
 					const isEdit = r.id === editId;
 					return h("div", {
@@ -5767,7 +5797,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						}, t("rules.reset")),
 					),
 				),
-				h("div", { className: "dshp-block" },
+				h("details", { className: "dshp-block" },
+					h("summary", { style: { cursor: "pointer", marginBottom: 8 } }, t("library.advanced") + " · " + t("policy.title")),
 					h("div", { className: "dshp-policy-row" },
 						h("label", { htmlFor: "dshp-policy-select" }, t("policy.title")),
 						h("select", {
@@ -5803,7 +5834,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
                         (st.native_instruction_filter.mixed ? ("；另有 " + st.native_instruction_filter.mixed + " 条混合消息未完全移除") : "") +
                         " · " + st.native_instruction_filter.at) : null,
                     h("div", { className: "dshp-block-head" },
-                        h("h4", null, t("cwd.title")),
+                        h("h4", null, t("cwd.title") + " · " + t("library.selected") + ": " + cwdCandidates.filter(item => item.selected).length + "/" + cwdCandidates.length),
 						h(Btn, {
 							tiny: true,
 							disabled: busy,
@@ -5891,6 +5922,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				h("div", { className: "dshp-block" },
 				h("div", { className: "dshp-split" },
 					h("div", { className: "dshp-rulelist" },
+						h("div", { className: "dshp-row", style: { flexWrap: "wrap" } },
+							h("h4", { style: { margin: 0 } }, t("library.ruleLibrary") + " (" + visibleRules.length + "/" + allRules.length + ")"),
+							h("input", { type: "search", className: "dshp-field", "aria-label": t("library.searchRules"), placeholder: t("library.searchRules"), value: libraryQuery, onChange: e => setLibraryQuery(e.target.value) }),
+							h(Btn, { tiny: true, disabled: busy, onClick: loadStatus }, t("library.refresh"))),
 						h("div", { className: "dshp-rulebody" }, list),
 						h("div", { className: "dshp-create" },
 							h("div", { className: "dshp-create-row" },
@@ -6060,6 +6095,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const tRef = useRef(t);
 			tRef.current = t;
 			const [onBeta, setOnBeta] = useState(false);
+			const [libraryQuery, setLibraryQuery] = useState("");
+			const [libraryValidity, setLibraryValidity] = useState("all");
 			const [st, setSt] = useState(null);
 			const [editId, setEditId] = useState(null);
 			const [editDesc, setEditDesc] = useState("");
@@ -6215,13 +6252,16 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 
 			if (!onBeta) return null;
 
+			const allSkills = Array.isArray(st?.skills) ? st.skills : [];
+			const query = libraryQuery.trim().toLowerCase();
+			const visibleSkills = allSkills.filter(item => (libraryValidity === "all" || (libraryValidity === "valid" ? item.valid === true : item.valid === false)) && [item.id, item.description].some(v => String(v || "").toLowerCase().includes(query)));
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
 			} else if (!st.skills || st.skills.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
 			} else {
-				list = st.skills.map((item) => {
+				list = visibleSkills.length === 0 ? h("p", { className: "dshp-empty" }, t("library.noResults")) : visibleSkills.map((item) => {
 					const isEdit = item.id === editId;
 					return h("div", {
 						key: item.id,
@@ -6272,6 +6312,11 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
                     "已安装、格式有效与真正被宿主注册／模型调用是不同状态；本页不能从文件列表推断后两者成功。"),
                 h("div", { className: "dshp-split" },
 					h("div", { className: "dshp-rulelist" },
+						h("div", { className: "dshp-row", style: { flexWrap: "wrap" } },
+							h("input", { type: "search", className: "dshp-field", "aria-label": t("library.searchSkills"), placeholder: t("library.searchSkills"), value: libraryQuery, onChange: e => setLibraryQuery(e.target.value) }),
+							h("select", { className: "dshp-field", "aria-label": t("library.valid"), value: libraryValidity, onChange: e => setLibraryValidity(e.target.value) }, ["all", "valid", "invalid"].map(value => h("option", { key: value, value }, t("library." + value)))),
+							h(Btn, { tiny: true, disabled: busy, onClick: loadStatus }, t("library.refresh")),
+							h("span", { role: "status", className: "dshp-rule-meta" }, visibleSkills.length + "/" + allSkills.length)),
 						h("div", { className: "dshp-rulebody" }, list),
 						h("div", { className: "dshp-create" },
 							h("div", { className: "dshp-create-row" },
