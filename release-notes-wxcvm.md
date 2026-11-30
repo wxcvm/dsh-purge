@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.55
+
+## 中文
+
+七层计划第十五波：凭据与远程控制选型（Phase 4.2 / M4.2.1–M4.2.3）。三个纯规划器，把"手上有什么"映射到"能用什么"。
+
+### ✨ 新增
+
+- **`lib/redteam/credential-ops/credential-kit.js`**：7 种凭据技术（喷洒/填充/PTH/PTT/Kerberoast/AS-REP/MFA 疲劳），按持有材料筛选；锁定阈值 ≤3 时锁定敏感技术进 `blocked`；通过时给 `maxAttemptsPerAccount = threshold−1`；按 risk 排序
+- **`lateral-kit.js`**：6 种横向方法（SSH key/WinRM/SMB/WMI/K8s API/云凭据），带检测面；按平台/物料/协议过滤，不支持组合进 `skipped`
+- **`remote-control-plan.js`**：5 种通道（SSH/WinRM/反向代理/WebShell/C2），按出口/隐蔽/持久化过滤，每个候选带 `establish → verify → cleanup` 三步与清理要求
+- **文档**：`docs/CREDENTIAL_OPS.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M4.2.1–M4.2.3，方向四覆盖度 90% → 95%
+
+### ✅ 验证
+
+- 新增 `test/credential-ops.test.mjs`：7 用例
+- `npm test`：2568 tests / 2539 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不发起认证、不建立连接、不生成载荷
+- 锁定策略与检测面均为调用方输入或公开知识，未在目标上核实
+- "可用"指条件匹配，不表示一定成功
+
 # 1.1.92-wxcvm.54
 
 ## 中文
