@@ -154,3 +154,27 @@ test('failed list read is distinct from an empty successful list', () => {
     assert.ok(nodes.some(node => node.props.role === 'status' && node.children.includes('library.readFailed')));
   }
 });
+
+test('delayed server list reads cannot replace the initialized editor', async () => {
+  const start = client.indexOf('const loadOwnServers = useCallback(');
+  const end = client.indexOf('const loadAll = useCallback(', start);
+  assert.ok(start >= 0 && end > start);
+  const seeded = {current:false}, ticket = {current:0}, pending = [];
+  let value = '', loaded = false, failed = false;
+  const load = new Function('useCallback','ownSeeded','ownReadTicket','setOwnReadError','apiJson','setOwnServers','setOwnLoaded',
+    client.slice(start,end) + 'return loadOwnServers;')(
+      fn => fn, seeded, ticket, next => {failed=next;},
+      () => new Promise(resolve => pending.push(resolve)), next => {value=next;}, next => {loaded=next;});
+  const settle = async () => {await Promise.resolve(); await Promise.resolve();};
+  load(); load();
+  pending[1]({ok:true,content:'server.example.com'});
+  await settle();
+  assert.equal(loaded,true);
+  value = 'edited draft';
+  pending[0]({ok:true,content:'stale list'});
+  await settle();
+  load();
+  assert.equal(pending.length,2);
+  assert.equal(value,'edited draft');
+  assert.equal(failed,false);
+});
