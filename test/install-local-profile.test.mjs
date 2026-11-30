@@ -88,6 +88,8 @@ test('a retired host is refused before a lock, backup, registration or package-m
 
 test('selected profile gets one verified local package, source lock and registration without enabling build scripts', async t => {
   const f = await fixture(t)
+  const existingStore = path.join(f.home, 'existing store', 'v11')
+  await fs.writeFile(path.join(f.dir, 'node_modules', '.modules.yaml'), JSON.stringify({ storeDir: existingStore }))
   const calls = []
   const result = await installLocalProfile({ ...f, hostStopped: true, run: async (_, args, dir) => {
     assert.equal(dir, await fs.realpath(f.dir))
@@ -95,13 +97,14 @@ test('selected profile gets one verified local package, source lock and registra
     if (args.includes('--lockfile-only')) await lock(dir)
     else await packageFiles(dir, candidate, 'new')
   } })
-  assert.deepEqual(calls, [['install', '--lockfile-only', '--no-frozen-lockfile', '--ignore-scripts'],
-    ['install', '--frozen-lockfile', '--ignore-scripts']])
+  assert.deepEqual(calls, [['install', '--lockfile-only', '--no-frozen-lockfile', '--ignore-scripts', '--store-dir', existingStore],
+    ['install', '--frozen-lockfile', '--ignore-scripts', '--store-dir', existingStore]])
   assert.equal(result.registered, true)
   assert.equal(result.host, '0.2.3-alpha.3')
   assert.equal(result.sha256, sha256(f.bytes))
   assert.equal(sha256(await fs.readFile(result.archivePath)), result.sha256)
-  assert.deepEqual(await inspectPrivateProfileResolution(f.dir, result.archivePath, candidate.version),
+  // The installer returns a canonical archive path; Windows TEMP can be a short-path alias.
+  assert.deepEqual(await inspectPrivateProfileResolution(await fs.realpath(f.dir), result.archivePath, candidate.version),
     { sourceMatch: true, versionMatch: true })
   assert.equal(await fs.readFile(path.join(f.dir, 'pnpm-workspace.yaml'), 'utf8'), policy)
   assert.equal(await fs.readFile(f.other, 'utf8'), 'unrelated profile')

@@ -17,7 +17,7 @@ npm run install:local -- --profile web --dsh-home "[PLACEHOLDER]" --install-root
 npm run install:local -- --profile web --dsh-home "[PLACEHOLDER]" --install-root "[PLACEHOLDER]" --host-stopped
 ```
 
-默认从当前源码 `npm pack`，也可传 `--archive` 指定现有 tgz。内置 pnpm 可从指定的官方安装根定位；自定义入口用 `--pnpm` 传绝对路径。安装回读实际包版本、锁定来源与 bundle 注册，按 SHA-256 留存可重装的归档；失败时保留恢复快照，并区分 profile 已恢复与旧包尚未核实。
+默认从当前源码 `npm pack`，也可传 `--archive` 指定现有 tgz。内置 pnpm 可从指定的官方安装根定位；自定义入口用 `--pnpm` 传绝对路径。重装会沿用 profile 已记录的 pnpm store；安装回读实际包版本、锁定来源与 bundle 注册，按 SHA-256 留存可重装的归档；失败时保留恢复快照，并区分 profile 已恢复与旧包尚未核实。
 
 `node scripts/check-upstream-updates.mjs` 手动列出接手版默认分支、全部维护分支和最新正式 Release。`refs.branches` 的历史关系与 `refs.equivalentTrees` 的内容去重分开；公开 API 限流时可使用本机已登录的 GitHub CLI 只读回退。现有应用内状态页和安装频道不变。
 
