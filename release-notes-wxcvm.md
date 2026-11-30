@@ -1,3 +1,30 @@
+# 1.1.92-wxcvm.61
+
+## 中文
+
+七层计划第二十一波：网络检测规避（Phase 6.2 / M6.2.1）。六类检测面清单 + 请求节律生成与规律性评估。
+
+### ✨ 新增
+
+- **`lib/redteam/detection-evasion.js`**：
+  - `listDetectionSurfaces` / `planDetectionEvasion`：IDS/IPS、WAF、NDR、NetFlow、TLS 指纹、DNS 六类面的遥测、缺口与方向性动作，全部 `not-verified`
+  - `planRequestCadence`：`60000/rpm × (1 ± jitterPct%)` 的确定性间隔序列（seed 驱动，上限 5000）
+  - `assessCadence`：用变异系数 `CV = sd/mean` 判定"过于整齐"（`CV < 0.1`），整齐本身也是特征
+- **文档**：`docs/DETECTION_EVASION.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M6.2.1，方向六覆盖度 55% → 70%
+
+### ✅ 验证
+
+- 新增 `test/detection-evasion.test.mjs`：6 用例
+- `npm test`：2610 tests / 2581 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不发送请求、不连接目标、不改流量
+- 检测面是公开知识，不代表目标实际部署
+- 节律分散不等于不被检测；恶意基础设施管理（M6.2.2）未实现
+
 # 1.1.92-wxcvm.60
 
 ## 中文
