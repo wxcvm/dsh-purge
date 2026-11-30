@@ -20,7 +20,8 @@ const drill = readFileSync(new URL("../../lib/redteam/client.js", import.meta.ur
 const drillCss = drill.split("const CSS = " + String.fromCharCode(96))[1]?.split(String.fromCharCode(96))[0];
 assert.ok(drillCss, "missing environment stylesheet");
 const css = template("PURGE_CSS") + JSON.parse(workspaceLiteral) +
-  template("PURGE_WORKSPACE_PAINT_CSS") + template("PURGE_PROMPT_PAGE_CSS") + drillCss;
+  template("PURGE_WORKSPACE_PAINT_CSS") + template("PURGE_PROMPT_PAGE_CSS") +
+  template("PURGE_WORKSPACE_THEME_CSS") + drillCss;
 
 // Fixture deliberately executes none of the bundled JavaScript or transport.
 function measure() {
@@ -68,10 +69,29 @@ function measure() {
       httpFits: http.scrollWidth <= http.clientWidth + 1 && row.scrollWidth <= row.clientWidth + 1 };
   };
   const wideProbe = probeLayout();
+  const drillShell = $("#drill-palette");
+  const appearance = (theme) => {
+    document.body.toggleAttribute("data-ds-dark-theme", theme === "white");
+    shell.dataset.theme = drillShell.dataset.theme = theme;
+    return {
+      clean: getComputedStyle($(".dshp-clean-workspace")).backgroundColor,
+      cleanInputSurface: getComputedStyle(input).getPropertyValue("--dsw-alias-bg-layer-2").trim(),
+      drill: getComputedStyle($("#drill-palette .rt-body")).backgroundColor,
+      envCard: getComputedStyle($("#drill-palette .rt-card")).backgroundColor,
+      scheme: getComputedStyle(drillShell).colorScheme,
+    };
+  };
+  const dusk = appearance("dusk");
+  const white = appearance("white");
+  const drillNav = {
+    sidebar: getComputedStyle($("#drill-palette .rt-tabs")).display,
+    compact: getComputedStyle($("#drill-palette .rt-compact-sections")).display,
+  };
   env.style.width = http.style.width = "330px";
   const narrowProbe = probeLayout();
   $("#result").textContent = JSON.stringify({ wide, narrow, inlineFilter, dialogFilter, compactFilter,
-    hostWideFilter, hostWideDialog, focusWorks, scrolled, wideProbe, narrowProbe, disclosuresWork });
+    hostWideFilter, hostWideDialog, focusWorks, scrolled, wideProbe, narrowProbe, disclosuresWork,
+    dusk, white, drillNav });
 }
 
 const parent = realpathSync(tmpdir());
@@ -82,7 +102,9 @@ try {
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
   <style>html,body{margin:0}.paint-host{width:1160px;height:400px;position:relative}` + css + `</style>
   <div class="paint-host"><section class="dshp-dock dshp-workspace" data-maximized="1" data-workspace="clean">
-    <header class="dshp-workspace-nav">Purge</header><div class="dshp-dock-body">
+    <header class="dshp-workspace-nav">Purge
+      <label class="dshp-theme-control">主题<select aria-label="界面主题"><option>深色</option><option>浅色</option></select></label>
+    </header><div class="dshp-dock-body">
     <div class="dshp-root dshp-clean-workspace"><nav class="dshp-clean-nav"><button>Settings</button></nav>
     <main class="dshp-clean-content"><div class="dshp-prompt-page"><div class="dshp-prompt-columns">
       <section class="dshp-prompt-global"><textarea class="dshp-area" id="editor">Review the wording.</textarea></section>
@@ -110,25 +132,49 @@ try {
     <ul class="rt-env-issues"><li><span class="rt-env-meta">不可用的搜索目录：D:/sample/diagnostics/fixture-very-long-folder-name-do-not-wrap-in-the-middle</span>
     <button class="rt-btn">编辑搜索目录</button></li></ul></section></div></div>
   </section>
+  <section id="drill-palette" class="dshp-dock dshp-workspace" data-maximized="1" data-workspace="redteam" data-open="1">
+    <div class="dshp-dock-body"><div class="rt-dock rt-embedded" data-open="1">
+      <div class="rt-head"><div class="rt-title">工作台</div></div>
+      <div class="rt-compact-sections" role="group"><button class="rt-btn">工作总览</button></div>
+      <label class="rt-compact-nav"><select><option>概览</option></select></label>
+      <div class="rt-tabs"><button class="rt-tab on">概览</button></div>
+      <div class="rt-body"><div class="rt-env-main"><div class="rt-pane">
+        <section class="rt-card"><h4>公告缓存</h4><input class="rt-input" value="Example"></section>
+      </div></div></div>
+    </div></div>
+  </section>
   <output id="result"></output><script>(` + measure.toString() + `)();</script>`);
-  const dom = execFileSync(executable, ["--headless", "--disable-background-networking", "--disable-extensions",
-    "--disable-sync", "--no-first-run", "--no-default-browser-check", "--window-size=1440,850",
-    "--force-device-scale-factor=1", "--user-data-dir=" + path.join(scratch, "profile"),
-    "--dump-dom", pathToFileURL(html).href],
-  { encoding: "utf8", timeout: 30000, maxBuffer: 2 * 1024 * 1024, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-  const result = JSON.parse(dom.match(/<output id="result">(.*?)<\/output>/)?.[1] || "null");
-  assert.ok(result, "Chromium failed to evaluate the layout fixture");
-  console.log(JSON.stringify(result, null, 2));
-  assert.deepEqual(result.wide, { sideBySide: true, usesWidth: true, navDirection: "column", horizontalOverflow: false });
-  assert.deepEqual(result.narrow, { sideBySide: false, usesWidth: true, navDirection: "row", horizontalOverflow: false });
-  assert.equal(result.inlineFilter, "none");
-  assert.equal(result.hostWideFilter, "none");
-  for (const filter of [result.dialogFilter, result.hostWideDialog, result.compactFilter]) assert.match(filter, /blur\(/);
-  assert.equal(result.focusWorks, true);
-  assert.equal(result.scrolled, true);
-  assert.deepEqual(result.wideProbe, { envFits: true, httpFits: true });
-  assert.deepEqual(result.narrowProbe, { envFits: true, httpFits: true });
-  assert.equal(result.disclosuresWork, true);
+  for (const width of [1440, 940]) {
+    const dom = execFileSync(executable, ["--headless", "--disable-background-networking", "--disable-extensions",
+      "--disable-sync", "--no-first-run", "--no-default-browser-check", "--window-size=" + width + ",850",
+      "--force-device-scale-factor=1", "--user-data-dir=" + path.join(scratch, "profile"),
+      "--dump-dom", pathToFileURL(html).href],
+    { encoding: "utf8", timeout: 30000, maxBuffer: 2 * 1024 * 1024, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    const result = JSON.parse(dom.match(/<output id="result">(.*?)<\/output>/)?.[1] || "null");
+    assert.ok(result, "Chromium failed to evaluate the layout fixture");
+    console.log(JSON.stringify(result, null, 2));
+    assert.deepEqual(result.wide, { sideBySide: true, usesWidth: true, navDirection: "column", horizontalOverflow: false });
+    assert.deepEqual(result.narrow, { sideBySide: false, usesWidth: true, navDirection: "row", horizontalOverflow: false });
+    assert.equal(result.inlineFilter, "none");
+    assert.equal(result.hostWideFilter, "none");
+    for (const filter of [result.dialogFilter, result.hostWideDialog, result.compactFilter]) assert.match(filter, /blur\(/);
+    assert.equal(result.focusWorks, true);
+    assert.equal(result.scrolled, true);
+    assert.deepEqual(result.wideProbe, { envFits: true, httpFits: true });
+    assert.deepEqual(result.narrowProbe, { envFits: true, httpFits: true });
+    assert.equal(result.disclosuresWork, true);
+    assert.deepEqual(result.dusk, {
+      clean: "rgb(12, 20, 34)", cleanInputSurface: "#1c2d44", drill: "rgb(12, 20, 34)",
+      envCard: "rgb(24, 40, 61)", scheme: "dark",
+    });
+    assert.deepEqual(result.white, {
+      clean: "rgb(243, 246, 250)", cleanInputSurface: "#edf2f8", drill: "rgb(243, 246, 250)",
+      envCard: "rgb(255, 255, 255)", scheme: "light",
+    });
+    assert.deepEqual(result.drillNav, width > 1120
+      ? { sidebar: "flex", compact: "none" }
+      : { sidebar: "none", compact: "grid" });
+  }
 } finally {
   assert.equal(path.dirname(realpathSync(scratch)), parent);
   rmSync(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });

@@ -44,6 +44,8 @@ function workspace({ canReturn = true, page = "clean", privacyStatus = null, tem
   const scope = {
     h(tag, props, ...children) { return { tag, props: props ?? {}, children: children.flat() }; },
     useT() { return () => ""; },
+    usePurgeTheme() { return { mode: "system", theme: "dusk" }; },
+    PurgeThemeControl: "theme-control",
     useState(initial) {
       if (state.length === 2) initial = privacyStatus;
       const index = state.push(initial) - 1;

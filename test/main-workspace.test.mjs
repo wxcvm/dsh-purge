@@ -16,7 +16,7 @@ test('Purge uses the native main panel and matching global sidebar entry', () =>
 })
 
 test('the main page reuses real clean and redteam components instead of a mockup', () => {
-  assert.match(client, /page === "clean" \? h\(SettingsRoot, \{ t, workspace: true \}\)\s*: h\(__dshPurgeDrill\.Panel, \{ embedded: true, onOpenReportSession, maskReportOrigin \}\)/)
+  assert.match(client, /page === "clean" \? h\(SettingsRoot, \{ t, workspace: true, theme, maskHistory: maskReportOrigin \}\)\s*: h\(__dshPurgeDrill\.Panel, \{ embedded: true, onOpenReportSession, maskReportOrigin \}\)/)
   assert.match(client, /"data-workspace": page === "clean" \? "clean" : "redteam"/)
   assert.match(client, /uiTag\.textContent = PURGE_CSS \+ PURGE_WORKSPACE_CSS/)
   assert.match(client, /showPurgeWorkspace\("drill"\)/)
@@ -67,12 +67,12 @@ test('clean pages reuse one state owner and keep hidden editors mounted', () => 
 
 test('closed legacy Dock does not mount duplicate forms or run hidden API effects', () => {
   assert.match(client, /const body = !st\.open \? null : st\.tab === "clean"/)
-  assert.match(client, /\? h\(SettingsRoot, \{ t \}\)/)
+  assert.match(client, /\? h\(SettingsRoot, \{ t, theme: dockTheme \}\)/)
 })
 
 test('native main workspace loads both styles without depending on shell overlay', () => {
   assert.match(client, /function ensurePurgeWorkspaceStyles\(\)/)
-  assert.match(client, /function PurgeWorkspacePage\(\) \{\s*const t = useT\(\);\s*useLayoutEffect\(\(\) => \{ ensurePurgeWorkspaceStyles\(\); \}, \[\]\)/)
+  assert.match(client, /function PurgeWorkspacePage\(\) \{\s*const t = useT\(\);\s*const \{ mode: themeMode, theme \} = usePurgeTheme\(\);\s*useLayoutEffect\(\(\) => \{ ensurePurgeWorkspaceStyles\(\); \}, \[\]\)/)
   assert.match(client, /document\.querySelector\('style\[data-dsh-purge-drill="1"\]'\)/)
   assert.match(client, /function PurgeDock\(\)/)
   assert.match(client, /uiTag\.textContent = PURGE_CSS \+ PURGE_WORKSPACE_CSS/)

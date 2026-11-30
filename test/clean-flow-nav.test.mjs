@@ -105,7 +105,8 @@ test('client does not overwrite a terminal apply response with late status polli
 test('redteam main section headings are real controls and ARTEX is absent from main navigation', () => {
   assert.match(rt, /h\('button', \{\s*type: 'button', className: 'rt-tab-group-title'/)
   assert.match(rt, /title: '打开' \+ section\.label \+ '首页'/)
-  assert.match(rt, /setUI\(\{ tab: page, focus: null \}\)/)
+  assert.match(rt, /activatePage\(section.pages\[0\]\[0\]\)/)
+  assert.match(rt, /const activatePage = \(tab\) => \{\s*markTabSeen\(tab\)\s*setUI\(\{ tab, focus: null \}\)/)
   assert.doesNotMatch(rt, /\['artex', 'ARTEX'\]/)
   assert.match(rt, /\['artex', 'ARTEX 联动'\]/)
   assert.match(rt, /section === 'artex' \? h\(ArtexTab, props\.artexProps/)
