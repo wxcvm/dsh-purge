@@ -160,11 +160,11 @@ test('delayed server list reads cannot replace the initialized editor', async ()
   const end = client.indexOf('const loadAll = useCallback(', start);
   assert.ok(start >= 0 && end > start);
   const seeded = {current:false}, ticket = {current:0}, pending = [];
-  let value = '', loaded = false, failed = false;
-  const load = new Function('useCallback','ownSeeded','ownReadTicket','setOwnReadError','apiJson','setOwnServers','setOwnLoaded',
+  let value = '', saved = null, loaded = false, failed = false;
+  const load = new Function('useCallback','ownSeeded','ownReadTicket','setOwnReadError','apiJson','setOwnServers','setOwnSavedContent','setOwnLoaded',
     client.slice(start,end) + 'return loadOwnServers;')(
       fn => fn, seeded, ticket, next => {failed=next;},
-      () => new Promise(resolve => pending.push(resolve)), next => {value=next;}, next => {loaded=next;});
+      () => new Promise(resolve => pending.push(resolve)), next => {value=next;}, next => {saved=next;}, next => {loaded=next;});
   const settle = async () => {await Promise.resolve(); await Promise.resolve();};
   load(); load();
   pending[1]({ok:true,content:'server.example.com'});
@@ -176,5 +176,17 @@ test('delayed server list reads cannot replace the initialized editor', async ()
   load();
   assert.equal(pending.length,2);
   assert.equal(value,'edited draft');
+  assert.equal(saved,'server.example.com');
   assert.equal(failed,false);
+});
+
+test('server preview preserves line references and excludes comments and empty lines', () => {
+  const start = client.indexOf('const ownPreviewRows =');
+  const end = client.indexOf(';',start);
+  assert.ok(start >= 0 && end > start);
+  const preview = new Function('ownServers',client.slice(start,end+1)+'return ownPreviewRows;');
+  assert.deepEqual(preview('# comment\r\n\r\n  server.example.com  \r\nlocalhost\r\n'),[
+    {text:'server.example.com',line:3},{text:'localhost',line:4}
+  ]);
+  assert.deepEqual(preview('  # comment\n  '),[]);
 });
