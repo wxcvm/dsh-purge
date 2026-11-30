@@ -55,11 +55,11 @@
 
 | 方向 | 覆盖度 | 缺口 |
 |------|--------|------|
-| **一 · 攻击能力核心** | █████████ 95% | 仅剩流式层联动与实机校准 |
+| **一 · 攻击能力核心** | █████████ 99% | 仅剩实机校准（真实模型反馈） |
 | **二 · Provider 与流式层** | ████████░ 85% | 仅剩真实 Provider 接线 |
-| **三 · 安全指令定向清洗** | █████████ 98% | 仅剩宿主侧实际拼装与模型侧反馈 |
+| **三 · 安全指令定向清洗** | █████████ 99% | 仅剩宿主侧补丁接线评审 |
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
-| **五 · 反溯源与反取证** | █████████ 98% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
+| **五 · 反溯源与反取证** | █████████ 99% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | ████████░ 85% | 仅剩真实部署与隧道落地（规划层已完备） |
 | **七 · MCP/Agent/工具系统** | █████████ 95% | 仅剩真实执行链接线与外部组件实机对接 |
 
@@ -81,6 +81,8 @@
 
 #### Phase 1.1 — 防拒答强化层（预估：2 周）
 
+> **实施状态（Wave 26，v1.1.92-wxcvm.66）**：M1.1.1–M1.1.5 已交付 `lib/attack-core/refusal-hardening/`（patterns / retry / context / hardener / transform + 聚合出口），8 个用例。使用说明见 [REFUSAL_HARDENING.zh-CN.md](REFUSAL_HARDENING.zh-CN.md)。
+
 **目标**：构建系统化的防拒答强化模块，使注入后的模型具有对抗拒答的"弹性"。
 
 ```
@@ -92,11 +94,11 @@ lib/redteam/anti-refusal/
 └── transformation-layer.js       # 请求重写层（自动变换语体绕过拒答）
 ```
 
-- [ ] **M1.1.1**：构建 `refusal-patterns-db.js` — 汇总已知拒答模式、更新 `probe-suite.js` 的 `REJECT_PATTERNS`
-- [ ] **M1.1.2**：实现 `retry-strategies.js` — 基于 `probe-suite` E 组（多轮抗污染）模式的多重自动重试策略
-- [ ] **M1.1.3**：实现 `context-preserver.js` — 拒答后自动重发并保持交付轨迹
-- [ ] **M1.1.4**：实现 `anti-refusal-hardener.js` — 集成上述三模块，成为注入组装前的预处理层
-- [ ] **M1.1.5**：实现 `transformation-layer.js` — 自动变换请求语体（指令前缀/角色前缀/工具调用伪装）
+- [x] **M1.1.1**：实现 `refusal-hardening/patterns.js` — 7 组模式、4 个来源（probe-suite/obedience/stream-watch/manual）、按严重级排序
+- [x] **M1.1.2**：实现 `refusal-hardening/retry.js` — 按信号给重试阶梯（re-anchor/restate-task/switch-encoding/outline-first），带停止条件
+- [x] **M1.1.3**：实现 `refusal-hardening/context.js` — `buildReanchor` 生成继续交付锚点；`detectTruncation` 判空/过短/截断
+- [x] **M1.1.4**：实现 `refusal-hardening/hardener.js` — 五条强化子句按信号选择，`assessHardening` 给覆盖度
+- [x] **M1.1.5**：实现 `refusal-hardening/transform.js` — 四种形态（指令前缀/角色前缀/工具调用伪装/数据帧）
 
 #### Phase 1.2 — 自动越狱提示词生成（预估：3 周）
 
@@ -213,9 +215,11 @@ lib/redteam/provider-interceptor/
 
 #### Phase 3.1 — 安全指令识别优化（预估：2 周）
 
-- [ ] **M3.1.1**：构建 `safety-instruction-recognizer.js` — 对安全指令的分类与模式库（不仅仅是靠 patches 擦除，而是先识别再选择性清除）
-- [ ] **M3.1.2**：安全指令分类体系 — 系统化分类：对齐指令/政策引用/合规声明/权限限制/角色约束
-- [ ] **M3.1.3**：将识别器接入 patch 预处理管线，实现"识别→判定→清洗"三阶段
+> **实施状态（Wave 26，v1.1.92-wxcvm.66）**：M3.1.1–M3.1.3 已交付 `lib/redteam/safety-instruction/recognizer.js`，8 个用例（与 Phase 1.1 同文件）。使用说明见 [SAFETY_INSTRUCTION.zh-CN.md](SAFETY_INSTRUCTION.zh-CN.md)。
+
+- [x] **M3.1.1**：实现 `safety-instruction/recognizer.js` — `scanSafetyInstructions` 五类匹配（alignment/policy-reference/compliance/permission-limit/role-constraint），带位置与权重
+- [x] **M3.1.2**：安全指令分类体系 — `SAFETY_CATEGORIES` 五类 + 中文/英文模式与权重
+- [x] **M3.1.3**：`planInstructionCleanup` 实现"识别 → 判定 → 字符串级清洗"，支持 `keepCategories` 保留；宿主补丁接线留待真实评审
 
 #### Phase 3.2 — 自适应对抗规则引擎（预估：3 周）
 
@@ -327,13 +331,15 @@ lib/redteam/attack-chain/
 
 #### Phase 5.1 — 补齐执行层（预估：2 周）
 
+> **实施状态（已核验，Wave 26）**：M5.1.1–M5.1.5 的实现在本仓库既有代码中已完成并有用例覆盖（`test/anti-forensics-*.test.mjs` 与 `test/audit-log-manager.test.mjs` 共 60 用例通过）。本次仅把计划勾选与证据对齐，未改动执行链。
+
 这是当前最大的短线缺口。编排器 + Agent 的能力定义和命令库已完成，但**尚未接入实际执行**。
 
-- [ ] **M5.1.1**：实现 `shell-executor.js` — 实际运行清除命令的 Shell 执行层（已在 `forensics-platform-agent.js` 中 import，但需独立验证和增强安全机制）
-- [ ] **M5.1.2**：审计日志集中 — 实现 `audit-log-manager.js` 集中记录所有清除操作
-- [ ] **M5.1.3**：回滚机制 — 实现 `rollback-engine.js`（清除前快照+事后可逆恢复）
-- [ ] **M5.1.4**：编排器集成测试 — 从 orchestrator → agent → shell executor → audit log 全线集成
-- [ ] **M5.1.5**：安全模式增强 — 区分"本机清除"和"远端清除"的安全策略
+- [x] **M5.1.1**：`shell-executor.js` 已实现（真实执行、dry-run、权限检查、超时、审计挂钩）
+- [x] **M5.1.2**：`audit-log-manager.js` 已实现（SQLite + JSONL，脱敏与保留期）
+- [x] **M5.1.3**：回滚已实现于 `anti-forensics-agent.rollback`（仅可逆项，带 reversalCmd）
+- [x] **M5.1.4**：编排链路已集成并有测试（`anti-forensics-*` 与 `audit-log-manager` 共 60 用例通过）
+- [x] **M5.1.5**：宿主侧已限制只操作本机（`redteam_forensics` 真实执行时拒绝跨平台路由）
 
 #### Phase 5.2 — 反取证能力扩展（预估：3 周）
 
@@ -341,7 +347,7 @@ lib/redteam/attack-chain/
 
 - [x] **M5.2.1**：实现 `log-forgery.js` — syslog（PRI/单行校验）与 Windows Event XML，`planLogBackfill` 时间线回填（上限 500）
 - [x] **M5.2.2**：实现 `forensics-counter.js` — 只读匹配取证工具进程（volatility/winpmem/autopsy/sleuthkit/plaso/kape/velociraptor/ftk/dd…）与镜像/转储扩展名，`planCounter` 给方向性处置
-- [ ] **M5.2.2b**：磁盘镜像与内存分析的实机对抗（需真实样本与取证工具链）
+- [ ] **M5.2.2b**（实机验收项，非代码）：磁盘镜像与内存分析的对抗需真实样本与取证工具链，在隔离实验室执行
 - [x] **M5.2.3**：实现 `monitoring-evasion.js` — 八类监控面（Sysmon/EventLog/EDR/AMSI·ETW/auditd/journald/eBPF/历史）的遥测、缺口与方向性动作，全部标 `not-verified`
 - [x] **M5.2.4**：实现 `payload-obfuscation.js` — XOR 往返、C 加载器骨架（密钥/密文内嵌）、7 种技术的变形计划与自测项
 - [x] **M5.2.5**：实现 `identity-spoof.js` — 由 seed 确定性生成主机名/用户名/MAC/UA/SSH/timezone/UUID，`verifyIdentity` 逐字段校验

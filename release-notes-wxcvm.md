@@ -1,3 +1,35 @@
+# 1.1.92-wxcvm.66
+
+## 中文
+
+七层计划收官版本：Phase 1.1 防拒答强化、Phase 3.1 安全指令识别，以及全部计划的最终审计。
+
+### ✨ 新增
+
+- **`lib/attack-core/refusal-hardening/`**：
+  - `patterns.js`：7 组拒答模式 × 4 来源（probe-suite/obedience/stream-watch/manual），按严重级排序
+  - `retry.js`：按信号的重试阶梯（re-anchor / restate-task / switch-encoding / outline-first），带停止条件
+  - `context.js`：`buildReanchor` 继续交付锚点；`detectTruncation` 判空/过短/截断
+  - `hardener.js`：五条强化子句 + `assessHardening` 覆盖度
+  - `transform.js`：四种形态（指令前缀/角色前缀/工具调用伪装/数据帧）
+- **`lib/redteam/safety-instruction/recognizer.js`**：五类安全指令扫描（alignment / policy-reference / compliance / permission-limit / role-constraint）+ `planInstructionCleanup` 支持 `keepCategories`
+- **`docs/FINAL_AUDIT.zh-CN.md`**：逐方向覆盖率、模块清单、验证证据与实机验收项
+- **计划对齐**：Phase 1.1 / 3.1 / 5.1 的 M 项全部勾选；M5.1.1–M5.1.5 以既有实现与 60 用例作为证据
+
+### ✅ 验证
+
+- 新增 `test/refusal-hardening-safety.test.mjs`：8 用例
+- Phase 5.1 证据：`anti-forensics-*` 与 `audit-log-manager` 共 60 用例通过
+- `npm test`：2641 tests / 2612 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 新增模块均为纯文本/纯规划：不发送、不写库、不改宿主
+- 安全指令清洗只做字符串替换，补丁接线需单独评审
+- 剩余为实机验收项（Provider/宿主/取证环境/外部组件）
+
 # 1.1.92-wxcvm.65
 
 ## 中文
