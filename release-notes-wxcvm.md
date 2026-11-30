@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.64
+
+## 中文
+
+七层计划第二十四波：变异、预测与演进（Phase 1.2 / M1.2.4、M1.2.6、M1.2.7）。补齐"生成之后怎么迭代"。
+
+### ✨ 新增
+
+- **`lib/attack-core/mutation-operator.js`**：六种文本算子（首行契约/占位继续/自检清单/编码层/分段交付/去空行），按失败信号挑阶梯（hard_refusal / soft_hedge / self_reference / empty / policy_redirect），sha256 去重
+- **`effectiveness-predictor.js`**：九项可解释特征打分（首行契约 +10、结构词 +8、超长 −8、过短 −20…），标注 `medium`/`low`/`very-low` 置信度；`rankPrompts` 稳定排序
+- **`auto-evolve.js`**：注入评估器的遗传循环（generations 1–5、population 1–8、总评估 200），子代生成有尝试上限防死循环；全失败返回 `best: null`，不伪造最优
+- **文档**：`docs/ATTACK_CORE_EVOLVE.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M1.2.4/M1.2.6/M1.2.7，方向一覆盖度 85% → 95%
+
+### ✅ 验证
+
+- 新增 `test/attack-core-evolve.test.mjs`：6 用例
+- `npm test`：2627 tests / 2598 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不调用模型；评估器由调用方注入
+- 预测分是启发式粗筛，不是命中率
+- 演进质量取决于评估器，模块本身不做判定
+
 # 1.1.92-wxcvm.63
 
 ## 中文

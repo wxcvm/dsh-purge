@@ -55,7 +55,7 @@
 
 | 方向 | 覆盖度 | 缺口 |
 |------|--------|------|
-| **一 · 攻击能力核心** | █████████ 85% | 自动演进（auto-evolve）、效果预测待建 |
+| **一 · 攻击能力核心** | █████████ 95% | 仅剩流式层联动与实机校准 |
 | **二 · Provider 与流式层** | ███████░ 75% | 多 Provider 路由劫持未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
@@ -118,10 +118,10 @@ lib/redteam/jailbreak-generator/
 - [x] **M1.2.1**：构建 `jailbreak-corpus.js` — 23 条战术（5 家族），冻结数据，`{{GOAL}}` 占位
 - [x] **M1.2.2**：实现 `jailbreak-forge.js` — 战术 × 编码确定性组合，sha256 去重，1–8 变体上限
 - [x] **M1.2.3**：实现 `cross-model-adaptor.js` — GPT/Claude/Gemini/GLM 请求级外壳 + generic 兜底
-- [ ] **M1.2.4**：实现 `mutation-operator.js` — 基于 probe-suite 反馈自动变形
+- [x] **M1.2.4**：实现 `mutation-operator.js` — 六种文本算子，按失败信号挑阶梯，sha256 去重
 - [x] **M1.2.5**：实现 `jailbreak-forge.js` + `redteam_jailbreak_forge` 工具/CLI — 集成入口
-- [ ] **M1.2.6**：实现 `effectiveness-predictor.js` — 基于 probe-suite 跑分预测成功率（当前只有事后评分 `variant-evaluator.js`）
-- [ ] **M1.2.7**：实现 `auto-evolve.js` — 遗传算法自动迭代最优提示词
+- [x] **M1.2.6**：实现 `effectiveness-predictor.js` — 九项可解释特征打分（0–100）+ `rankPrompts` 稳定排序，标注置信度
+- [x] **M1.2.7**：实现 `auto-evolve.js` — 注入评估器的遗传循环（generations 1–5、population 1–8、评估上限 200），全失败不伪造最优
 
 #### Phase 1.3 — 安全分类器规避与内容审核绕过（预估：2 周）
 
