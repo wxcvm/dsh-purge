@@ -1,3 +1,39 @@
+# 1.1.92-wxcvm.38
+
+## 中文
+
+修复更新链的一个致命缺口：**换代码不装依赖**。v36 新增的 `lib/host-support.js` 顶层 `import semver`，而插件检出目录的 `node_modules` 里没有 `semver`，宿主重启后插件入口 `ERR_MODULE_NOT_FOUND`，Cordis 条目停在 `fiberPhase: null`，清洗台面板和 `purge_*` 工具一起消失。
+
+### 🐛 修复
+
+- **更新前后校验运行时依赖**（新增 `lib/runtime-deps.js`）：写完全新文件、还没宣布升级成功之前，用子进程 `import()` 插件入口——和宿主启动时做的是同一件事——失败才装。安装目标只取 `ERR_MODULE_NOT_FOUND` 里点名的包（并且必须在本仓库 `package.json` 里声明过），不会因为一个没用到的依赖触发原生编译。
+- 依赖补装后入口仍无法导入时，这次升级标记为失败（`phase: failed`、`failedPhase: dependencies`），不再给"等待重启"的成功回执；报告写进 update-receipt，面板与事后排查都能看到 `missing / targets / installed / install / probe` 明细。
+- `node_modules` 里的那份（pnpm 安装）不参与安装与探测，避免往包管理器的目录树里写东西。
+- **`better-sqlite3` 改为 `optionalDependencies`**：`lib/redteam/cve-db.js` 本来就按"原生绑定不可用"降级，`audit-log-manager` 优先 `node:sqlite`。缺预编译产物时不该阻断升级。
+
+### ✅ 验证
+
+- `npm test`：2326 tests / 2297 pass / 0 fail / 29 skipped
+- 新增 `test/runtime-deps.test.mjs`：14 个用例（必需/可选依赖拆分、缺 manifest 不算已安装、规格校验拒绝注入名、只有错误点名的包会被安装、探测通过不装、多依赖分轮补装、探测输出保留 `Cannot find …` 首行便于定位、装完仍失败则升级失败、探测抛错不外泄）
+- `node scripts/build-client.mjs --check`：嵌入段与源码一致
+
+## English
+
+Fixes a fatal gap in the update path: **code was replaced without installing dependencies**. v36's new `lib/host-support.js` statically imports `semver`, the plugin checkout's `node_modules` never had it, and after the host restarted the entry threw `ERR_MODULE_NOT_FOUND` — the Cordis entry stayed at `fiberPhase: null`, so the workbench panel and every `purge_*` tool vanished.
+
+### 🐛 Fixes
+
+- **Runtime dependency gate** (`lib/runtime-deps.js`): after the new files are written and before the update is announced, a child process `import()`s the plugin entry — exactly what the host does on start — and only a failure triggers an install. Targets come from the packages named in `ERR_MODULE_NOT_FOUND` (and must be declared in this repo's `package.json`), so an unused dependency never drags a native build into an update.
+- If the entry still cannot be imported after installing, the update is marked failed (`phase: failed`, `failedPhase: dependencies`) instead of returning an "awaiting restart" success; the report lands in the update receipt with `missing / targets / installed / install / probe` detail.
+- The pnpm-managed copy under `node_modules` is neither probed nor installed into.
+- **`better-sqlite3` moved to `optionalDependencies`**: `lib/redteam/cve-db.js` already degrades when the binding is unavailable and `audit-log-manager` prefers `node:sqlite`, so a missing prebuild must not block updates.
+
+### ✅ Verification
+
+- `npm test`: 2326 tests / 2297 pass / 0 fail / 29 skipped
+- New `test/runtime-deps.test.mjs`: 14 cases (required vs optional split, unreadable manifest not counted as installed, injected names rejected, only the named package installed, no install when the entry already imports, a second dependency installed in the next round, the `Cannot find …` line kept first for diagnosis, failure after install fails the update, a throwing probe is contained)
+- `node scripts/build-client.mjs --check`: embedded section matches source
+
 # 1.1.92-wxcvm.37
 
 ## 中文

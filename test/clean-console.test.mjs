@@ -509,6 +509,13 @@ test('update applies one immutable target across git, archives, profile specs an
     rememberUpdate: result => result,
     lanesOf: () => [],
     channelPublic: () => ({}),
+    // 依赖校验阶段：本用例的两个目标目录都是虚拟路径，existsSync 恒假即代表"没有可校验的目录"，
+    // 因此既不触发进度事件，也不触碰真实文件系统。
+    fs: { existsSync: () => false },
+    isInsideNodeModules: () => false,
+    ensurePluginDependencies: async dir => ({ ok: true, root: dir, action: 'noop' }),
+    dependencyFailure: () => '',
+    DEPENDENCY_STAGE: 'dependencies',
   }
   const apply = new Function(...Object.keys(deps),
     source.slice(start, end) + '\nreturn _applyUpdateImpl;')(...Object.values(deps))
