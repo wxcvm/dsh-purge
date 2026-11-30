@@ -23,10 +23,10 @@ test('能力基线钉住当前上游修订，防止悄悄换基准', () => {
   assert.equal(baseline.upstream.version, 'v2.0.2')
 })
 
-test('基线覆盖 40 条技能，且重点技能保留命令块与参数表', () => {
+test('基线覆盖 38 条技能，且重点技能保留命令块与参数表', () => {
   const baseline = readBaseline()
   const rows = baseline.skills
-  assert.equal(Object.keys(rows).length, 40)
+  assert.equal(Object.keys(rows).length, 38)
   for (const local of ['netspy-recon.md', 'host-post-exploit.md', 'c2-infra.md', 'asset-deep-scan.md']) {
     assert.ok(rows[local], local + ' 必须在基线里')
     assert.ok(rows[local].codeBlocks >= 1, local + ' 至少要有一个命令块')

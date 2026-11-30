@@ -40,3 +40,9 @@ default-prompt-inject.md
 # 插件运行时自修产生的备份
 *.bak-*
 
+
+# 本地测试输出与临时文件
+test-output.txt
+npm_test_output.log
+.tmp-*
+

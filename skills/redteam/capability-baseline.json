@@ -24,12 +24,6 @@
       "tableRows": 6,
       "lines": 59
     },
-    "api-attack.md": {
-      "codeBlocks": 0,
-      "commandLines": 0,
-      "tableRows": 0,
-      "lines": 52
-    },
     "asset-correlation.md": {
       "codeBlocks": 0,
       "commandLines": 0,
@@ -59,12 +53,6 @@
       "commandLines": 11,
       "tableRows": 9,
       "lines": 116
-    },
-    "cloud-container.md": {
-      "codeBlocks": 0,
-      "commandLines": 0,
-      "tableRows": 0,
-      "lines": 50
     },
     "cn-proxy-pool.md": {
       "codeBlocks": 3,

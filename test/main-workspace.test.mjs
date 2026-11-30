@@ -21,7 +21,7 @@ test('the main page reuses real clean and redteam components instead of a mockup
   assert.match(client, /uiTag\.textContent = PURGE_CSS \+ PURGE_WORKSPACE_CSS/)
   assert.match(client, /showPurgeWorkspace\("drill"\)/)
   assert.match(client, /showPurgeWorkspace\("clean"\)/)
-  assert.match(client, /setDock\(\{ open: false, authOpen: false \}\)/)
+  assert.match(client, /setDock\(\{ open: false \}\)/)
 })
 
 test('regenerating the embedded redteam component does not overwrite the main workspace', () => {
@@ -77,3 +77,4 @@ test('native main workspace loads both styles without depending on shell overlay
   assert.match(client, /function PurgeDock\(\)/)
   assert.match(client, /uiTag\.textContent = PURGE_CSS \+ PURGE_WORKSPACE_CSS/)
 })
+

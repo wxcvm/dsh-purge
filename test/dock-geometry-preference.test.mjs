@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 const start = source.indexOf('const DOCK_GEOM_KEY =')
-const end = source.indexOf('function WelcomeNotice(', start)
+const end = source.indexOf('function readSessionAgentPreset(', start)
 assert.ok(start >= 0 && end > start)
 const makeHook = new Function('window', 'useState', 'useEffect', source.slice(start, end) + '\nreturn useDockGeometry')
 const key = 'dsh-purge-dock-geom-v4'

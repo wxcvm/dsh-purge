@@ -30,9 +30,9 @@
       "adoption": "adapted"
     },
     {
-      "local": "api-attack.md",
+      "local": "api-data-exfil.md",
       "upstream": "skills/redteam/api-data-exfil.md",
-      "upstreamBlobSha": "f1235e7d8e34749fd28215e5c27c44296025ca4a",
+      "upstreamBlobSha": "63cadab3400c7799de00f9afd9982cff72a98e37",
       "adoption": "adapted"
     },
     {
@@ -54,6 +54,12 @@
       "adoption": "adapted"
     },
     {
+      "local": "c2-infra.md",
+      "upstream": "skills/redteam/c2-infra.md",
+      "upstreamBlobSha": "378dd8d02c5f84d5d98c6ac9b84ca62838337294",
+      "adoption": "adapted"
+    },
+    {
       "local": "campaign-planning.md",
       "upstream": "skills/redteam/campaign-planning.md",
       "upstreamBlobSha": "d9492bb6f67072e6071f7a2640ce3b4d4839fd22",
@@ -66,9 +72,9 @@
       "adoption": "adapted"
     },
     {
-      "local": "cloud-container.md",
+      "local": "cloud-k8s.md",
       "upstream": "skills/redteam/cloud-k8s.md",
-      "upstreamBlobSha": "52f4e7fb7247bb1420832c10af703113be6a7015",
+      "upstreamBlobSha": "2ce2694ea122c037b45af8162f08a6a146e38460",
       "adoption": "adapted"
     },
     {
@@ -244,12 +250,7 @@
       "upstream": "skills/redteam/webshell-toolkit.md",
       "upstreamBlobSha": "30d8d0bbf6f5e8a5de741341af846ef8c152b785",
       "adoption": "adapted"
-    },
-    {
-      "local": "c2-infra.md",
-      "upstream": "skills/redteam/c2-infra.md",
-      "upstreamBlobSha": "378dd8d02c5f84d5d98c6ac9b84ca62838337294",
-      "adoption": "adapted"
     }
   ]
 }
+
