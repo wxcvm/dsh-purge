@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.54
+
+## 中文
+
+七层计划第十四波：载荷工厂、破坏性操作与提权路径（Phase 4.1 / M4.1.3、M4.1.4、M4.1.6）。三件均为规划/生成层，不执行。
+
+### ✨ 新增
+
+- **`payload-factory.js`**：10 种载荷（windows/linux/php/java/python）按 os/arch/kind 选择；生成 `msfvenom` 命令（encoder 4 选 1、iterations 0–30）；`formatShellcode` 支持 hex/base64/c；只生成文本
+- **`destructive-ops.js`**：5 类破坏性操作（数据擦除/备份删除/服务中断/账号禁用/配置破坏）带 impact、reversible、requires；默认 dry-run，真实操作需 `confirm:true`，非干运行也只标 `approved-not-executed`；`assessImpact` 给分值与等级
+- **`privesc-kit.js`**：Linux 6 条（SUID/sudo/capabilities/cron/systemd/内核）与 Windows 3 条（Token/服务/UAC）路径目录，按事实匹配并按风险排序，未提供事实的进 `unverified`
+- **文档**：`docs/ATTACK_CHAIN.zh-CN.md` 增补三节；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M4.1.3/M4.1.4/M4.1.6，方向四覆盖度 75% → 90%
+
+### ✅ 验证
+
+- 新增 `test/attack-chain-kit.test.mjs`：7 用例
+- `npm test`：2561 tests / 2532 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不执行 msfvenom、不执行破坏性操作、不执行提权检查命令
+- `observed` 仅反映调用方断言，不代表已复核
+- 破坏性操作即使 `dryRun:false + confirm:true` 也只返回计划
+
 # 1.1.92-wxcvm.53
 
 ## 中文
