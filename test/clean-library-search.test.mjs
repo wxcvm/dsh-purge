@@ -46,7 +46,8 @@ function mockPage(name, endMarker, initial) {
     useCallback: fn => fn, useEffect: () => {}, Btn: 'Btn', noticeNode: () => null,
     formatSize: String, TARGETS: ['AGENTS.md', 'CLAUDE.md'],
     hostText: (t, key) => t(key), hostSurfaceOf: () => 'desktop',
-    ruleLabel: rule => rule.name || rule.id
+    ruleLabel: rule => rule.name || rule.id,
+    window: {confirm: () => false}
   };
   const render = new Function(...Object.keys(deps), client.slice(start,end) + '\nreturn ' + name + ';')(...Object.values(deps));
   const flatten = node => node && typeof node === 'object' && node.tag ? [node, ...node.children.flatMap(flatten)] : [];
@@ -116,5 +117,40 @@ test('rule and skill list use independent native detail and delete controls', ()
     assert.equal(card.props.onKeyDown, undefined);
     assert.ok(card.children.some(node => node.tag === 'button' && node.props.type === 'button'));
     assert.ok(nav(nodes, 'delete'));
+  }
+});
+
+test('dirty rule and skill editor refuses to replace draft when confirmation is cancelled', () => {
+  const fixtures = [
+    ['RulesSection','function skillUiAllowed(',{0:{rules:[{id:'other',name:'Other',target:'AGENTS.md',size:12}],cwd_candidates:[]},1:'sample',4:'original draft'}],
+    ['SkillsSection','function reopenAfterRestart()',{0:true,4:{skills:[{id:'other',description:'Other',valid:true,size:12}]},5:'sample',7:'original draft'}]
+  ];
+  for (const [name,end,initial] of fixtures) {
+    const render = mockPage(name,end,initial);
+    let nodes = render();
+    if (name === 'SkillsSection') {
+      nav(nodes,'library.skillDetail').props.onClick();
+      nodes = render();
+    }
+    nodes.find(node => node.tag === 'textarea' && node.props.key === 'body').props.onChange({target:{value:'unsaved draft'}});
+    nodes = render();
+    assert.ok(nodes.some(node => node.props.role === 'status' && node.children.includes('library.unsaved')));
+    if (name === 'SkillsSection') {
+      nav(nodes,'library.skillBrowse').props.onClick();
+      nodes = render();
+    }
+    nodes.find(node => node.tag === 'button' && node.props.className.includes('dshp-rule-main')).props.onClick();
+    nodes = render();
+    assert.equal(nodes.find(node => node.tag === 'textarea' && node.props.key === 'body').props.value,'unsaved draft');
+  }
+});
+test('failed list read is distinct from an empty successful list', () => {
+  const fixtures = [
+    ['RulesSection','function skillUiAllowed(',{0:{ok:false,rules:[],cwd_candidates:[]}}],
+    ['SkillsSection','function reopenAfterRestart()',{0:true,4:{ok:false,skills:[]}}]
+  ];
+  for (const [name,end,initial] of fixtures) {
+    const nodes = mockPage(name,end,initial)();
+    assert.ok(nodes.some(node => node.props.role === 'status' && node.children.includes('library.readFailed')));
   }
 });
