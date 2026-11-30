@@ -79,3 +79,20 @@ test('native main workspace loads both styles without depending on shell overlay
   assert.match(client, /uiTag\.textContent = PURGE_CSS \+ PURGE_WORKSPACE_CSS/)
 })
 
+
+
+test('theme control localizes all three modes without changing their persisted values', () => {
+  const start = client.indexOf('function PurgeThemeControl(')
+  const end = client.indexOf('/* __DSH_PURGE_RUNTIME_BEGIN__ */', start)
+  assert.ok(start >= 0 && end > start)
+  const h = (tag, props, ...children) => ({ tag, props, children })
+  const changes = []
+  const control = new Function('h', 'choosePurgeTheme', client.slice(start, end) + '\nreturn PurgeThemeControl;')(h, mode => changes.push(mode))
+  const labels = { 'theme.aria': 'Appearance', 'theme.system': 'System', 'theme.dark': 'Dark', 'theme.light': 'Light' }
+  const tree = control({ mode: 'system', t: key => labels[key] })
+  const select = tree.children[1]
+  assert.equal(select.props['aria-label'], 'Appearance')
+  assert.deepEqual(select.children.map(option => [option.props.value, option.children[0]]), [['system', 'System'], ['dusk', 'Dark'], ['white', 'Light']])
+  select.props.onChange({ target: { value: 'white' } })
+  assert.deepEqual(changes, ['white'])
+})
