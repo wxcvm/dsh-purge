@@ -82,14 +82,16 @@ test('npm resolution prefers a bundled npm-cli.js and falls back to the PATH shi
   const cli = npmInvocation({ execPath: 'C:/node/node.exe', platform: 'win32', exists: () => true, env: {} })
   assert.equal(cli.shell, false)
   assert.deepEqual(cli.prefix, [path.join('C:/node', 'node_modules', 'npm', 'bin', 'npm-cli.js')])
-  const onPath = path.join('C:/Program Files/nodejs', 'node_modules', 'npm', 'bin', 'npm-cli.js')
+  // PATH 分隔符随平台变化（冒号在 POSIX 上会把盘符切开），用 path.delimiter + 中立目录构造。
+  const nodeDir = path.join(os.tmpdir(), 'fake-nodejs')
+  const onPath = path.join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js')
   const fromPath = npmInvocation({
-    execPath: 'D:/dsh/DeepSeek Harness.exe',
+    execPath: path.join(nodeDir, 'DeepSeek Harness.exe'),
     platform: 'win32',
-    env: { PATH: 'C:/Program Files/nodejs' },
+    env: { PATH: nodeDir },
     exists: candidate => candidate === onPath,
   })
-  assert.deepEqual(fromPath, { file: 'D:/dsh/DeepSeek Harness.exe', prefix: [onPath], shell: false })
+  assert.deepEqual(fromPath, { file: path.join(nodeDir, 'DeepSeek Harness.exe'), prefix: [onPath], shell: false })
   const fallback = npmInvocation({ execPath: '/usr/bin/node', platform: 'win32', exists: () => false, env: {} })
   assert.deepEqual({ file: fallback.file, shell: fallback.shell }, { file: 'npm.cmd', shell: true })
   const posix = npmInvocation({ execPath: '/usr/bin/node', platform: 'linux', exists: () => false, env: {} })
