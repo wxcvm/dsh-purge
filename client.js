@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const h = react.createElement;
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 
-		const CLIENT_BUILD_ID = "da45f56199ddbff4";
+		const CLIENT_BUILD_ID = "fc903079b1b9cfc8";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -1175,6 +1175,16 @@ html:not([data-ds-dark-theme]) body:not([data-ds-dark-theme]) .dshp-restart-mask
 .dshp-dock-tab:hover{color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2))}
 .dshp-dock-tab.on{color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));font-weight:600;border-bottom-color:var(--dsw-alias-brand-primary,#6dbf8c);background:transparent}
 .dshp-dock-body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:transparent;border-radius:0 0 12px 12px}
+/* Shared narrow floating shell only; the native workspace and panel contents keep their own styles. */
+@media (max-width:560px){
+  .dshp-dock.dshp-floating-dock{left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;border-radius:0!important}
+  .dshp-floating-dock .dshp-dock-head{flex:0 0 auto;gap:6px;padding:6px 8px;cursor:default;touch-action:auto;min-width:0}
+  .dshp-floating-dock .dshp-dock-head b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dshp-floating-dock .dshp-dock-head button{flex:0 0 auto;white-space:nowrap;padding:6px 8px}
+  .dshp-floating-dock .dshp-dock-tabs{min-width:0;overflow-x:auto;touch-action:pan-x}
+  .dshp-floating-dock .dshp-dock-tab{flex:0 0 auto;white-space:nowrap}
+  .dshp-floating-dock .dshp-dock-resize,.dshp-floating-dock .dshp-dock-resize-l,.dshp-floating-dock .dshp-dock-resize-r,.dshp-floating-dock .dshp-dock-resize-b{display:none!important}
+}
 .dshp-dock-body .dshp-root{max-width:none;height:100%;flex:1;min-height:0;overflow:auto;background:transparent!important;padding:12px;gap:12px}
 .dshp-dock-body .dshp-panel{padding:12px}
 .dshp-dock-body .dshp-head{margin-bottom:12px}
@@ -6069,13 +6079,13 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			}
 		}
 
-		function scheduleComposerFill(sessionId, text, inputActions) {
+		function scheduleComposerFill(sessionId, text, inputActions, canFill = () => true) {
 			if (!sessionId || !text || isPluginDraft(text)) return () => {};
 			let stopped = false;
 			let filled = false;
 			const timers = [];
 			const tryFill = () => {
-				if (stopped) return;
+				if (stopped || !canFill()) return;
 				const current = liveDraft(sessionId, inputActions);
 				if (filled && current !== text) {
 					stopped = true;
@@ -6145,14 +6155,16 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			window.setTimeout(() => { drop(); }, 80);
 		}
 
-		async function openRewoundSession(sessions, sessionId) {
-			if (!sessionId) return;
+		async function openRewoundSession(sessions, sessionId, canNavigate = () => true) {
+			if (!sessionId) return false;
 			const workspace = rewindWorkspace;
 			let lastError = null;
 			for (let attempt = 0; attempt < 25; attempt += 1) {
+				if (!canNavigate()) return false;
 				if (sessions && typeof sessions.refresh === "function" && !sessionKnown(sessions, sessionId)) {
 					try { await sessions.refresh(); } catch (error) { lastError = error; }
 				}
+				if (!canNavigate()) return false;
 				const known = sessionKnown(sessions, sessionId);
 				if (known || typeof sessions?.open === "function") {
 					try {
@@ -6167,7 +6179,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						if (!workspace || selected === sessionId) {
 							await dropInheritedQueue(sessions, sessionId);
 							window.setTimeout(() => { dropInheritedQueue(sessions, sessionId); }, 250);
-							return;
+							return true;
 						}
 					} catch (error) {
 						lastError = error;
@@ -6513,22 +6525,45 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		function installRewindWatch(ctx) {
 			const sessions = ctx.sessions;
 			if (!sessions) return () => {};
+			let active = true;
+			let polling = false;
+			const foreground = () => active && !(typeof document !== "undefined" && document.querySelector("[data-global-panel]"));
 			const tick = async () => {
+				if (polling || !foreground()) return;
+				polling = true;
 				try {
 					const data = await apiJson("/dsh-purge/rewind");
-					if (!data || !data.sessionId || !data.at || data.at <= rewindSeenAt) return;
-					rewindSeenAt = data.at;
+					if (!foreground() || !data?.sessionId || !data.at || data.at <= rewindSeenAt) return;
 					const current = currentSessionId(sessions);
-					if (current && current !== data.parentId) return;
+					if (current && current !== data.parentId && current !== data.sessionId) {
+						rewindSeenAt = data.at;
+						return;
+					}
+					const canNavigate = () => {
+						const selected = currentSessionId(sessions);
+						return foreground() && data.at > rewindSeenAt &&
+							(!selected || selected === data.parentId || selected === data.sessionId);
+					};
+					if (current !== data.sessionId && !(await openRewoundSession(sessions, data.sessionId, canNavigate))) return;
+					if (!canNavigate()) return;
+					rewindSeenAt = data.at;
 					const text = isPluginDraft(data.text) ? "" : (data.text || "");
-					armComposerFill(data.sessionId, text);
-					scheduleComposerFill(data.sessionId, text);
-					await openRewoundSession(sessions, data.sessionId);
-					scheduleComposerFill(data.sessionId, text);
-				} catch { /* ignore */ }
+					const canFill = () => foreground() && rewindSeenAt === data.at &&
+						currentSessionId(sessions) === data.sessionId;
+					// Avoid arming shared draft storage when the user has typed in the new session.
+					const existing = liveDraft(data.sessionId);
+					if (canFill() && (!existing || existing === text)) {
+						armComposerFill(data.sessionId, text);
+						scheduleComposerFill(data.sessionId, text, undefined, canFill);
+					}
+				} catch { /* retry on the next foreground tick */ }
+				finally { polling = false; }
 			};
 			const timer = window.setInterval(tick, 1200);
-			return () => window.clearInterval(timer);
+			return () => {
+				active = false;
+				window.clearInterval(timer);
+			};
 		}
 
 		/* __DSH_PURGE_DRILL_BEGIN__ */
@@ -18915,7 +18950,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				setDock({ tab: "clean", authOpen: false, pending: "tab" });
 			};
 			const startDrag = (e) => {
-				if (st.maximized || e.button !== 0) return;
+				if (st.maximized || e.button !== 0 || window.matchMedia?.("(max-width:560px)")?.matches) return;
 				if (e.target && e.target.closest && e.target.closest("button,a,input,select,textarea,label")) return;
 				e.preventDefault();
 				const sx = e.clientX;
@@ -18998,7 +19033,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					? h(__dshPurgeDrill.Panel, { embedded: true })
 					: h("div", { style: { padding: 16, color: "var(--dsw-alias-label-secondary)" } }, t("dock.unauthorized")));
 			const panel = h("div", {
-				className: "dshp-dock",
+				className: "dshp-dock dshp-floating-dock",
 				"data-theme": dockTheme === "white" ? "white" : "dusk",
 				"data-open": st.open ? "1" : "0",
 				"data-maximized": st.maximized ? "1" : "0",

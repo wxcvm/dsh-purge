@@ -2,12 +2,44 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
-import { spawnSync } from 'node:child_process'
-import { checkUpstreams, githubUpstreamRequest } from '../lib/upstream-status.js'
+import { execFile, spawnSync } from 'node:child_process'
+import { promisify } from 'node:util'
+import { checkUpstreams, githubUpstreamError, githubUpstreamRequest } from '../lib/upstream-status.js'
 import { publicUpstreamRefs, updateProxy } from '../lib/update-network.js'
 import { proxyUrlOf } from '../lib/redteam/proxy-network.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+// A manual check can reuse an existing gh session after public API throttling.
+export function manualGithubRequest(direct, run = promisify(execFile)) {
+  let preferCli = false
+  async function fromCli(url) {
+    const target = new URL(url)
+    if (target.origin !== 'https://api.github.com' || target.username || target.password) throw new Error('unexpected upstream endpoint')
+    try {
+      const { stdout } = await run('gh', ['api', '--hostname', 'github.com', '--method', 'GET',
+        target.pathname.slice(1) + target.search], {
+        encoding: 'utf8', windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024,
+        env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+      })
+      const data = JSON.parse(stdout)
+      preferCli = true
+      return data
+    } catch (error) {
+      const status = Number(/\bHTTP (\d{3})\b/.exec(String(error.stderr || ''))?.[1] || 0)
+      throw githubUpstreamError(status || null, url, error.stdout)
+    }
+  }
+  return async url => {
+    if (preferCli) return fromCli(url)
+    try { return await direct(url) }
+    catch (error) {
+      if (![403, 429].includes(error.status)) throw error
+      try { return await fromCli(url) }
+      catch (fallback) { throw fallback.status ? fallback : error }
+    }
+  }
+}
+
 export async function main(argv) {
   let proxy = null, hostPackage = ''
   for (let i = 0; i < argv.length; i += 2) {
@@ -25,7 +57,7 @@ export async function main(argv) {
     if (pkg.name !== '@deepseek-ai/dsh-desktop-host') throw new Error('not a desktop host package')
     localHostVersion = pkg.version
   }
-  const result = await checkUpstreams({ request: githubUpstreamRequest(proxy), localHostVersion,
+  const result = await checkUpstreams({ request: manualGithubRequest(githubUpstreamRequest(proxy)), localHostVersion, inspectBranches: true,
     observePublic: source => publicUpstreamRefs(source, { proxyUrl: proxyUrlOf(proxy) || updateProxy() }),
     containsCommit: sha => {
       const r = spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { cwd: root, windowsHide: true, timeout: 5000, stdio: 'ignore' })

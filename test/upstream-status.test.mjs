@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { checkUpstreams, compareVersions, githubUpstreamRequest } from '../lib/upstream-status.js'
+import { manualGithubRequest } from '../scripts/check-upstream-updates.mjs'
 
 const sha = 'a'.repeat(40)
 const request = async url => url.includes('/commits/') ? { sha }
@@ -78,4 +79,120 @@ test('maintained reference is observed independently without changing required s
   } })
   assert.equal(unavailable.ok, true)
   assert.equal(unavailable.sources.find(row => row.id === 'maintained-reference').status, 'unavailable')
+})
+
+test('maintained references separate branch histories, a published Release and identical trees', async () => {
+  const def = 'b'.repeat(40), maint = 'c'.repeat(40), archive = 'd'.repeat(40), tag = 'e'.repeat(40)
+  const treeMain = 'f'.repeat(40), treeRelease = '1'.repeat(40), treeArchive = '2'.repeat(40)
+  const tagObject = '3'.repeat(40)
+  const prefix = 'https://api.github.com/repos/CallMeGuLab/dsh-purge-safe'
+  const urls = []
+  const found = await checkUpstreams({ inspectBranches: true, containsCommit: () => false,
+    request: async url => {
+      if (!url.startsWith(prefix)) return request(url)
+      urls.push(url)
+      const tail = url.slice(prefix.length)
+      if (!tail) return { default_branch: 'main' }
+      if (tail === '/commits/main') return { sha: def, commit: { tree: { sha: treeMain } } }
+      if (tail === '/branches?per_page=100&page=1') return [
+        { name: 'main', commit: { sha: def } },
+        { name: '2.0.2', commit: { sha: maint } },
+        { name: 'release/mirror', commit: { sha: maint } },
+        { name: 'archive', commit: { sha: archive } },
+      ]
+      if (tail === '/releases/latest') return {
+        tag_name: 'v2.0.2', draft: false, prerelease: false, published_at: '2026-11-22T08:37:04Z',
+      }
+      if (tail === '/git/ref/tags/v2.0.2') return { object: { type: 'tag', sha: tagObject } }
+      if (tail === '/git/tags/' + tagObject) return { object: { type: 'commit', sha: tag } }
+      if (tail === '/git/commits/' + maint) return { sha: maint, tree: { sha: treeRelease } }
+      if (tail === '/git/commits/' + tag) return { sha: tag, tree: { sha: treeRelease } }
+      if (tail === '/git/commits/' + archive) return { sha: archive, tree: { sha: treeArchive } }
+      if (tail === '/compare/' + def + '...' + maint) return { status: 'diverged', ahead_by: 3, behind_by: 8 }
+      if (tail === '/compare/' + def + '...' + archive) {
+        throw Object.assign(new Error('private upstream text'), { status: 404, code: 'UPSTREAM_NO_COMMON_ANCESTOR' })
+      }
+      throw new Error('Unexpected path: ' + tail)
+    } })
+  const ref = found.sources.find(source => source.id === 'maintained-reference')
+  assert.equal(ref.status, 'observed')
+  assert.equal(ref.refs.branchStatus, 'observed')
+  assert.equal(ref.refs.releaseStatus, 'observed')
+  assert.deepEqual(ref.refs.branches.map(branch => [branch.name, branch.isDefault, branch.historyToDefault.relation, branch.sameTreeAsLatestRelease]), [
+    ['main', true, 'identical', false], ['2.0.2', false, 'diverged', true],
+    ['release/mirror', false, 'diverged', true], ['archive', false, 'unrelated', false],
+  ])
+  assert.equal(ref.refs.latestRelease.head, tag)
+  assert.deepEqual(ref.refs.equivalentTrees, [{ tree: treeRelease, refs: [
+    { kind: 'branch', name: '2.0.2' }, { kind: 'branch', name: 'release/mirror' }, { kind: 'release', name: 'v2.0.2' },
+  ] }])
+  assert.equal(urls.filter(url => url.endsWith('/git/commits/' + maint)).length, 1)
+  assert.equal(urls.filter(url => url.endsWith('/compare/' + def + '...' + maint)).length, 1)
+  assert.equal(found.autoInstall, false)
+  assert.equal(found.sourceSwitch, false)
+  assert.ok(!JSON.stringify(found).includes('private upstream text'))
+})
+
+test('manual branch pagination retains observed heads when a later page fails', async () => {
+  const prefix = 'https://api.github.com/repos/CallMeGuLab/dsh-purge-safe'
+  const calls = []
+  const result = await checkUpstreams({ inspectBranches: true, request: async url => {
+    if (!url.startsWith(prefix)) return request(url)
+    calls.push(url)
+    const tail = url.slice(prefix.length)
+    if (!tail) return { default_branch: 'main' }
+    if (tail === '/commits/main') return { sha, commit: { tree: { sha: 'b'.repeat(40) } } }
+    if (tail === '/branches?per_page=100&page=1') return Array.from({ length: 100 }, (_, i) => ({
+      name: i === 0 ? 'main' : 'branch-' + i, commit: { sha },
+    }))
+    throw Object.assign(new Error('rate limit'), { status: 403 })
+  } })
+  const source = result.sources.find(r => r.id === 'maintained-reference')
+  assert.equal(result.ok, true)
+  assert.equal(source.status, 'observed')
+  assert.equal(source.refs.branchStatus, 'partial')
+  assert.equal(source.refs.releaseStatus, 'unavailable')
+  assert.equal(source.refs.branches.length, 100)
+  assert.ok(calls.some(url => url.endsWith('page=2')))
+  assert.equal(source.refs.latestRelease, null)
+})
+
+test('ordinary in-app status does not add branch or Release requests for the maintained reference', async () => {
+  const urls = []
+  const result = await checkUpstreams({ request: async url => { urls.push(url); return request(url) } })
+  const source = result.sources.find(r => r.id === 'maintained-reference')
+  assert.equal(source.refs, undefined)
+  assert.equal(urls.filter(url => url.includes('CallMeGuLab/dsh-purge-safe')).length, 2)
+})
+
+test('manual status can recover a throttled public observation with read-only GitHub CLI', async () => {
+  const paths = []
+  let direct = 0
+  const prefix = 'https://api.github.com/repos/CallMeGuLab/dsh-purge-safe'
+  const raw = 'private raw detail'
+  const cliRequest = manualGithubRequest(async () => {
+    direct++
+    throw Object.assign(new Error('rate limited'), { status: 403 })
+  }, async (bin, args, opts) => {
+    assert.equal(bin, 'gh')
+    assert.deepEqual(args.slice(0, 5), ['api', '--hostname', 'github.com', '--method', 'GET'])
+    assert.equal(opts.env.GH_PROMPT_DISABLED, '1')
+    paths.push(args[5])
+    if (args[5].includes('/compare/')) throw Object.assign(new Error('not found'), {
+      stdout: JSON.stringify({ message: 'No common ancestor between pinned commits: ' + raw }),
+      stderr: 'gh: Not Found (HTTP 404)',
+    })
+    return { stdout: JSON.stringify({ default_branch: 'main' }) }
+  })
+  assert.deepEqual(await cliRequest(prefix), { default_branch: 'main' })
+  const blob = 'c'.repeat(40)
+  await assert.rejects(cliRequest(prefix + '/compare/' + sha + '...' + blob), error => {
+    assert.equal(error.status, 404)
+    assert.equal(error.code, 'UPSTREAM_NO_COMMON_ANCESTOR')
+    assert.ok(!error.message.includes(raw))
+    return true
+  })
+  await assert.rejects(cliRequest('https://example.invalid/repo'), /unexpected upstream endpoint/)
+  assert.equal(direct, 1)
+  assert.equal(paths.length, 2)
 })
