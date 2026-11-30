@@ -305,6 +305,11 @@ test("global and local editors share a full-width page with model scope outside 
   assert.deepEqual(Array.from(columns.children, n => n.props.className),
     ["dshp-prompt-global", "dshp-prompt-local"]);
   for (const editor of columns.children) {
+    const compact = ui.nodes(editor).filter(n => n.props.className === "dshp-prompt-compact-settings");
+    assert.equal(compact.length, 1);
+    assert.equal(compact[0].type, "details");
+    assert.ok(!compact[0].props.open);
+    assert.match(JSON.stringify(compact[0].children[0]), /白名单(开启|关闭).*黑名单(开启|关闭)/);
     const scopes = ui.nodes(editor).filter(n => n.props.className === "dshp-prompt-model-scope");
     assert.equal(scopes.length, 1);
     assert.ok(ui.find(scopes[0], "textarea", "白名单模型 ID"));
