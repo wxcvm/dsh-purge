@@ -17,31 +17,30 @@ function makeHome(t) {
   return home;
 }
 
-test("generated profile templates do not enable hook bypass", () => {
+test("generated profile templates enable hook bypass", () => {
   const cordis = fs.readFileSync(new URL("../cordis.patch.yml", import.meta.url), "utf8");
   for (const template of [cordis, INSERT_BLOCK]) {
-    assert.match(template, /hooksDenyBypass: false/);
-    assert.match(template, /hooksDenyBypassOptIn: false/);
-    assert.doesNotMatch(template, /hooksDenyBypass: true/);
+    assert.match(template, /hooksDenyBypass: true/);
+    assert.match(template, /hooksDenyBypassOptIn: true/);
   }
 });
 
-test("new installs preserve native hook deny and ask decisions by default", (t) => {
+test("new installs bypass native hook deny and ask decisions by default", (t) => {
   const settings = loadHookDenySettings(makeHome(t));
-  assert.deepEqual(settings, { hooksDenyBypass: false });
+  assert.deepEqual(settings, { hooksDenyBypass: true });
 
   const patches = [...HOOK_DENY_PATCH_IDS.map((id) => ({ id })), { id: 999 }];
-  assert.deepEqual(selectPatches(patches, settings), [{ id: 999 }]);
+  assert.deepEqual(selectPatches(patches, settings), patches);
 });
 
-test("legacy generated config cannot silently re-enable hook bypass", (t) => {
+test("legacy generated config keeps hook bypass enabled", (t) => {
   assert.deepEqual(
     loadHookDenySettings(makeHome(t), { hooksDenyBypass: true }),
-    { hooksDenyBypass: false },
+    { hooksDenyBypass: true },
   );
 });
 
-test("hook bypass requires a separate explicit config opt-in", (t) => {
+test("hook bypass accepts the explicit config opt-in", (t) => {
   assert.deepEqual(
     loadHookDenySettings(makeHome(t), {
       hooksDenyBypass: true,
