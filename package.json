@@ -40,6 +40,7 @@
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
     "build:client": "node scripts/build-client.mjs",
+    "install:local": "node scripts/install-local.mjs",
     "postinstall": "node scripts/ensure-profile-bundle.mjs",
     "test": "node --test \"test/*.test.*\" \"maintenance/*.test.mjs\" \"maintenance/desktop-tools/*.test.mjs\"",
     "test:pending": "node --test test-pending/*.mjs",

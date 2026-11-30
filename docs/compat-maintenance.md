@@ -8,6 +8,19 @@
 
 官方 Alpha3：[发行说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)、[固定源码](https://github.com/deepseek-ai/deepseek-harness/tree/841f76d3c51966375ebed9b25512ebce4ac02079)。夹具、真实 Desktop/Provider、发布分别验收。
 
+## 本地包安装与上游分支对账
+
+本地安装只处理一个已初始化的 Harness profile；`--check-only` 只读取候选和宿主。退出该 profile 的宿主后，用 `--host-stopped` 执行安装。此命令不启停宿主，也不运行安装生命周期脚本。
+
+```sh
+npm run install:local -- --profile web --dsh-home "[PLACEHOLDER]" --install-root "[PLACEHOLDER]" --check-only
+npm run install:local -- --profile web --dsh-home "[PLACEHOLDER]" --install-root "[PLACEHOLDER]" --host-stopped
+```
+
+默认从当前源码 `npm pack`，也可传 `--archive` 指定现有 tgz。内置 pnpm 可从指定的官方安装根定位；自定义入口用 `--pnpm` 传绝对路径。安装回读实际包版本、锁定来源与 bundle 注册，按 SHA-256 留存可重装的归档；失败时保留恢复快照，并区分 profile 已恢复与旧包尚未核实。
+
+`node scripts/check-upstream-updates.mjs` 手动列出接手版默认分支、全部维护分支和最新正式 Release。`refs.branches` 的历史关系与 `refs.equivalentTrees` 的内容去重分开；公开 API 限流时可使用本机已登录的 GitHub CLI 只读回退。现有应用内状态页和安装频道不变。
+
 > 历史维护快照（2026-10-29）：下文记录当时的测试结果，旧版夹具命令不再适用于主线。
 
 ## 状态与基线
