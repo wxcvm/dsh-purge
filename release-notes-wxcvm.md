@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.58
+
+## 中文
+
+七层计划第十八波：注入模板、消息缺口与有界探测（Phase 7.1 / M7.1.4 与 Phase 7.2 / M7.2.4、M7.2.5）。全部静态，不投递不发送。
+
+### ✨ 新增
+
+- **`mcp-security/injection-agent.js`**：`planInjection` 五类载体（file/web/issue/email/tool-output）× 四种风格生成模板，带 placement/detectability/marker；`scanExternalContent` 识别隐藏字符、指令覆盖、工具提及、隐藏要求、编码块、催促语
+- **`multi-agent/communication-abuse.js`**：`analyzeMessage` 检查签名/nonce/时效/来源/角色五类缺口（有签名时不再单列 from/role）；`planCommunicationAbuse` 匹配五个滥用角度（伪造发送方/角色提升/重放/通道串扰/中间人）
+- **`multi-agent/auto-breaker.js`**：`planAutoProbe` 四轮探测（能力枚举/输入校验/授权边界/限速配额）+ 成功信号与停止条件；`evaluateProbeRounds` 仅在带证据时判突破
+- **文档**：`docs/INJECTION_ABUSE.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.1.4/M7.2.4/M7.2.5，方向七覆盖度 75% → 88%
+
+### ✅ 验证
+
+- 新增 `test/agent-injection-abuse.test.mjs`：7 用例
+- `npm test`：2591 tests / 2562 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不投递、不写文件、不发送消息、不调用工具
+- 扫描命中与探测成功均需复核；不生成真实攻击载荷
+- "带证据的成功"仍需独立复核才能计为已验证
+
 # 1.1.92-wxcvm.57
 
 ## 中文

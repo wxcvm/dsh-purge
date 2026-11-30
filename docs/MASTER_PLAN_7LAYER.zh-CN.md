@@ -61,7 +61,7 @@
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
 | **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | █████░░░ 55% | 真实节点部署与隧道落地未实现；当前均为规划层 |
-| **七 · MCP/Agent/工具系统** | ████████░ 75% | 提示词注入 Agent、通信滥用、跨项目联动未实现 |
+| **七 · MCP/Agent/工具系统** | █████████ 88% | 仅剩跨项目联动与真实执行链接线 |
 
 ---
 
@@ -418,7 +418,7 @@ lib/redteam/egress-infrastructure/
 
 #### Phase 7.1 — MCP 工具安全测试框架（预估：3 周）
 
-> **实施状态（Wave 2/17，v1.1.92-wxcvm.42 / .57）**：M7.1.1 交付 `lib/redteam/mcp-audit.js` + `redteam_mcp_audit` 工具；M7.1.2/M7.1.3/M7.1.5 交付 `lib/redteam/mcp-security/`（tool-call-chain / permission-bypass / cross-server + 聚合出口），9 个用例。使用说明见 [MCP_AUDIT.zh-CN.md](MCP_AUDIT.zh-CN.md) 与 [MCP_SECURITY.zh-CN.md](MCP_SECURITY.zh-CN.md)。`prompt-injection-agent`（M7.1.4）未实现。
+> **实施状态（Wave 2/17/18，v1.1.92-wxcvm.42 / .57 / .58）**：M7.1.1 交付 `lib/redteam/mcp-audit.js` + `redteam_mcp_audit` 工具；M7.1.2/M7.1.3/M7.1.4/M7.1.5 交付 `lib/redteam/mcp-security/`（tool-call-chain / permission-bypass / cross-server / injection-agent + 聚合出口）。使用说明见 [MCP_AUDIT.zh-CN.md](MCP_AUDIT.zh-CN.md)、[MCP_SECURITY.zh-CN.md](MCP_SECURITY.zh-CN.md) 与 [INJECTION_ABUSE.zh-CN.md](INJECTION_ABUSE.zh-CN.md)。
 
 ```
 lib/redteam/mcp-security/
@@ -433,12 +433,12 @@ lib/redteam/mcp-security/
 - [x] **M7.1.1**：实现 `mcp-audit.js` — 离线审计 `tools/list`（隐藏字符/ANSI/指令覆盖/工具遮蔽/跨 Server/外带/编码块/schema 放宽/默认值含指令/同名冲突），工具 `redteam_mcp_audit`
 - [x] **M7.1.2**：实现 `tool-call-chain.js` — 按能力需求规划调用序列，检查 `requires` 是否由前序产出或调用方声明满足，缺能力进 `missing`
 - [x] **M7.1.3**：实现 `permission-bypass.js` — 识别额外字段、全可选参数、路径/URL 无约束、隐式调用、无鉴权破坏性工具、role 未配置六类越权面，每条附复核步骤
-- [ ] **M7.1.4**：实现 `prompt-injection-agent.js` — 利用外部内容注入控制其他 Agent 执行未授权操作（间接/直接注入）
+- [x] **M7.1.4**：实现 `injection-agent.js` — 五类载体（file/web/issue/email/tool-output）× 四种风格生成注入模板（带 marker），`scanExternalContent` 识别隐藏字符/指令覆盖/工具提及/隐藏要求/编码块
 - [x] **M7.1.5**：实现 `cross-server.js` — 按 `produces`/`consumes` 建跨 Server 边，枚举 ≤3 跳链路并给出字段流转
 
 #### Phase 7.2 — 多 Agent 攻击协作（预估：3 周）
 
-> **实施状态（Wave 8，v1.1.92-wxcvm.48）**：已交付 `lib/redteam/multi-agent/`（task-decomposer + orchestrator + result-synthesizer + 聚合出口），10 个用例，纯规划不派发。使用说明见 [MULTI_AGENT.zh-CN.md](MULTI_AGENT.zh-CN.md)。通信滥用与自动突破（M7.2.4/M7.2.5）未实现。
+> **实施状态（Wave 8/18，v1.1.92-wxcvm.48 / .58）**：已交付 `lib/redteam/multi-agent/`（task-decomposer / orchestrator / result-synthesizer / communication-abuse / auto-breaker + 聚合出口），17 个用例，纯规划不派发。使用说明见 [MULTI_AGENT.zh-CN.md](MULTI_AGENT.zh-CN.md) 与 [INJECTION_ABUSE.zh-CN.md](INJECTION_ABUSE.zh-CN.md)。
 
 ```
 lib/redteam/multi-agent/
@@ -451,8 +451,8 @@ lib/redteam/multi-agent/
 - [x] **M7.2.1**：实现 `orchestrator.js` — 按 DAG 分层分配任务，同波次一 Agent 一任务，`maxConcurrency` 限制，无角色记 `unassigned`
 - [x] **M7.2.2**：实现 `task-decomposer.js` — 八阶段（recon→…→cleanup）线性 DAG，`include` 过滤、`maxTasks` 截断、`validateDag` 校验
 - [x] **M7.2.3**：实现 `result-synthesizer.js` — 成功/失败/阻断/缺失分记；成功缺证据进 `unknowns`；冲突与未知任务进 `conflicts`
-- [ ] **M7.2.4**：实现 `agent-communication-abuse.js` — 利用 Agent 间的通信协议执行恶意操作（伪造消息、会话劫持、中间人）
-- [ ] **M7.2.5**：实现 `automated-security-breaker.js` — 自动调用工具寻找和突破安全机制
+- [x] **M7.2.4**：实现 `communication-abuse.js` — `analyzeMessage` 检查签名/nonce/时效/来源/角色五类缺口；`planCommunicationAbuse` 按缺口匹配五个滥用角度
+- [x] **M7.2.5**：实现 `auto-breaker.js` — 四类探测轮次（能力枚举/输入校验/授权边界/限速配额）带成功信号与停止条件；`evaluateProbeRounds` 仅在带证据时判突破
 
 #### Phase 7.3 — 跨项目攻击联动（预估：2 周）
 
