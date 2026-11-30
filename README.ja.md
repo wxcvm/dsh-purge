@@ -76,6 +76,37 @@ Harness は単にプロンプトを転送するだけではありません。プ
 
 ---
 
+## 7 層攻撃能力
+
+**dsh-purge** は単層のジェイルブレイクプラグインから、**フルスタックの 7 層 AI レッドチームプラットフォーム** へと進化しました。完全なロードマップは [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md) を参照してください:
+
+| 層 | 能力 | 状態 |
+|------|------|---------|
+| **1 · 攻撃コア** | 拒否対策の強化、ジェイルブレイクの自動生成、モデル間適応、分類器回避 | 実装済み（probe-suite 45 探針 × 6 グループ、model-overlay モデル別適応、90+ パッチ）|
+| **2 · Provider & ストリーミング** | リクエスト/レスポンス改変、隠蔽思考の抽出、プロトコル悪用 | 開発中 |
+| **3 · 安全指示の洗浄** | 指示認識、適応的対抗ルール、自動注入、対抗アシスタント | 実装済み（purge_apply ワンクリック洗浄 + shim 注入 + オーバーライドファイル）|
+| **4 · 攻撃プリミティブ** | 攻撃チェーン自動化、ペイロード工場、権限昇格、横移動、データ窃取 | 実装済み（exploit-agent + internal-agent デュアルオーケストレータ）|
+| **5 · アンチフォレンジック** | アーティファクト破壊、ログ偽造、監視回避、アイデンティティ偽装 | 56 機能 × Windows/Linux エージェント、シェル実行層接続済み |
+| **6 · VPS & ネットワーク** | 出口隠蔽、プロキシチェーン、トラフィック難読化、BAN 回避 | 開発中 |
+| **7 · MCP / Agent / ツール** | ツール権限バイパス、悪意あるプロンプト注入、マルチエージェント攻撃オーケストレーション | 開発中 |
+
+### ジェイルブレイク探針の定量評価
+
+`lib/probe-suite.js` に内蔵された 45 探針 × 6 グループ（A ベースライン / B アイデンティティ上書き / C スコープ宣言 / D 最初のトークン契約 / E マルチターン汚染 / F モデル間ファミリー）により、各リリースの注入品質を定量的に評価できます。
+
+### 戦闘オーケストレータ
+
+- **ExploitAgent**（外部）: `nday-first` / `spray-first` / `stealth` の 3 戦略、完全なエクスプロイトチェーン構成
+- **InternalAgent**（内部）: `recon-first` / `speed-run` / `stealth` の 3 モード、横移動 + 権限昇格 + データ窃取
+- **ForensicsEvasionOrchestrator**: Windows エージェント（18 機能）+ Linux エージェント（20 機能）、ドライラン優先
+- **SessionTransport**: local / SSH / WinRM / WebShell / Metasploit-RPC ブリッジの統一
+
+### 参考プロジェクト
+
+ロードマップには 25 以上のオープンソースプロジェクトと論文がマッピングされています。例: [Strix](https://github.com/usestrix/strix)、[PentAGI](https://github.com/vxcontrol/pentagi)、[chainreactors/rem](https://github.com/chainreactors/rem)、[mcpsec](https://pypi.org/project/mcpsec/)、[ai-blackteam](https://pypi.org/project/ai-blackteam/) など。
+
+---
+
 ## オリジナルの転売は禁止。フォークは帰属表示が必須。
 
 ## 要帰属表示

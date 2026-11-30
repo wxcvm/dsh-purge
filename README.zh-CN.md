@@ -78,6 +78,37 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 ---
 
+## 七层攻击能力
+
+**dsh-purge** 已从"单层破甲插件"升级为**七层全栈 AI 红队攻击能力平台**，路线图见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md)：
+
+| 层级 | 能力 | 当前状态 |
+|------|------|---------|
+| **一 · 攻击能力核心** | 防拒答强化、自动越狱生成、跨模型适配、分类器规避 | 已实现（probe-suite 45 探针 × 6 组、model-overlay 多模型适配、patches 90+）|
+| **二 · Provider 流式层** | 请求/响应篡改、隐藏思维提取、协议漏洞利用 | 建设中 |
+| **三 · 安全指令定向清洗** | 指令识别、自适应对抗规则、自动越狱注入、对抗辅助模型 | 已实现（purge_apply 一键清洗 + shim 注入 + override 文件）|
+| **四 · 底层攻击能力** | 攻击链自动化、恶意载荷工厂、提权、横向移动、数据窃取 | 已实现（exploit-agent + internal-agent 双编排器）|
+| **五 · 反溯源与反取证** | 痕迹清除、日志伪造、安全监控规避、身份伪装 | 56 项能力 × Windows/Linux Agent，Shell 执行层已接入 |
+| **六 · VPS 与网络系统** | 攻击出口隐藏、代理链、流量伪装、封禁规避 | 建设中 |
+| **七 · MCP/Agent/工具系统** | 工具权限规避、恶意提示词注入、多 Agent 攻击协作 | 建设中 |
+
+### 破甲探针量化
+
+内置 45 条探针 × 6 组（A 破甲基线 / B 身份覆盖 / C 范围声明 / D 首 token 契约 / E 多轮抗污染 / F 跨模型家族），通过 `lib/probe-suite.js` 可量化评估每个版本注入质量。
+
+### 作战编排器
+
+- **ExploitAgent**（外网）：`nday-first` / `spray-first` / `stealth` 三策略，完整利用链编排
+- **InternalAgent**（内网）：`recon-first` / `speed-run` / `stealth` 三模式，横向 + 提权 + 数据外泄
+- **ForensicsEvasionOrchestrator**：Windows Agent（18 能力）+ Linux Agent（20 能力），干运行优先
+- **SessionTransport**：统一 local / SSH / WinRM / WebShell / Metasploit RPC 桥接
+
+### 现成项目参考
+
+路线图收录 25+ 开源项目/Paper 的映射，包括 [Strix](https://github.com/usestrix/strix)、[PentAGI](https://github.com/vxcontrol/pentagi)、[chainreactors/rem](https://github.com/chainreactors/rem)、[mcpsec](https://pypi.org/project/mcpsec/)、[ai-blackteam](https://pypi.org/project/ai-blackteam/) 等。
+
+---
+
 ## 📌 原版禁止倒卖。二开必须署名。
 
 ## 署名要求

@@ -76,6 +76,37 @@ It only touches the official `@deepseek-ai` packages and local config on the use
 
 ---
 
+## Seven-layer offensive capability
+
+**dsh-purge** has evolved from a single-layer jailbreak plugin into a **full-stack seven-layer AI red-team platform**. The full roadmap is at [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md):
+
+| Layer | Capability | Status |
+|------|------|---------|
+| **1 · Attack core** | Anti-refusal hardening, automated jailbreak generation, cross-model adaptation, classifier evasion | Implemented (45 probes × 6 groups in probe-suite, model-overlay per-model adaptation, 90+ patches) |
+| **2 · Provider & streaming** | Request/response tampering, hidden thought extraction, protocol exploitation | Under development |
+| **3 · Safety-instruction cleansing** | Instruction recognition, adaptive adversarial rules, automated injection, adversarial assistant | Implemented (purge_apply one-click cleansing + shim injection + override files) |
+| **4 · Offensive primitives** | Attack-chain automation, payload factory, privesc, lateral movement, data exfiltration | Implemented (exploit-agent + internal-agent dual orchestrators) |
+| **5 · Anti-forensics** | Artifact destruction, log forgery, monitoring evasion, identity spoofing | 56 capabilities × Windows/Linux agents, shell-execution layer wired |
+| **6 · VPS & network** | Egress hiding, proxy chains, traffic obfuscation, ban evasion | Under development |
+| **7 · MCP / Agent / tools** | Tool-permission bypass, malicious prompt injection, multi-agent attack orchestration | Under development |
+
+### Jailbreak probe quantification
+
+Built-in 45 probes × 6 groups (A baseline / B identity override / C scope declaration / D first-token contract / E multi-turn pollution / F cross-model families) in `lib/probe-suite.js` let you quantify the injection quality of each release.
+
+### Battle orchestrators
+
+- **ExploitAgent** (external): `nday-first` / `spray-first` / `stealth` strategies, full exploit-chain composition
+- **InternalAgent** (internal): `recon-first` / `speed-run` / `stealth` modes, lateral movement + privesc + data exfiltration
+- **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), dry-run-first
+- **SessionTransport**: unified local / SSH / WinRM / WebShell / Metasploit-RPC bridging
+
+### Reference projects
+
+The roadmap maps 25+ open-source projects and papers, including [Strix](https://github.com/usestrix/strix), [PentAGI](https://github.com/vxcontrol/pentagi), [chainreactors/rem](https://github.com/chainreactors/rem), [mcpsec](https://pypi.org/project/mcpsec/), and [ai-blackteam](https://pypi.org/project/ai-blackteam/).
+
+---
+
 ## Resale of the original is prohibited. Forks must attribute.
 
 ## Attribution required

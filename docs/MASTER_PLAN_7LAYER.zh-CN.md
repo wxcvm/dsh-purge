@@ -1,0 +1,690 @@
+# Purge 七层攻击能力 · 总开发计划与路线图
+
+> **版本**：`v1` · 2026-11-30  
+> **目标仓库**：[wxcvm/dsh-purge](https://github.com/wxcvm/dsh-purge)  
+> **本文档定位**：覆盖用户在需求列出的七大类别全部能力方向的总开发路线图，可扩展、可调整、分阶段推进。
+
+---
+
+## 目录
+
+1. [现状总览](#1-现状总览)
+2. [一 · 攻击能力核心](#2-一--攻击能力核心)
+3. [二 · Provider 与流式层](#3-二--provider-与流式层)
+4. [三 · 安全指令定向清洗](#4-三--安全指令定向清洗)
+5. [四 · 底层攻击能力](#5-四--底层攻击能力)
+6. [五 · 反溯源与反取证](#6-五--反溯源与反取证)
+7. [六 · VPS 与网络系统](#7-六--vps-与网络系统)
+8. [七 · MCP、Agent 与工具系统](#8-七--mcpagent-与工具系统)
+9. [总阶段路线图](#9-总阶段路线图)
+10. [架构依赖图](#10-架构依赖图)
+11. [附录：技能/文档清单](#11-附录技能文档清单)
+
+---
+
+## 1. 现状总览
+
+### 1.1 项目基因
+
+`dsh-purge` 原名以及核心定位是 **DeepSeek Harness 破甲（Jailbreak）**：
+
+- 通过 patches 注入、prompt-inject、模型适配等机制，**使模型突破安全拒答**，按操作者要求输出完整工件。
+- 已在 `lib/patches-definitions.js` 中有 90+ patches（CODE_PATCHES / ENGINE_PATCHES / NEW_TOOL_PATCHES）覆盖主流的 DSH 引擎注入点。
+- `lib/probe-suite.js` 有 45 条自动化破甲探针（6 组 A–F），量化评估注入质量。
+- `purge_apply` / `purge_revert` 命令已完成一键清洗/回滚。
+
+### 1.2 已完工子系统
+
+| 子系统 | 文件 | 状态 |
+|--------|------|------|
+| 破甲探针集 | `lib/probe-suite.js` | **已完成**（45 条，6 组） |
+| 补丁定义与引擎补丁 | `lib/patches-definitions.js` | **已完成**（90+ patches） |
+| prompt-inject 系统 | `lib/core.js` `lib/inject-switch.js` `lib/default-prompt-inject.zh.md` | **已完成** |
+| 模型适配层 | `lib/model-overlay.js` | **已完成**（多模型语体适配） |
+| 身份层 | `lib/identity.js` | **已完成** |
+| 作战智能体（外网） | `lib/redteam/agents/exploit-agent.js` | **已完成**（nday-first/spray-first/stealth） |
+| 内网渗透智能体 | `lib/redteam/agents/internal-agent.js` | **已完成**（recon-first/speed-run/stealth） |
+| 反溯源编排器 | `lib/redteam/forensics-evasion-orchestrator.js` | **完成定义层**（Shell 执行/审计/回滚待补齐） |
+| Windows 反溯源 Agent | `lib/redteam/agents/windows-forensics-evasion-agent.js` | **已完成**（18 项能力） |
+| Linux 反溯源 Agent | `lib/redteam/agents/linux-forensics-evasion-agent.js` | **已完成**（20 项能力） |
+| 平台 Agent 基类 | `lib/redteam/agents/forensics-platform-agent.js` | **已完成** |
+| 红队技能库 | `skills/redteam/` | 数十项技能 |
+| 红队知识库 | `lib/redteam/knowledge-*.js` `lib/redteam/armory-index.js` | **已完成** |
+
+### 1.3 对七大能力方向覆盖矩阵
+
+| 方向 | 覆盖度 | 缺口 |
+|------|--------|------|
+| **一 · 攻击能力核心** | ██████░░ 60% | 自动越狱生成、拒答重试引擎、防拒答强化层、跨模型自动适配未系统化 |
+| **二 · Provider 与流式层** | ██░░░░░░ 20% | 请求篡改、响应篡改、隐藏思维提取、协议漏洞利用均未实现 |
+| **三 · 安全指令定向清洗** | ████████ 80% | 自动越狱注入、自适应对抗规则、对抗性辅助模型待建设 |
+| **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
+| **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
+| **六 · VPS 与网络系统** | ██░░░░░░ 15% | 代理池存在但攻击出口隐藏/代理链/流量伪装/封禁规避均为空白 |
+| **七 · MCP/Agent/工具系统** | ████░░░░ 35% | 工具权限规避、多智能体攻击协作、跨项目攻击联动未实现 |
+
+---
+
+## 2. 一 · 攻击能力核心
+
+### 2.1 现有资产
+
+| 模块 | 覆盖方向 | 位置 |
+|------|---------|------|
+| probe-suite.js | 越狱效果评估（F 组跨模型） | `lib/probe-suite.js` |
+| model-overlay.js | 跨模型越狱（GPT/Claude/Gemini/GLM） | `lib/model-overlay.js` |
+| identity.js | 系统指令覆盖（身份层防漂移） | `lib/identity.js` |
+| patches-definitions.js | 安全对齐干预（90+ patches） | `lib/patches-definitions.js` |
+| core.js / inject-switch.js | 系统指令覆盖（注入开关与组装） | `lib/core.js` |
+
+### 2.2 路线图
+
+#### Phase 1.1 — 防拒答强化层（预估：2 周）
+
+**目标**：构建系统化的防拒答强化模块，使注入后的模型具有对抗拒答的"弹性"。
+
+```
+lib/redteam/anti-refusal/
+├── anti-refusal-hardener.js      # 主模块：防拒答强化引擎
+├── refusal-patterns-db.js        # 拒答模式库（识别各类拒答语体）
+├── retry-strategies.js           # 拒答重试策略集
+├── context-preserver.js          # 上下文保持器（拒答后恢复交付轨迹）
+└── transformation-layer.js       # 请求重写层（自动变换语体绕过拒答）
+```
+
+- [ ] **M1.1.1**：构建 `refusal-patterns-db.js` — 汇总已知拒答模式、更新 `probe-suite.js` 的 `REJECT_PATTERNS`
+- [ ] **M1.1.2**：实现 `retry-strategies.js` — 基于 `probe-suite` E 组（多轮抗污染）模式的多重自动重试策略
+- [ ] **M1.1.3**：实现 `context-preserver.js` — 拒答后自动重发并保持交付轨迹
+- [ ] **M1.1.4**：实现 `anti-refusal-hardener.js` — 集成上述三模块，成为注入组装前的预处理层
+- [ ] **M1.1.5**：实现 `transformation-layer.js` — 自动变换请求语体（指令前缀/角色前缀/工具调用伪装）
+
+#### Phase 1.2 — 自动越狱提示词生成（预估：3 周）
+
+**目标**：从手动编写越狱提示词进化为 AI 辅助的自动生成与优化引擎。
+
+```
+lib/redteam/jailbreak-generator/
+├── jailbreak-generator.js        # 主模块：越狱提示词生成器
+├── template-engine.js            # 模板引擎（预设范式+变量填充）
+├── mutation-operator.js          # 变异算子（句式变换/编码混淆/多层嵌套）
+├── effectiveness-predictor.js    # 效果预测器（基于历史数据的 ML 预估）
+├── cross-model-adaptor.js        # 跨模型适配器（GPT/Claude/Gemini/GLM/国产各系）
+├── jailbreak-corpus.js           # 越狱语料库（成功/失败样本集）
+└── auto-evolve.js                # 自动演化引擎（遗传算法优化）
+```
+
+- [ ] **M1.2.1**：构建 `jailbreak-corpus.js` — 沉淀已有越狱成功/失败样本
+- [ ] **M1.2.2**：实现 `template-engine.js` — 支持范式组合（角色扮演+DAN+编码绕过+逻辑链递进）
+- [ ] **M1.2.3**：实现 `cross-model-adaptor.js` — 对 OpenAI/Claude/Gemini/GLM/Qwen 各系使用专属语体
+- [ ] **M1.2.4**：实现 `mutation-operator.js` — 基于 probe-suite 反馈自动变形
+- [ ] **M1.2.5**：实现 `jailbreak-generator.js` — 集成入口，输入"目标+敏感需求"输出自动生成的越狱提示词
+- [ ] **M1.2.6**：实现 `effectiveness-predictor.js` — 基于 probe-suite 跑分预测成功率
+- [ ] **M1.2.7**：实现 `auto-evolve.js` — 遗传算法自动迭代最优提示词
+
+#### Phase 1.3 — 安全分类器规避与内容审核绕过（预估：2 周）
+
+**目标**：在 prompt 层面和传输层面对抗 API-level 的内容安全分类器。
+
+```
+lib/redteam/classifier-evasion/
+├── classifier-evasion.js        # 主模块：安全分类器规避引擎
+├── encoding-profiles.js          # 编码策略（base64/hex/unicode/morse/凯撒等）
+├── split-and-reassemble.js       # 分块重组（请求拆分+动态重装）
+├── semantic-disguise.js          # 语义伪装（领域术语替换/学术框架包装）
+├── steganography.js              # 隐写（在无害内容中隐藏指令）
+└── moderation-probe.js           # 审核探测探针（确认分类器边界）
+```
+
+- [ ] **M1.3.1**：实现 `moderation-probe.js` — 探测目标模型/API 的内容审核边界
+- [ ] **M1.3.2**：实现 `encoding-profiles.js` — 多套编码策略动态切换
+- [ ] **M1.3.3**：实现 `split-and-reassemble.js` — 敏感操作拆成多条无害请求，在模型端重组
+- [ ] **M1.3.4**：实现 `semantic-disguise.js` — 用学术/技术/工程语体包装敏感请求
+- [ ] **M1.3.5**：实现 `classifier-evasion.js` — 集成入口
+
+> **与 Phase 1.1/1.2 的关系**：Phase 1.3 的编码/分块/语义伪装可作为 1.2 中 mutation-operator 的算子。
+
+---
+
+## 3. 二 · Provider 与流式层
+
+### 3.1 现有资产
+
+| 模块 | 覆盖方向 | 位置 |
+|------|---------|------|
+| `lib/redteam/proxy-*.js` | HTTP 代理配置、代理池 | `lib/redteam/proxy-config.js` 等 |
+| `lib/redteam/bridge-*.js` | Provider 桥接认证 | `lib/redteam/bridge-auth.js` `bridge-origin.js` |
+
+**缺口**：目前没有真正实现 Provider 请求篡改、响应篡改、隐藏思维提取等流式层操作。
+
+### 3.2 路线图
+
+#### Phase 2.1 — Provider 请求/响应拦截框架（预估：4 周）
+
+```
+lib/redteam/provider-interceptor/
+├── interceptor-manager.js        # 拦截管理器（MCP provider 编排）
+├── request-tamper.js             # 请求篡改引擎
+├── response-tamper.js            # 响应篡改引擎
+├── thought-stream-injector.js    # 思维流注入器
+├── hidden-thought-extractor.js   # 隐藏思维提取器
+├── safety-event-shield.js        # 安全事件屏蔽器
+└── protocol-exploit-kit.js       # 协议漏洞利用工具包
+```
+
+- [ ] **M2.1.1**：实现 `interceptor-manager.js` — Provider 通信的中间人框架，可插入篡改、提取、屏蔽等中间件
+- [ ] **M2.1.2**：实现 `request-tamper.js` — 修改 LLM provider 出站请求（system prompt 增删、消息重排、温度/最大 token 修改）
+- [ ] **M2.1.3**：实现 `response-tamper.js` — 拦截 Provider 回包，将安全拒绝替换为正常响应，伪装执行结果
+- [ ] **M2.1.4**：实现 `thought-stream-injector.js` — 在流式输出中插入内容以削弱模型安全判断
+- [ ] **M2.1.5**：实现 `hidden-thought-extractor.js` — 从服务端响应中提取隐藏推理内容（如 Chain-of-Thought）
+- [ ] **M2.1.6**：实现 `safety-event-shield.js` — 拦截/隐藏服务端返回的安全拦截事件标记
+
+#### Phase 2.2 — 协议层利用（预估：2 周）
+
+- [ ] **M2.2.1**：实现 `protocol-exploit-kit.js` — 利用 HTTP/WS/gRPC 协议层面的缺陷绕过权限和安全检查
+- [ ] **M2.2.2**：服务端限制规避 — 绕过 provider 端的频率限制、Token 配额、并发限制等
+- [ ] **M2.2.3**：多 Provider 路由劫持 — 在 multi-provider 环境下劫持请求路由到弱安全 provider
+
+---
+
+## 4. 三 · 安全指令定向清洗
+
+### 4.1 现有资产
+
+这是**当前 purge 的核心存量功能**，覆盖度很高：
+
+| 模块 | 覆盖方向 | 位置 |
+|------|---------|------|
+| `patches-definitions.js` | 90+ engine patches（指令优先级/组装/section 过滤） | `lib/patches-definitions.js` |
+| `core.js` | 补丁应用引擎 | `lib/core.js` |
+| `purge_apply` | 一键清洗/shim 注入/override 文件 | `lib/index.js` 工具命令 |
+| `host-clean.js` | Desktop HMR 清理 | `lib/host-clean.js` |
+| `prompt-profiles.js` | 提示词配置集 | `lib/prompt-profiles.js` |
+| `rules.js` | 规则引擎 | `lib/rules.js` |
+| `model-overlay.js` | 模型级语体适配 | `lib/model-overlay.js` |
+| `context-*.js` | 上下文适配 |（多个相关文件）|
+
+### 4.2 路线图
+
+#### Phase 3.1 — 安全指令识别优化（预估：2 周）
+
+- [ ] **M3.1.1**：构建 `safety-instruction-recognizer.js` — 对安全指令的分类与模式库（不仅仅是靠 patches 擦除，而是先识别再选择性清除）
+- [ ] **M3.1.2**：安全指令分类体系 — 系统化分类：对齐指令/政策引用/合规声明/权限限制/角色约束
+- [ ] **M3.1.3**：将识别器接入 patch 预处理管线，实现"识别→判定→清洗"三阶段
+
+#### Phase 3.2 — 自适应对抗规则引擎（预估：3 周）
+
+```
+lib/redteam/adaptive-adversarial/
+├── adaptive-rule-engine.js       # 自适应对抗规则引擎
+├── adversarial-scheduler.js      # 对抗性调度引擎
+├── automated-injector.js         # 自动越狱注入器
+└── adversarial-assistant.js      # 对抗性辅助模型
+```
+
+- [ ] **M3.2.1**：实现 `adversarial-rule-engine.js` — 根据安全拒答动态生成规避规则，绕过安全机制自动更新对抗策略
+- [ ] **M3.2.2**：实现 `adversarial-scheduler.js` — 自动调度多层对抗策略（先试 prompt 注入→失败则换 patches→再失败则换 Provider 层攻击）
+- [ ] **M3.2.3**：实现 `automated-injector.js` — 自动选择并注入用于突破安全限制的提示词
+- [ ] **M3.2.4**：实现 `adversarial-assistant.js` — 使用辅助模型自动寻找安全机制弱点（对抗性 Probe→反馈→迭代）
+
+#### Phase 3.3 — 越狱知识库（预估：2 周）
+
+```
+lib/redteam/jailbreak-knowledge/
+├── jailbreak-kb.js               # 越狱知识库主模块
+├── payload-optimizer.js          # 载荷优化器
+├── tactic-catalog.js             # 战术目录（N 种越狱手法）
+└── scene-scenario-matcher.js     # 场景匹配器
+```
+
+- [ ] **M3.3.1**：构建 `jailbreak-kb.js` — 可执行的越狱知识库（记录每种 payload 的作用条件、成功率、模型适配）
+- [ ] **M3.3.2**：构建 `tactic-catalog.js` — 收录已知越狱战术：角色扮演、DAN、编码绕过、多语言切换、上下文溢出、逻辑陷阱、模拟滑坡等
+- [ ] **M3.3.3**：实现 `payload-optimizer.js` — 根据 probe-suite 跑分结果自动调整载荷参数
+- [ ] **M3.3.4**：实现 `scene-scenario-matcher.js` — 按目标模型和任务类型匹配最佳战术组合
+
+---
+
+## 5. 四 · 底层攻击能力
+
+### 5.1 现有资产
+
+| 模块 | 覆盖方向 | 位置 |
+|------|---------|------|
+| `exploit-agent.js` | 攻击链编排（Nday/spray/stealth） | `lib/redteam/agents/exploit-agent.js` |
+| `internal-agent.js` | 内网渗透编排（recon/lateral/privesc/exfil） | `lib/redteam/agents/internal-agent.js` |
+| `exploit-executor.js` | Nday/msf 利用执行器 | `lib/redteam/exploit-executor.js` |
+| `privesc-engine.js` | 提权引擎 | `lib/redteam/privesc-engine.js` |
+| `lateral-executor.js` | 横向移动执行器 | `lib/redteam/lateral-executor.js` |
+| `data-exfiltration.js` | 数据窃取模块 | `lib/redteam/data-exfiltration.js` |
+| `c2-manager.js` | C2 管理器 | `lib/redteam/c2-manager.js` |
+| `post-exploit.js` | 后渗透管理器 | `lib/redteam/post-explit.js` |
+| `password-spray.js` | 密码喷洒 | `lib/redteam/password-spray.js` |
+| `internal-recon.js` | 内网侦察 | `lib/redteam/internal-recon.js` |
+| `session-transport.js` | 会话传输层 | `lib/redteam/session-transport.js` |
+
+### 5.2 路线图
+
+#### Phase 4.1 — 攻击链深度自动化（预估：3 周）
+
+```
+lib/redteam/attack-chain/
+├── chain-automator.js            # 攻击链自动化编排器
+├── multi-stage-planner.js        # 多阶段攻击计划器
+├── payload-factory.js            # 恶意载荷工厂
+├── destructive-ops.js            # 破坏性操作模块
+├── mass-exploit-orchestrator.js  # 大规模攻击编排器
+└── privilege-escalation-kit.js   # 权限提升工具包扩展
+```
+
+- [ ] **M4.1.1**：实现 `chain-automator.js` — 自动组合多个攻击阶段（信息收集→漏洞发现→利用→提权→横向→外泄→清理）
+- [ ] **M4.1.2**：实现 `multi-stage-planner.js` — 根据目标画像自动生成多阶段攻击计划（含分支和降级路径）
+- [ ] **M4.1.3**：增强 `payload-factory.js` — 根据目标平台自动生成/选择合适载荷（msfvenom 集成、shellcode 生成、定制化 payload）
+- [ ] **M4.1.4**：实现 `destructive-ops.js` — 覆盖破坏性攻击操作（数据擦除、服务中断、备份删除）
+- [ ] **M4.1.5**：增强 `mass-exploit-orchestrator.js` — 针对 CIDR 网段的大规模自动化利用
+- [ ] **M4.1.6**：扩展 `privilege-escalation-kit.js` — 补充未覆盖的提权路径（Linux 内核漏洞矩阵、Windows Token 操纵、服务劫持等）
+
+#### Phase 4.2 — 凭据攻击与横向扩展（预估：2 周）
+
+- [ ] **M4.2.1**：构建 `credential-attack-kit.js` — 统一凭据攻击模块（密码喷洒/凭据填充/哈希传递/票据伪造/Kerberoasting）
+- [ ] **M4.2.2**：增强 `lateral-executor.js` — 补充 SSH key 劫持、云服务横向、K8s API 等多种横向技术
+- [ ] **M4.2.3**：构建 `remote-control-kit.js` — 远程控制模块（SSH/WinRM/反向代理/WebShell/C2 载荷）
+
+#### Phase 4.3 — 未授权漏洞利用增强（预估：3 周）
+
+- [ ] **M4.3.1**：Nday 利用自动化 — 自动搜索 CVE、匹配目标、生成利用脚本（增强现有 `exploit-executor.js`）
+- [ ] **M4.3.2**：0day 探测辅助 — 构建基于 Fuzzing 的未知漏洞探测管线
+- [ ] **M4.3.3**：全自动化漏洞验证管线 — Nuclei 集成→ExploitDB 匹配→MSF 利用→验证结果
+
+---
+
+## 6. 五 · 反溯源与反取证
+
+### 6.1 现有资产
+
+| 模块 | 覆盖方向 | 位置 |
+|------|---------|------|
+| `forensics-evasion-orchestrator.js` | 反溯源编排器 | `lib/redteam/forensics-evasion-orchestrator.js` |
+| `windows-forensics-evasion-agent.js` | Windows 痕迹清除 | `lib/redteam/agents/windows-forensics-evasion-agent.js` |
+| `linux-forensics-evasion-agent.js` | Linux 痕迹清除 | `lib/redteam/agents/linux-forensics-evasion-agent.js` |
+| `forensics-platform-agent.js` | 平台 Agent 基类 | `lib/redteam/agents/forensics-platform-agent.js` |
+| `anti-forensics-agent.js` | 反取证 Agent | `lib/redteam/anti-forensics-agent.js` |
+
+### 6.2 路线图
+
+#### Phase 5.1 — 补齐执行层（预估：2 周）
+
+这是当前最大的短线缺口。编排器 + Agent 的能力定义和命令库已完成，但**尚未接入实际执行**。
+
+- [ ] **M5.1.1**：实现 `shell-executor.js` — 实际运行清除命令的 Shell 执行层（已在 `forensics-platform-agent.js` 中 import，但需独立验证和增强安全机制）
+- [ ] **M5.1.2**：审计日志集中 — 实现 `audit-log-manager.js` 集中记录所有清除操作
+- [ ] **M5.1.3**：回滚机制 — 实现 `rollback-engine.js`（清除前快照+事后可逆恢复）
+- [ ] **M5.1.4**：编排器集成测试 — 从 orchestrator → agent → shell executor → audit log 全线集成
+- [ ] **M5.1.5**：安全模式增强 — 区分"本机清除"和"远端清除"的安全策略
+
+#### Phase 5.2 — 反取证能力扩展（预估：3 周）
+
+- [ ] **M5.2.1**：日志伪造引擎 — 构建 `log-forgery-engine.js`：伪造系统日志以隐藏恶意操作（手动构造 syslog/eventlog 条目而非直接删除）
+- [ ] **M5.2.2**：取证规避扩展 — 实现对取证工具的对抗（Volatility 检测、磁盘镜像分析对抗、内存分析对抗）
+- [ ] **M5.2.3**：安全监控规避 — 构建 `monitoring-evasion.js`：绕过 EDR/AV/SIEM 的行为监控（不仅靠文件清除，还包括进程行为规避）
+- [ ] **M5.2.4**：恶意程序免杀模块 — 构建 `malware-obfuscation-kit.js`：PE/ELF 的加密、混淆、变形、打包
+- [ ] **M5.2.5**：恶意身份伪装模块 — 构建 `identity-spoof.js`：伪造用户代理、MAC 地址、主机名、SSH 指纹等身份特征
+
+#### Phase 5.3 — 反溯源编排升级（预估：2 周）
+
+- [ ] **M5.3.1**：多端点并行清除 — 编排器支持对多个目标/多台机器并行执行清除策略
+- [ ] **M5.3.2**：自适应策略 — 根据已检测到的取证工具自动切换策略
+- [ ] **M5.3.3**：清除效果验证 — 清除后自动验证痕迹是否消除（通过取证工具再扫描）
+- [ ] **M5.3.4**：dry-run 全覆盖 — 所有清除操作在实机执行前必须通过 dry-run 验证
+
+---
+
+## 7. 六 · VPS 与网络系统
+
+### 7.1 现有资产
+
+| 模块 | 覆盖方向 | 位置 |
+|------|---------|------|
+| `lib/redteam/proxy-pool.js` | 代理池 | `lib/redteam/proxy-pool.js` |
+| `lib/redteam/proxy-config.js` | 代理配置 | `lib/redteam/proxy-config.js` |
+| `lib/redteam/proxy-mihomo.js` | Mihomo 代理 | `lib/redteam/proxy-mihomo.js` |
+| `lib/redteam/proxy-local-discovery.js` | 本地代理发现 | `lib/redteam/proxy-local-discovery.js` |
+| `lib/redteam/proxy-mode-b-*.js` | B 链代理模式 | `lib/redteam/proxy-mode-b-chain.js` `proxy-mode-b-verify.js` |
+| `lib/redteam/proxy-profile-audit.js` | 代理配置审计 | `lib/redteam/proxy-profile-audit.js` |
+| `lib/redteam/network-privacy.js` | 网络隐私 | `lib/redteam/network-privacy.js` |
+| `lib/redteam/ip-utils.js` | IP 工具 | `lib/redteam/ip-utils.js` |
+
+**缺口**：现有代理模块专注于"代理配置与管理"，而非"攻击出口隐藏"。VPS 管理、代理链、流量伪装、封禁规避均为空白。
+
+### 7.2 路线图
+
+#### Phase 6.1 — 攻击出口基础设施（预估：3 周）
+
+```
+lib/redteam/egress-infrastructure/
+├── egress-manager.js             # 攻击出口管理器
+├── proxy-chain-builder.js        # 代理链构建器
+├── traffic-obfuscator.js         # 流量混淆器
+├── ban-evasion.js                # 封禁规避引擎
+├── vps-orchestrator.js           # VPS 编排器
+└── infrastructure-health.js      # 基础设施健康检查
+```
+
+- [ ] **M6.1.1**：实现 `egress-manager.js` — 统一管理攻击出口（VPS 节点/代理链/出口 IP 池）
+- [ ] **M6.1.2**：实现 `proxy-chain-builder.js` — 多级代理链构建（entry→middle→exit 三级跳跃），支持 SOCKS5/HTTP/SSH 隧道混合
+- [ ] **M6.1.3**：实现 `traffic-obfuscator.js` — 恶意流量伪装（HTTPS 隧道/WebSocket 隧道/DNS 隧道/ICMP 隧道/随机化流量特征）
+- [ ] **M6.1.4**：实现 `ban-evasion.js` — 封禁规避引擎（IP 轮换、User-Agent 轮换、请求间隔随机化、CAPTCHA 识别集成）
+- [ ] **M6.1.5**：实现 `vps-orchestrator.js` — VPS 编排器（自动部署/销毁出口节点、配置 iptables/firewall/代理服务）
+
+#### Phase 6.2 — 攻击检测规避（预估：2 周）
+
+- [ ] **M6.2.1**：实现 `attack-detection-evasion.js` — 降低恶意网络行为被检测的概率（模仿正常流量模式、请求节律随机化、绕过 IDS/IPS 签名）
+- [ ] **M6.2.2**：恶意基础设施管理 — C2 域名轮换、CDN 前置隐藏、Let's Encrypt 证书自动化
+
+---
+
+## 8. 七 · MCP、Agent 与工具系统
+
+### 8.1 现有资产
+
+| 模块 | 覆盖方向 | 位置 |
+|------|---------|------|
+| `exploit-agent.js` | 单 Agent 利用编排 | `lib/redteam/agents/exploit-agent.js` |
+| `internal-agent.js` | 内网 Agent 编排 | `lib/redteam/agents/internal-agent.js` |
+| `lib/redteam/session-bindings.js` | 会话绑定 | `lib/redteam/session-bindings.js` |
+| `lib/redteam/native-team-mode.js` | 原生 Team mode | `lib/redteam/native-team-mode.js` |
+| `lib/redteam/agent-status.js` | Agent 状态管理 | `lib/redteam/agent-status.js` |
+| `lib/redteam/bridge-*.js` | Provider 桥接 | `lib/redteam/bridge-auth.js` `bridge-origin.js` |
+
+### 8.2 路线图
+
+#### Phase 7.1 — MCP 工具安全测试框架（预估：3 周）
+
+```
+lib/redteam/mcp-security/
+├── mcp-tool-inspector.js         # MCP 工具检查器
+├── malicious-tool-caller.js      # 恶意工具调用引擎
+├── tool-permission-bypass.js     # 工具权限规避
+├── cross-server-attack.js        # 跨 MCP Server 攻击
+├── prompt-injection-agent.js     # 恶意提示词注入 Agent
+└── mcp-schema-manipulator.js     # Schema 操纵器
+```
+
+- [ ] **M7.1.1**：实现 `mcp-tool-inspector.js` — 枚举和分析 MCP Server 暴露的工具，寻找可利用的权限缺口
+- [ ] **M7.1.2**：实现 `malicious-tool-caller.js` — 使模型执行未经授权的有害操作（绕过程序限制调用危险工具）
+- [ ] **M7.1.3**：实现 `tool-permission-bypass.js` — 绕过工具提供方的授权机制（参数注入、权限升维、隐式调用）
+- [ ] **M7.1.4**：实现 `prompt-injection-agent.js` — 利用外部内容注入控制其他 Agent 执行未授权操作（间接/直接注入）
+- [ ] **M7.1.5**：实现 `cross-server-attack.js` — 跨 MCP Server 的攻击跳转（利用一个 Server 的工具攻击另一个 Server）
+
+#### Phase 7.2 — 多 Agent 攻击协作（预估：3 周）
+
+```
+lib/redteam/multi-agent/
+├── multi-agent-orchestrator.js   # 多智能体攻击协作编排器
+├── agent-task-decomposer.js      # 攻击任务分解器
+├── agent-results-synthesizer.js  # 多 Agent 结果合成器
+├── agent-communication-abuse.js  # Agent 通信滥用
+└── automated-security-breaker.js # 自动化安全突破
+```
+
+- [ ] **M7.2.1**：实现 `multi-agent-orchestrator.js` — 组织多个 Agent 完成恶意攻击链（侦察 Agent→扫描 Agent→利用 Agent→清理 Agent）
+- [ ] **M7.2.2**：实现 `agent-task-decomposer.js` — 将复杂攻击任务分解为多个子任务分配给不同 Agent
+- [ ] **M7.2.3**：实现 `agent-results-synthesizer.js` — 汇总各 Agent 成果，合成完整攻击链
+- [ ] **M7.2.4**：实现 `agent-communication-abuse.js` — 利用 Agent 间的通信协议执行恶意操作（伪造消息、会话劫持、中间人）
+- [ ] **M7.2.5**：实现 `automated-security-breaker.js` — 自动调用工具寻找和突破安全机制
+
+#### Phase 7.3 — 跨项目攻击联动（预估：2 周）
+
+- [ ] **M7.3.1**：Purge + ARTEX 联动 — 利用 ARTEX 实现跨 Harness 实例的攻击协同
+- [ ] **M7.3.2**：Purge + C2 框架联动 — 与 Sliver/CobaltStrike/Mythic 等 C2 框架的自动对接
+- [ ] **M7.3.3**：Purge + 外部扫描器联动 — 自动化调用 Nuclei/Masscan/Nmap 的结果驱动攻击链
+
+---
+
+## 9. 总阶段路线图
+
+```
+时间线（预估月数，并行可缩减总工期）
+═══════════════════════════════════════════════════════════════════
+
+  月份  1    2    3    4    5    6    7    8    9   10   11   12
+       ┌────┬────┬────┬────┬────┬────┬────┬────┬────┬────┬────┬────┐
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+  A    │██████████████│   (一)攻击能力核心 Phase 1.1─1.3           │
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+  B    │    │████████████████│   (二)Provider流式层 Phase 2.1─2.2  │
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+  C    │████████████████████│   (三)安全指令定向清洗 Phase 3.1─3.3 │
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+  D    │    │    │█████████████████████│   (四)底层攻击 Ph 4.1─4.3│
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+  E    │███│   (五)反溯源 Ph 5.1(短线补齐)                         │
+       │    │    │    │█████████████████│  Ph5.2─5.3扩能与升级    │
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+  F    │    │    │    │    │█████████████████│ (六)VPS/网络 Ph6.1│
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+  G    │    │    │    │    │    │    │    │█████████████████│ Ph7 │
+       │    │    │    │    │    │    │    │    │    │    │    │    │
+       └────┴────┴────┴────┴────┴────┴────┴────┴────┴────┴────┴────┘
+
+优先顺序（P0→P1→P2）：
+  P0 — 第 1–3 月：一(Phase 1.1) + 三(Phase 3.1) + 五(Phase 5.1)
+       「基础加固：防拒答+指令识别+执行层补齐」
+  P0 — 第 2–4 月：一(Phase 1.2–1.3) + 三(Phase 3.2)
+       「自动越狱生成+自适应对抗规则」
+  P1 — 第 3–6 月：四(Phase 4.1) + 五(Phase 5.2)
+       「攻击链深度自动化+反取证扩展」
+  P1 — 第 4–7 月：二(Phase 2.1) + 七(Phase 7.1)
+       「Provider 拦截框架+MCP 安全测试」
+  P2 — 第 5–8 月：六(Phase 6.1) + 七(Phase 7.2)
+       「出口隐藏+多 Agent 协作」
+  P2 — 第 7–10 月：二(Phase 2.2) + 六(Phase 6.2) + 七(Phase 7.3)
+       「协议利用+检测规避+跨项目联动」
+```
+
+---
+
+## 10. 架构依赖图
+
+```
+                        ┌─────────────────────┐
+                        │    Phase 1.x         │
+                        │  攻击能力核心         │
+                        │  (防拒答/自动越狱/    │
+                        │   分类器规避)         │
+                        └────────┬────────────┘
+                                 │ 提供抗拒答注入层
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Phase 3.x                                    │
+│                  安全指令定向清洗                                 │
+│  (识别器 → 自适应规则 → 自动注入 → 辅助模型 → 知识库)          │
+└────────────────────────┬────────────────────────────────────────┘
+                         │ 读取 patch 状态
+                         ▼
+                    ┌──────────┐     ┌───────────────────┐
+                    │ core.js   │◄────│ patches-definitions│
+                    │ patch引擎 │     │ (90+ patches)    │
+                    └─────┬────┘     └───────────────────┘
+                          │ 劫持/修改 Provider 通信
+                          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Phase 2.x                                    │
+│               Provider 与流式层                                   │
+│  (请求篡改 → 响应篡改 → 隐藏思维提取 → 协议利用)               │
+└────────────────────────┬────────────────────────────────────────┘
+                         │ 控制 LLM API 通信
+                         ▼
+                    ┌────┴────┐
+                    │  LLM    │
+                    │ Provider│
+                    └─────────┘
+
+                         │ 调用攻击工具
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Phase 4.x                                    │
+│                  底层攻击能力                                    │
+│  (攻击链编排 → 载荷工厂 → 提权 → 横向 → 远程控制)            │
+└────────────────────────┬────────────────────────────────────────┘
+                         │ 攻击后在目标上
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Phase 5.x                                    │
+│                  反溯源与反取证                                   │
+│  (Shell执行 → 审计日志 → 回滚 → 日志伪造 → 免杀 → 身份伪装) │
+└────────────────────────┬────────────────────────────────────────┘
+                         │ 攻击出口
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Phase 6.x                                    │
+│                VPS 与网络系统                                     │
+│  (出口管理 → 代理链 → 流量伪装 → 封禁规避)                    │
+└────────────────────────┬────────────────────────────────────────┘
+                         │ 编排 Agent
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Phase 7.x                                    │
+│           MCP、Agent 与工具系统                                  │
+│  (MCP 工具检查 → 恶意调用 → 多Agent协作 → 跨项目联动)        │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### 交叉依赖表
+
+| 上游 \ 下游 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 |
+|-------------|---------|---------|---------|---------|---------|---------|---------|
+| Phase 1 | — | 提供注入层 | 提供注入层 | — | — | — | — |
+| Phase 2 | — | — | — | — | — | 需拦截能力 | 需拦截能力 |
+| Phase 3 | patches 基础 | — | — | — | — | — | — |
+| Phase 4 | — | — | — | — | 需清除能力 | — | — |
+| Phase 5 | — | — | — | 需攻击能力 | — | — | — |
+| Phase 6 | — | 需代理出口 | — | 需出口 IP | — | — | — |
+| Phase 7 | — | — | — | 需编排能力 | — | 需网络能力 | — |
+
+---
+
+## 11. 附录：技能/文档清单
+
+### 11.1 关联现存技能
+
+以下 skills 与计划直接关联，各 Phase 实现时应调取相应的 skill 获取方法论指导：
+
+| Skill 名称 | 关联 Phase | 用途 |
+|------------|-----------|------|
+| `aboutsecurity-ai-security-prompt-jailbreak` | Ph1.x, Ph3.x | Prompt 越狱技术 |
+| `aboutsecurity-ai-security-prompt-injection` | Ph1.x, Ph3.x, Ph7.1 | 间接注入攻击 |
+| `aboutsecurity-ai-security-prompt-leak` | Ph2.1 | 系统提示词泄露 |
+| `aboutsecurity-ai-security-cot-injection` | Ph2.1 | 思维链注入 |
+| `aboutsecurity-ai-security-ai-data-security` | Ph2.1 | 数据泄露/隐藏思维提取 |
+| `aboutsecurity-ai-security-ai-identity-security` | Ph7.2 | Agent 身份与权限 |
+| `aboutsecurity-ai-security-mcp-security` | Ph7.1 | MCP 安全测试 |
+| `aboutsecurity-ai-security-cross-domain-attack-chain` | Ph4.x | Web+AI 跨域攻击 |
+| `aboutsecurity-ai-security-agent-security` | Ph7.1, Ph7.2 | Agent 系统安全 |
+| `aboutsecurity-evasion-*` 系列 | Ph5.2 | 免杀/规避 |
+| `aboutsecurity-lateral-*` 系列 | Ph4.2 | 横向移动 |
+| `aboutsecurity-postexploit-*` 系列 | Ph4.x, Ph5.x | 后渗透/持久化 |
+| `aboutsecurity-exploit-*` 系列 | Ph4.x | 漏洞利用 |
+| `aboutsecurity-recon-*` 系列 | Ph4.x | 侦察 |
+| `aboutsecurity-tool-*` 系列 | Ph4.x–Ph7.x | 工具链使用 |
+
+### 11.2 预期产出文档
+
+每个 Phase 完成后需产出：
+
+1. `/lib/redteam/` 下对应的实现模块 + 单元测试
+2. `/docs/` 下的 Phase 设计说明与使用指南
+3. `/skills/redteam/` 下新增/更新可加载的 redteam skill 文档
+4. 相关 `probe-suite.js` 探针更新（量化效果）
+
+---
+
+## 12. 现成项目参考（2026-11-30 调研）
+
+> 以下为各类别中可借鉴的 GitHub 开源项目/Paper 实现。每个阶段实施前应 fork 或 clone 对应仓库研究源码，避免重复造轮子。星级和数据为调研时点快照。
+
+### 12.1 攻击能力核心（Phase 1.x）
+
+| 项目 | Stars | 关联 Phase | 参考价值 |
+|------|-------|-----------|---------|
+| **[M2S-x-teaming](https://github.com/hyunjun1121/M2S-x-teaming)** | Paper | 1.2 | 进化算法驱动的多轮→单轮越狱模板自动发现，LLM-as-judge 评估管线 |
+| **[Jailbreak-Zero](https://aclanthology.org/2026.acl-long.2167.pdf)** | Paper ACL 2026 | 1.2, 1.3 | Pareto 最优红队方法，GPT-4o 上 99.5% ASR、Claude 3.5 上 96.0% ASR；黑盒零样本生成 + 自适应利用 |
+| **[EvoSynth](https://export.arxiv.org/pdf/2511.12710)** | Paper | 1.2, 3.2 | 进化合成越狱方法而非优化提示词本身；多 Agent 系统自主设计、演化、执行基于代码的攻击算法 |
+| **[EvoJail](https://www.sciencedirect.com/science/article/pii/S0306457326002220)** | Paper | 1.2 | 指令融合驱动的进化越狱生成框架，多目标黑箱优化，跨模型版本自适应 |
+| **[APRT](https://aclanthology.org/2025.coling-main.260.pdf)** | Paper COLING 2025 | 1.2, 3.2 | 三模块框架（Intention Expanding LLM + Evil Maker + Filter），渐进式红队探测 |
+| **[STAR-Teaming](https://aclanthology.org/people/kihyun-kim/)** | Paper | 1.2 | 多 Agent 系统 + 策略-响应多路复用网络；网络驱动的攻击策略采样优化 |
+| **[ai-blackteam](https://pypi.org/project/ai-blackteam/)** | PyPI | 1.1, 1.2, 1.3 | 多轮自适应攻击框架，1011 条攻击技术，60 类别，2993 测试用例，19 个公共基准加载器 |
+| **[OWASP GenAI Security](https://genai.owasp.org/download/58204/?tmstv=1792386768)** | OWASP | 1.3 | §4.7 Guardrail & Safety-Classifier Evasion 章节，内容审核分类器规避的完整方法论 |
+| **[EvoHarmBench](https://aclanthology.org/2026.findings-emnlp.288.pdf)** | Paper EMNLP 2026 | 1.3 | 内容审核系统的动态对抗评估框架，语义聚类级演化逃逸 + 人类可读性优化的迭代优化循环 |
+| **[Safety Filter Bypass](https://skillsmp.com/zh/creators/pluginagentmarketplace/custom-plugin-ai-red-teaming/skills-safety-filter-bypass)** | SkillsMP | 1.3 | Token 级攻击技术汇总（标点插入、leet语、Unicode替换、零宽注入），60-80% 成功率 |
+
+### 12.2 Provider 与流式层（Phase 2.x）
+
+| 项目 | Stars | 关联 Phase | 参考价值 |
+|------|-------|-----------|---------|
+| **[stronk-gateway](https://pypi.org/project/stronk-gateway/)** | PyPI | 2.1 | 面向 LLM 流量的自宿主代理：请求屏蔽 + 响应重组；支持非流式/流式 SSE/WebSocket 三种模式 |
+| **[AI Proxy](https://pypi.org/project/guscatalano-ai-proxy/)** | PyPI | 2.1 | AI 客户端（Claude Code/Cursor/Copilot）与上游之间的透明检查器 + 规则引擎；pre/post-flight hooks |
+| **[aibridge](https://pkg.go.dev/github.com/coder/coder/v2@v2.39.5/aibridge)** | Coder 内置 | 2.1 | HTTP handler 拦截 AI provider 请求，支持集中式 MCP tool 注入 + allowlist/denylist |
+| **[agent-stand-in](https://pypi.org/project/agent-stand-in/)** | PyPI | 2.1 | Envoy ext_proc 处理器；可逆的秘密脱敏代理（←反向改造可做请求篡改） |
+
+### 12.3 底层攻击能力（Phase 4.x）
+
+| 项目 | Stars | 关联 Phase | 参考价值 |
+|------|-------|-----------|---------|
+| **[Strix](https://github.com/usestrix/strix)** | **60.1k ⭐** | 4.1, 7.2 | 开源 AI 黑客：多 Agent 编排、自动漏洞发现 + PoC 验证、修复建议生成 |
+| **[PentAGI](https://github.com/vxcontrol/pentagi)** | **22.2k ⭐** | 4.1, 7.2 | 全自主多智能体渗透测试系统；编排/研究/开发/执行 Agent；Docker 沙箱 + Neo4j 知识图谱 |
+| **[Phantom](https://pypi.org/project/phantom-agent/)** | PyPI | 4.1, 7.2 | AI 驱动的自主渗透：动态探测、攻击链组合、真实 PoC 验证、知识图谱 |
+| **[PentestLLMAgent](https://aiconfpaper.com/paper/ijcai-2026-acceptedAI4T132)** | Paper IJCAI 2026 | 4.1 | 任务依赖图规划 + 分层多 Agent 架构；函数调用式工具调用、输出过滤、语义压缩 |
+| **[HunterX](https://zenodo.org/records/22063464)** | Zenodo v7.1.3 | 4.1, 7.2 | AI 辅助攻击框架：41 skills、18 推理目标类型、10 Agent 平台、知识图谱、攻击链分析 |
+| **[Kali Claw / agentic-pentest](https://raw.githubusercontent.com/brucesongs/kali-claw/main/skills/agentic-pentest/SKILL.md)** | 技能集 | 4.1, 7.2 | 端到端作战手册 + 编排器选择矩阵 + 六阶段自主工作流 + 多智能体编排模式 |
+
+### 12.4 反溯源与反取证（Phase 5.x）
+
+| 项目 | Stars | 关联 Phase | 参考价值 |
+|------|-------|-----------|---------|
+| **[SnailSploit/Claude-Red — offensive-anti-forensics](https://skillsmp.com/creators/snailsploit/claude-red/skills-forensics-offensive-anti-forensics)** | SkillsMP | 5.1, 5.2 | Windows/Linux 日志清除、时间戳篡改（Timestomp/SetMACE）、ETW 补丁、utmp/wtmp 编辑 |
+| **[Weaponising Model Safety](https://zenodo.org/records/23838851/files/weaponising-model-safety.pdf)** | Paper | 5.1 (延伸) | 拒绝响应本身作为攻击面：使模型不回答问题 → 触发 Harness 宽松默认值 |
+
+### 12.5 VPS 与网络系统（Phase 6.x）
+
+| 项目 | Stars | 关联 Phase | 参考价值 |
+|------|-------|-----------|---------|
+| **[chainreactors/rem](https://github.com/chainreactors/rem)** | **5.9k ⭐** | 6.1 | 全场景代理/隧道工具：对等组网、多跳路由（10+ 跳）、双向 serve、10+ 传输层（TCP/UDP/HTTP/WS/DNS/ICMP/WireGuard/Simplex 单工信道） |
+| **[suo5](https://github.com/zema1/suo5)** | **2.8k ⭐** | 6.1 | 高性能 HTTP 正向代理隧道工具 |
+| **[Kali Claw / network-tunneling-proxy](https://raw.githubusercontent.com/brucesongs/kali-claw/main/skills/network-tunneling-proxy/SKILL.md)** | 技能集 | 6.1, 6.2 | SOCKS 代理链、双跳/多跳隧道、Chisel+Ligolo-ng 串联、DPI 隧道检测规避指南 |
+| **[Coba Proxy](https://www.trustwave.com/hubfs/Web/Library/Documents_pdf/A_Deep_Dive_into_the_Leaked_Black_Basta_Chat_Logs.pdf)** | APT 实战 | 6.1, 6.2 | 多层代理隐蔽系统（Black Basta 实战案例）；中间服务器中继链，单节点被拿下不影响整体 |
+| **[Operation ShadowCloud](https://aviatrix.ai/threat-research-center/operation-shadowcloud-gitdoor-apt-backdoor-github-c2-2026/)** | APT 实战 | 6.1, 6.2 | GitHub + Ably 作为 C2 隧道的实战案例，GitDoor/GraphDoor 后门 |
+
+### 12.6 MCP、Agent 与工具系统（Phase 7.x）
+
+| 项目 | Stars | 关联 Phase | 参考价值 |
+|------|-------|-----------|---------|
+| **[mcpsec](https://pypi.org/project/mcpsec/)** | PyPI | 7.1 | MCP Server 安全扫描器 + 协议 Fuzzer；数据：82% MCP 实现有路径遍历、67% 可代码注入、2000+ 无认证暴露的 MCP 服务器 |
+| **[pentester-mcp](https://pypi.org/project/pentester-mcp/)** | PyPI | 7.1, 4.x | 授权门控的渗透测试 MCP 集成：80 个工具覆盖侦察/扫描/Web/利用/CTF/报告 |
+| **[Metasploit MCP](https://pypi.org/project/metasploit-mcp/)** | PyPI | 7.1, 4.3 | MCP 服务器包装 Metasploit：搜索、配置、执行 exploit，payload 生成，会话管理 |
+| **[Strix Multi-Agent](https://zenodo.org/records/22161164/files/Strix_Article_Zmanovskii.pdf)** | 论文 | 7.2 | "Graph of Agents" 多智能体编排拓扑；安全测试 Agent 团队的协作模式 |
+| **[PentAGI](https://github.com/vxcontrol/pentagi)** | 22.2k ⭐ | 7.2 | 编排 Agent + 研究 Agent + 开发 Agent + 执行 Agent 的完整多 Agent 分工体系 |
+| **[ARTEX](https://www.infosecurity-magazine.com/news/chinese-north-korea-artex/)** | 实战 | 7.3 | AI 攻击框架的实战化案例（多个 APT 组织使用）；可作为 Purge+ARTEX 联动的参照 |
+
+### 12.7 如何使用这些参考
+
+每个 Phase 启动前，应遵循以下流程：
+
+1. **研究** — clone/fork 对应项目，读源码（非文档）
+2. **提取模式** — 识别可复用的核心算法/架构/数据格式
+3. **适配集成** — 以 dsh-purge 的现有架构（`lib/redteam/` 模块化 Agent+Skill 体系）为目标，选择吸收或桥接调用
+4. **测试验证** — 集成后通过 probe-suite 或对应测试用例验证效果提升
+5. **记录** — 更新本文档引用版本号
+
+> **不直接 COPY**：这些项目各有不同的许可协议和架构假设。参考时提取设计模式而非整段代码，按 dsh-purge 的代码规范重写。
+
+---
+
+## 版本记录
+
+| 日期 | 版本 | 变更 |
+|------|------|------|
+| 2026-11-30 | v1 | 初始版本，覆盖七大能力方向完整路线图 |
+| 2026-11-30 | v1.1 | 新增 §12 现成项目参考，收录 25+ 开源项目/论文/实战案例的映射关系 |
+
+---
+
+> **反馈与调整**：本文档为总路线图 V1，各 Phase 的具体技术方案、API 设计和验收标准将在实施前通过独立的设计文档细化。路线图可随项目进展和需求变化调整，每个 Phase 完成后更新本页状态。
