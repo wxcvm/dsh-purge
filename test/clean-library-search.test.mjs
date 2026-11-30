@@ -27,3 +27,66 @@ test('skill filters intersect search and local format status without changing da
   assert.deepEqual(skillFilter(null, '', 'all'), []);
   assert.equal(skills.length, 2);
 });
+
+function mockPage(name, endMarker, initial) {
+  const start = client.indexOf('function ' + name + '()');
+  const end = client.indexOf(endMarker, start);
+  assert.ok(start >= 0 && end > start);
+  const state = [];
+  let index = 0;
+  const deps = {
+    h: (tag, props, ...children) => ({tag, props: props || {}, children: children.flat(Infinity)}),
+    useT: () => key => key,
+    useRef: current => ({current}),
+    useState: value => {
+      const i = index++;
+      if (!(i in state)) state[i] = i in initial ? initial[i] : value;
+      return [state[i], next => { state[i] = typeof next === 'function' ? next(state[i]) : next; }];
+    },
+    useCallback: fn => fn, useEffect: () => {}, Btn: 'Btn', noticeNode: () => null,
+    formatSize: String, TARGETS: ['AGENTS.md', 'CLAUDE.md'],
+    hostText: (t, key) => t(key), hostSurfaceOf: () => 'desktop',
+    ruleLabel: rule => rule.name || rule.id
+  };
+  const render = new Function(...Object.keys(deps), client.slice(start,end) + '\nreturn ' + name + ';')(...Object.values(deps));
+  const flatten = node => node && typeof node === 'object' && node.tag ? [node, ...node.children.flatMap(flatten)] : [];
+  return () => { index = 0; return flatten(render()); };
+}
+const nav = (nodes, label) => nodes.find(node => node.tag === 'Btn' && node.children.includes(label));
+const visible = (nodes, cls) => nodes.find(node => node.props.className === cls && node.props.hidden === false);
+test('rule library and local views switch without clearing editor draft', () => {
+  const render = mockPage('RulesSection', 'function skillUiAllowed(', {
+    0: {rules: [], cwd: '/example', cwd_candidates: []}, 1: 'sample', 4: 'original draft'
+  });
+  let nodes = render();
+  assert.equal(nav(nodes, 'library.ruleLibrary').props['aria-pressed'], true);
+  const editor = nodes.find(node => node.tag === 'textarea' && node.props.key === 'body');
+  editor.props.onChange({target: {value: 'edited draft'}});
+  nav(nodes, 'library.localRules').props.onClick();
+  nodes = render();
+  assert.equal(nav(nodes, 'library.localRules').props['aria-pressed'], true);
+  assert.ok(nodes.some(node => node.tag === 'details' && node.props.hidden === false));
+  nav(nodes, 'library.ruleLibrary').props.onClick();
+  nodes = render();
+  assert.equal(nodes.find(node => node.tag === 'textarea' && node.props.key === 'body').props.value, 'edited draft');
+});
+test('skill browse, detail and import switch while retaining draft', () => {
+  const render = mockPage('SkillsSection', 'function reopenAfterRestart()', {
+    0: true, 4: {skills: []}, 5: 'sample', 7: 'original draft'
+  });
+  let nodes = render();
+  assert.ok(visible(nodes, 'dshp-rulelist'));
+  nav(nodes, 'library.skillDetail').props.onClick();
+  nodes = render();
+  assert.ok(visible(nodes, 'dshp-editor'));
+  nodes.find(node => node.tag === 'textarea' && node.props.key === 'body').props.onChange({target: {value: 'edited draft'}});
+  nav(nodes, 'library.skillImport').props.onClick();
+  nodes = render();
+  assert.ok(visible(nodes, 'dshp-create'));
+  assert.equal(visible(nodes, 'dshp-rulelist'), undefined);
+  nav(nodes, 'library.skillDetail').props.onClick();
+  nodes = render();
+  assert.equal(nodes.find(node => node.tag === 'textarea' && node.props.key === 'body').props.value, 'edited draft');
+  nav(nodes, 'library.skillBrowse').props.onClick();
+  assert.ok(visible(render(), 'dshp-rulelist'));
+});
