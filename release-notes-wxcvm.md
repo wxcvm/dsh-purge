@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.56
+
+## 中文
+
+七层计划第十六波：漏洞验证管线（Phase 4.3 / M4.3.1–M4.3.3）。Nday 规划、模糊用例规划、验证复核，全部只读。
+
+### ✨ 新增
+
+- **`lib/redteam/vuln-pipeline/nday-plan.js`**：`planNday` 按严重级排序、跳过 `not_affected`、固定四步（PoC 检索/前置检查/执行/验证）；`summarizeNday` 只把 `success + verified` 计入 `verified`
+- **`fuzz-plan.js`**：`planFuzz` 生成边界（13 个固定值）/变异（7 个算子）/语法（seed 驱动）三类用例，`maxCases` 1–200，附崩溃分诊四步
+- **`verification-plan.js`**：`planVerification` 编排 nuclei → searchsploit → msf → manual，每步带停止条件与证据要求；`evaluateVerification` 仅在 `manual` 成功且带证据时判 `verified`
+- **文档**：`docs/VULN_PIPELINE.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M4.3.1–M4.3.3，方向四覆盖度 95% → 98%
+
+### ✅ 验证
+
+- 新增 `test/vuln-pipeline.test.mjs`：7 用例
+- `npm test`：2575 tests / 2546 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不检索漏洞库、不发送报文、不运行 fuzzer、不执行 MSF
+- "命中"不等于"可利用"；"成功"必须有独立复核证据
+- 结果评估只统计调用方提供的数据，不补造
+
 # 1.1.92-wxcvm.55
 
 ## 中文

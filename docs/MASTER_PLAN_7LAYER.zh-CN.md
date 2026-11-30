@@ -58,7 +58,7 @@
 | **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
 | **二 · Provider 与流式层** | ███████░ 75% | 多 Provider 路由劫持未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
-| **四 · 底层攻击能力** | █████████ 95% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
+| **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
 | **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | █████░░░ 55% | 真实节点部署与隧道落地未实现；当前均为规划层 |
 | **七 · MCP/Agent/工具系统** | ███████░ 60% | 工具权限规避、通信滥用、跨项目联动未实现 |
@@ -303,9 +303,11 @@ lib/redteam/attack-chain/
 
 #### Phase 4.3 — 未授权漏洞利用增强（预估：3 周）
 
-- [ ] **M4.3.1**：Nday 利用自动化 — 自动搜索 CVE、匹配目标、生成利用脚本（增强现有 `exploit-executor.js`）
-- [ ] **M4.3.2**：0day 探测辅助 — 构建基于 Fuzzing 的未知漏洞探测管线
-- [ ] **M4.3.3**：全自动化漏洞验证管线 — Nuclei 集成→ExploitDB 匹配→MSF 利用→验证结果
+> **实施状态（Wave 16，v1.1.92-wxcvm.56）**：M4.3.1–M4.3.3 已交付 `lib/redteam/vuln-pipeline/`（nday-plan / fuzz-plan / verification-plan + 聚合出口），7 个用例。使用说明见 [VULN_PIPELINE.zh-CN.md](VULN_PIPELINE.zh-CN.md)。全部为规划层，不调用工具。
+
+- [x] **M4.3.1**：实现 `nday-plan.js` — CVE 候选排序、`not_affected` 跳过、四步计划（PoC 检索/前置检查/执行/验证）与 `summarizeNday` 汇总
+- [x] **M4.3.2**：实现 `fuzz-plan.js` — 边界/变异/语法三类确定性用例（seed 驱动、上限 200）与崩溃分诊四步
+- [x] **M4.3.3**：实现 `verification-plan.js` — nuclei → searchsploit → msf → manual 四段管线、停止条件与证据要求；`evaluateVerification` 仅在 manual 成功且有证据时判 verified
 
 ---
 
