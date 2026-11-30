@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.62
+
+## 中文
+
+七层计划第二十二波：基础设施轮换（Phase 6.2 / M6.2.2）。域名、CDN 与证书三件排程工具。
+
+### ✨ 新增
+
+- **`lib/redteam/infra-rotation.js`**：
+  - `planDomainRotation`：按域名数与轮换天数切窗口，带 TTL 建议（60–86400 秒）与"提前解析/短 TTL/回退位"指导
+  - `planCdnFronting`：源站隔离 → Host 固定 → 回源 TLS → 头卫生 → 缓存规则五步，每步带 `check`
+  - `planCertificateLifecycle`：issue → deploy → monitor → renew → revoke，支持 `dns-01`/`http-01`，计算 `nextRenewalAt`
+- **文档**：`docs/INFRA_ROTATION.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M6.2.2，方向六覆盖度 70% → 85%
+
+### ✅ 验证
+
+- 新增 `test/infra-rotation.test.mjs`：5 用例
+- `npm test`：2615 tests / 2586 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不注册域名、不改 DNS、不申请证书
+- 源站隔离需在真实网关验证；吊销与私钥处置按实际 CA 流程
+
 # 1.1.92-wxcvm.61
 
 ## 中文
