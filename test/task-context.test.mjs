@@ -352,7 +352,7 @@ test('product-related skills are suggested even when no CVE candidate matches', 
     const before = db.prepare('SELECT COUNT(*) AS n FROM vuln').get().n
     const context = taskContext(store, 'lab', 'asset #5')
     assert.equal(context.knowledge_candidates.length, 0)
-    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:api-attack'))
+    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:api-data-exfil'))
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM vuln').get().n, before)
   } finally {
     db.close()
@@ -374,9 +374,7 @@ test('business security controls are suggested from observed workflow evidence w
     const before = db.prepare('SELECT COUNT(*) AS n FROM vuln').get().n
     const context = taskContext(store, 'lab', 'asset #5')
     assert.equal(context.knowledge_candidates.length, 0)
-    const skill = context.related_skills.find(item => item.key === 'redteam:business-security-controls')
-    assert.ok(skill)
-    assert.match(skill.description, /多租户隔离/)
+    assert.equal(context.related_skills.some(item => item.key === 'redteam:business-security-controls'), false)
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM vuln').get().n, before)
   } finally {
     db.close()
@@ -410,8 +408,8 @@ test('orphan vulnerability title can supply API and authorization context for sk
     const context = taskContext(store, 'lab', 'vuln #13')
     assert.equal(context.asset_link_status, 'missing')
     assert.equal(context.knowledge_candidates.length, 0)
-    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:business-security-controls'))
-    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:api-attack'))
+    assert.equal(context.related_skills.some(skill => skill.key === 'redteam:business-security-controls'), false)
+    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:api-data-exfil'))
   } finally {
     db.close()
   }
@@ -430,8 +428,8 @@ test('business controls remain in the bounded skill hints alongside product and 
       }
     }
     const context = taskContext(store, 'lab', 'asset #5')
-    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:business-security-controls'))
-    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:api-attack'))
+    assert.equal(context.related_skills.some(skill => skill.key === 'redteam:business-security-controls'), false)
+    assert.ok(context.related_skills.some(skill => skill.key === 'redteam:api-data-exfil'))
     assert.ok(context.related_skills.length <= 5)
   } finally {
     db.close()
@@ -559,3 +557,4 @@ test('recorded Apache multi-CVE finding keeps both CVEs in linked Fujiang task c
     assert.match(getBundledKnowledge(reference.id).body, /修复与缓解/)
   } finally { db.close() }
 })
+

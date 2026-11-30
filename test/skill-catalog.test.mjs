@@ -80,26 +80,9 @@ test('块标量 description（| 与 >）要读成正文，而不是字面量管�
   assert.ok(!xss.description.includes('|'), '折叠标量不能残留标记')
 })
 
-test('内建业务安全控制技能可检索且只提供防御性审查内容', () => {
-  const result = searchLocalSkills('business-security-controls')
-  assert.ok(result.items.some(item => item.key === 'redteam:business-security-controls'))
-  const skill = readLocalSkill('redteam:business-security-controls')
-  assert.equal(skill.truncated, false)
-  assert.match(skill.content, /合成账户、合成订单和虚拟余额/)
-  assert.match(skill.content, /对象级授权/)
-  assert.match(skill.content, /mock provider/)
-  assert.match(skill.content, /verified: false/)
-})
-
-
 test('内建技能的 frontmatter 描述参与目录展示与检索', () => {
   const rows = listLocalSkills()
-  const business = rows.find(row => row.key === 'redteam:business-security-controls')
-  assert.ok(business)
-  assert.match(business.description, /多租户隔离/)
-  const result = searchLocalSkills('多租户隔离')
-  assert.ok(result.items.some(row => row.key === 'redteam:business-security-controls'))
-  const api = rows.find(row => row.key === 'redteam:api-attack')
+  const api = rows.find(row => row.key === 'redteam:api-data-exfil')
   assert.ok(api.description.length > 0)
 })
 
@@ -167,7 +150,7 @@ test('2026-11-22 upstream absorption batch is discoverable and provenance-mapped
   const expected = [
     'ai-agent-attack', 'asset-correlation', 'asset-deep-scan', 'mobile-code-recon',
     'network-device', 'oob-verify', 'opsec-hygiene', 'supply-chain', 'host-post-exploit', 'netspy-recon',
-    'api-attack', 'cloud-container',
+    'api-data-exfil', 'cloud-k8s',
   ]
   const rows = listLocalSkills()
   for (const name of expected) {
@@ -181,9 +164,9 @@ test('2026-11-22 upstream absorption batch is discoverable and provenance-mapped
     assert.equal(item.sourceMeta.adoption, 'adapted', name)
     assert.match(item.sourceMeta.upstreamBlobSha, /^[a-f0-9]{40}$/, name)
   }
-  assert.equal(rows.find(row => row.name === 'api-attack').sourceMeta.upstreamPath,
+  assert.equal(rows.find(row => row.name === 'api-data-exfil').sourceMeta.upstreamPath,
     'skills/redteam/api-data-exfil.md')
-  assert.equal(rows.find(row => row.name === 'cloud-container').sourceMeta.upstreamPath,
+  assert.equal(rows.find(row => row.name === 'cloud-k8s').sourceMeta.upstreamPath,
     'skills/redteam/cloud-k8s.md')
   assert.equal(rows.find(row => row.name === 'host-post-exploit').sourceMeta.upstreamPath,
     'skills/redteam/host-post-exploit.md')
@@ -197,7 +180,7 @@ test('newly absorbed skills reference only registered Purge tools', () => {
   const names = [
     'ai-agent-attack', 'asset-correlation', 'asset-deep-scan', 'mobile-code-recon',
     'network-device', 'oob-verify', 'opsec-hygiene', 'supply-chain', 'host-post-exploit', 'netspy-recon',
-    'api-attack', 'cloud-container',
+    'api-data-exfil', 'cloud-k8s',
   ]
   for (const name of names) {
     const skill = readLocalSkill('redteam:' + name)
@@ -209,3 +192,5 @@ test('newly absorbed skills reference only registered Purge tools', () => {
       name + ' must not claim unsupported upstream-only tools')
   }
 })
+
+

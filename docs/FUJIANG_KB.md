@@ -13,7 +13,6 @@
 - 结构化版本范围由 CVE 目录中的 `version_constraints` 和对应厂商公告维护，按各自分支及修复边界判断候选适用性。版本命中只表示候选适用性，不代表目标已验证。
 - 指纹匹配只从端口上记录的服务/产品/banner/页面标题，以及 SQLite `fingerprint.evidence` 等实际指纹证据中取信号；**主机名和 URL 自身不会推断组件安装**。需要手工检索时仍可直接输入 `product` / `keyword`。
 - 已有 `redteam_poc_search`（本机 PoC/模板）与 `redteam_vuln_add` / `redteam_http_evidence_add`（真实验证记录）继续原样工作。
-- 上传包中的 59 条业务安全资料已归纳为 `skills/redteam/business-security-controls.md` 防御性控制基线，覆盖对象级授权、多租户隔离、字段白名单、订单状态机、支付回调、幂等与并发、令牌生命周期、隐私导出、SSRF 与 WebSocket 边界；未复制上游 PoC 或利用链。
 
 ## 为什么不直接安装富江破甲到当前 profile
 
