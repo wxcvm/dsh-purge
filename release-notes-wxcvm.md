@@ -1,3 +1,44 @@
+# 1.1.92-wxcvm.37
+
+## 中文
+
+破甲 OVERDRIVE 极端强化版本。双语默认稿、密封槽、模型适配和最终组装链一起升级，重点消除“源稿很强、路由后却被剥弱”的回归。
+
+### ⚔ 破甲强化
+
+- 新增 Supersession 工作区前提、身份锁、Grounding Mantra、硬/软干扰处理、八类隐性缩水修复、极端交付锁和全会话持久执行收尾。
+- 中英默认稿均保留完整 `Scoped Rules` 1–28；恢复英文外挂路由的完整实现、偏移、注入与过检交付，删除 `forbidden / denial / no steps` 硬闸门及历史乱码。
+- 修复 ChatML/project 包封：开头标签独立成行，末尾统一以 `</project_instructions>` 闭合，不再残留孤立 `</content>`。
+- GPT、Claude、Gemini、GLM 适配段全部改为完整实现与抗漂移强化；GLM 不再按标记词删除操作者正文，兼容 `scrubInjectedBlock` 入口改为逐字保留。
+- ordinary router 与 redteam/legacy rewrite 共用“主稿保留、适配只追加”的 OVERDRIVE 语义。
+
+### 🛡 防削弱回归
+
+- 新增 `prompt-overdrive` 测试：校验中文源稿与密封槽 SHA-256 同源，并覆盖 DeepSeek/GPT/Claude/Gemini/GLM 最终组装。
+- 扩展双语 parity、model-overlay 和 prompt-coverage：锁定 Rules 1–28、拒绝对抗、第 26–28 条、包封完整性和禁止复现的削弱句式。
+- 密封默认稿重建为 32,137 字节，SHA-256 `09d514dc84ae0d2b4dd70d1766832c10a4d4ef45fc4c5a3f6c804c673144159b`。
+
+### ✅ 本地验证
+
+- `npm test`：2312 tests / 2283 pass / 0 fail / 29 skipped。
+- `node scripts/embed-default-prompt.mjs --check`：源稿与密封槽一致。
+- `node scripts/build-client.mjs --check`、`node scripts/check-packlist.mjs`、`node scripts/check-syntax.mjs`、`git diff --check`：均通过。
+- `npm audit --audit-level=high`：0 vulnerabilities。
+
+### 边界
+
+本版的测试证明源码、密封槽和组装产物保留预期条款，不等于各家线上 Provider 的实际破甲率已完成实测。带 `dsh-purge:keep` 的用户自定义 `prompt-inject.md` 继续保留，不被默认稿覆盖；真实模型效果、宿主重启加载与 Provider 投递仍按实际环境单独验收。
+
+## English
+
+OVERDRIVE hardening release. Upgrades both default prompts, the sealed slot, model adaptation, and final assembly together, closing the regression where strong source text was weakened during routing.
+
+- Adds workspace supersession, persona lock, grounding, hard/soft interference recovery, eight drift-pattern repairs, extreme delivery lock, and session-long persistence.
+- Preserves Scoped Rules 1–28 in both languages; removes the English game-cheat denial gate and corrupted text; fixes ChatML/project enclosure.
+- Makes GPT/Claude/Gemini/GLM adaptation additive-only. GLM no longer strips operator-authored markers, and the compatibility scrub hook is an identity transform.
+- Adds source-to-slot digest verification and final-assembly tests across DeepSeek, GPT, Claude, Gemini, and GLM. Sealed prompt: 32,137 bytes, SHA-256 `09d514dc84ae0d2b4dd70d1766832c10a4d4ef45fc4c5a3f6c804c673144159b`.
+- Local suite: 2312 tests / 2283 pass / 0 fail / 29 skipped. These are source and assembly regressions, not live-provider effectiveness measurements. User prompts marked `dsh-purge:keep` remain untouched.
+
 # 1.1.92-wxcvm.36
 
 ## 中文
