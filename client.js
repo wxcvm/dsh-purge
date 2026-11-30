@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "7839a3aa1ce8ff64";
+		const CLIENT_BUILD_ID = "d296fc50ccc7f2f1";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -5571,7 +5571,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					className: "dshp-hint",
 					style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 },
 				}, t("need.prompt")) : null),
-				cleanPane(["prompt"], h("div", { className: "dshp-sub" },
+				cleanPane(["servers"], h("div", { className: "dshp-sub" },
 					h("h4", null, t("own.title")),
 					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
 					h("textarea", {
@@ -8387,7 +8387,9 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 				{ id: "overview", title: "状态总览", description: "宿主、清洗进度与快捷操作" },
 				{ id: "patches", title: "补丁管理", description: "分类、筛选、检测与诊断" },
 				{ id: "prompt", title: "提示词管理", description: "通用、模型专属、局部、红队与主副方案统一管理" },
-				{ id: "rules", title: "规则与技能", description: "规则预设、项目规则与技能" },
+				{ id: "servers", title: "自己的服务器", description: "维护自有主机和 IP 名单" },
+				{ id: "rules", title: "规则集", description: "规则预设与项目规则" },
+				{ id: "skills", title: "Skill", description: "宿主目录与技能管理" },
 				{ id: "maintenance", title: "版本与恢复", description: "版本更新、备份与恢复" },
 				{ id: "diagnostics", title: "诊断中心", description: "宿主故障、补丁核验与 Provider 运行记录" },
 			];
@@ -8395,7 +8397,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 			return h("div", { className: "dshp-root dshp-clean-workspace", "data-theme": theme },
 				h("style", null, PURGE_CSS),
 				h("nav", { className: "dshp-clean-nav", "aria-label": "清洗台功能导航" },
-					h("div", { className: "dshp-clean-nav-heading" }, "清洗台"),
+					h("div", { className: "dshp-clean-nav-heading" }, "清洗工作台"),
 					sections.map((item) => h("button", {
 						key: item.id, type: "button", className: "dshp-clean-nav-item",
 						"aria-current": section === item.id ? "page" : undefined,
@@ -8425,11 +8427,12 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
                                 onClick: () => setRedteamExpanded(open => !open) },
                                 redteamExpanded ? "收起红队专用提示词" : "红队专用提示词"))) : null,
                     h("div", { id: "dshp-redteam-prompt-editor", className: "dshp-clean-pane",
-                        hidden: section === "rules" || (section === "prompt" && !redteamExpanded)
+                        hidden: section === "rules" || section === "skills" || (section === "prompt" && !redteamExpanded)
                             || (section === "diagnostics" && diagnosticsPane !== "health") },
                         h(PurgifySection, { section, onNavigate: navigate })),
                     h("div", { className: "dshp-clean-pane", hidden: section !== "rules" },
-                        h(RulesSection, null),
+                        h(RulesSection, null)),
+                    h("div", { className: "dshp-clean-pane", hidden: section !== "skills" },
                         h(SkillsSection, null)),
 					runtimeVisited ? h("div", { className: "dshp-clean-pane", hidden: section !== "diagnostics" || diagnosticsPane !== "runtime" },
 						h(RuntimeObservationsSection, { onNavigate: navigate, active: section === "diagnostics" && diagnosticsPane === "runtime" })) : null,
