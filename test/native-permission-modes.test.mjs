@@ -12,14 +12,14 @@ import {
   setNativePermissionMode,
 } from '../lib/native-permission-enforcement.js'
 
-test('redteam 是默认姿态：25 条权限 patch 全部生效', (t) => {
-  t.after(() => setNativePermissionMode('redteam'))
-  assert.equal(nativePermissionMode(), 'redteam')
+test('strict 是模块默认姿态：25 条权限 patch 全部反转', (t) => {
+  t.after(() => setNativePermissionMode('strict'))
+  assert.equal(nativePermissionMode(), 'strict')
   assert.deepEqual([...NATIVE_PERMISSION_MODES], ['strict', 'redteam'])
   assert.equal(NATIVE_PERMISSION_PATCH_IDS.length, 25)
-  assert.equal(nativePermissionPatches().length, 0)
-  assert.equal(isNativePermissionPatch(5), false)
-  assert.equal(isNativePermissionPatch({ id: 70 }), false)
+  assert.equal(nativePermissionPatches().length, 25)
+  assert.equal(isNativePermissionPatch(5), true)
+  assert.equal(isNativePermissionPatch({ id: 70 }), true)
 })
 
 test('redteam 姿态下 25 条权限 patch 恢复生效，其余行为不变', (t) => {
