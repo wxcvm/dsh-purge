@@ -60,7 +60,7 @@
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
-| **六 · VPS 与网络系统** | ███░░░░░ 30% | 流量伪装、封禁规避、VPS 编排未实现；出口链仅规划不建连 |
+| **六 · VPS 与网络系统** | █████░░░ 55% | 真实节点部署与隧道落地未实现；当前均为规划层 |
 | **七 · MCP/Agent/工具系统** | ███████░ 60% | 工具权限规避、通信滥用、跨项目联动未实现 |
 
 ---
@@ -371,7 +371,7 @@ lib/redteam/attack-chain/
 
 #### Phase 6.1 — 攻击出口基础设施（预估：3 周）
 
-> **实施状态（Wave 4，v1.1.92-wxcvm.44）**：已交付 `lib/redteam/egress-plan.js`（节点归一化、entry→relay→exit 链枚举、结构评分、拒绝原因、`nodesFromProxyPool` 只读映射）。使用说明见 [EGRESS_PLAN.zh-CN.md](EGRESS_PLAN.zh-CN.md)。**只规划不建连**；流量伪装/封禁规避/VPS 编排仍未实现。
+> **实施状态（Wave 12，v1.1.92-wxcvm.52）**：M6.1.3/M6.1.4/M6.1.5 已交付 `lib/redteam/egress-ops/`（traffic-obfuscation / ban-evasion / vps-plan + 聚合出口），8 个用例。使用说明见 [EGRESS_OPS.zh-CN.md](EGRESS_OPS.zh-CN.md)。全部为规划层，不建连、不调云 API。
 
 ```
 lib/redteam/egress-infrastructure/
@@ -385,9 +385,9 @@ lib/redteam/egress-infrastructure/
 
 - [x] **M6.1.1**：实现 `egress-plan.js` — 出口节点归一化与规划入口（`planEgress`），健康度未知按未验证扣分
 - [x] **M6.1.2**：实现链枚举 `buildChains` — entry→relay(0..2)→exit，重复端点/区域重叠/跳数上限均给拒绝原因
-- [ ] **M6.1.3**：实现 `traffic-obfuscator.js` — 恶意流量伪装（HTTPS 隧道/WebSocket 隧道/DNS 隧道/ICMP 隧道/随机化流量特征）
-- [ ] **M6.1.4**：实现 `ban-evasion.js` — 封禁规避引擎（IP 轮换、User-Agent 轮换、请求间隔随机化、CAPTCHA 识别集成）
-- [ ] **M6.1.5**：实现 `vps-orchestrator.js` — VPS 编排器（自动部署/销毁出口节点、配置 iptables/firewall/代理服务）
+- [x] **M6.1.3**：实现 `traffic-obfuscation.js` — 6 种承载形态（https/wss/quic/doh/icmp/dns）的开销、可检出度与前置条件；`planObfuscation` 过滤排序，`estimateOverhead` 估算字节
+- [x] **M6.1.4**：实现 `ban-evasion.js` — `planRotation` 按每身份请求数轮换；`backoffSeconds` 指数退避封顶 + 确定性抖动
+- [x] **M6.1.5**：实现 `vps-plan.js` — 节点五项生命周期（开通/加固/隧道/验证/销毁）与 `planTeardown` 固定销毁顺序；只规划不调云 API
 
 #### Phase 6.2 — 攻击检测规避（预估：2 周）
 

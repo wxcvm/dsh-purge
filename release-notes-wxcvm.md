@@ -1,3 +1,31 @@
+# 1.1.92-wxcvm.52
+
+## 中文
+
+七层计划第十二波：出口运维规划（Phase 6.1 / M6.1.3–M6.1.5）。形态、轮换、节点生命周期，全部为规划层。
+
+### ✨ 新增
+
+- **`lib/redteam/egress-ops/traffic-obfuscation.js`**：
+  - 6 种承载形态（https/wss/quic/doh/icmp/dns），带开销百分比、可检出度、前置条件
+  - `planObfuscation` 按 `maxOverheadPct` / `minStealth` 过滤并给出 `rejected` 原因；`estimateOverhead` 估算开销字节
+- **`ban-evasion.js`**：`planRotation` 按每身份请求数轮换（确定性）；`backoffSeconds` 指数退避封顶 + 可选确定性抖动
+- **`vps-plan.js`**：`planNodeRollout` 生成节点五项生命周期（provision/harden/tunnel/verify/teardown，各 3 条检查）；`planTeardown` 固定销毁顺序（先停流量→吊销凭据→删资源→核对账单）
+- **文档**：`docs/EGRESS_OPS.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M6.1.3–M6.1.5，方向六覆盖度 30% → 55%
+
+### ✅ 验证
+
+- 新增 `test/egress-ops.test.mjs`：8 用例
+- `npm test`：2543 tests / 2514 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不建连、不生成配置、不调云 API、不装服务
+- 规划与检查项是清单，不代表已完成
+- 开销为估算，真实带宽与可检出性以目标网络实测为准
+
 # 1.1.92-wxcvm.51
 
 ## 中文
