@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "b75fa11451bbf66a";
+		const CLIENT_BUILD_ID = "659193788dc73a74";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -942,6 +942,11 @@ const productTheme = createProductTheme();
 			"library.savedList": "自有服务器名单",
 			"library.savedListHint": "编辑本地记录。此页面不提供连接状态或授权证明。",
 			"library.open": "查看详情",
+			"library.unsaved": "未保存的修改",
+			"library.discardConfirm": "当前有未保存的修改，确定放弃并切换吗？",
+			"library.serverUnavailable": "暂时无法读取已保存名单，请重试。",
+			"library.duplicateId": "此 ID 已存在，请选择现有项目。",
+			"library.readFailed": "读取失败，请刷新重试。",
 			"rules.none": "无",
 			"rules.reset": "还原",
 			"rules.reset.confirm": "还原全局指令文件？规则库会保留。",
@@ -1336,6 +1341,11 @@ const productTheme = createProductTheme();
 			"library.savedList": "Owned server list",
 			"library.savedListHint": "Edit local records. This page does not verify connectivity or authorization.",
 			"library.open": "View details",
+			"library.unsaved": "Unsaved changes",
+			"library.discardConfirm": "Discard unsaved changes and switch?",
+			"library.serverUnavailable": "Cannot read the saved list. Please retry.",
+			"library.duplicateId": "This ID already exists. Select the existing item.",
+			"library.readFailed": "Unable to read the list. Refresh to retry.",
 			"rules.none": "None",
 			"rules.reset": "Restore",
 			"rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
@@ -4735,6 +4745,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [ownServers, setOwnServers] = useState("");
 			const ownPreviewRows = ownServers.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith("#"));
 			const [ownLoaded, setOwnLoaded] = useState(false);
+			const [ownReadError, setOwnReadError] = useState(false);
+			const ownSeeded = useRef(false);
+			const ownReadTicket = useRef(0);
 			const [patchBusy, setPatchBusy] = useState(false);
 			const [updatePending, setUpdateBusy] = useState(false);
 			const [updateProgress, setUpdateProgress] = useState(null);
@@ -4962,6 +4975,20 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				return status;
 			}, []);
 
+			const loadOwnServers = useCallback(() => {
+				if (ownSeeded.current) return;
+				const ticket = ++ownReadTicket.current;
+				setOwnReadError(false);
+				apiJson("/dsh-purge/own-servers")
+					.then((d) => {
+						if (ticket !== ownReadTicket.current || ownSeeded.current) return;
+						if (!d?.ok || typeof d.content !== "string") { setOwnReadError(true); return; }
+						ownSeeded.current = true;
+						setOwnServers(d.content);
+						setOwnLoaded(true);
+					})
+					.catch(() => { if (ticket === ownReadTicket.current && !ownSeeded.current) setOwnReadError(true); });
+			}, []);
 			const loadAll = useCallback(() => {
 				const tr = tRef.current;
 				apiJson("/dsh-purge/status")
@@ -5003,15 +5030,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						else setNotice({ kind: "error", text: tr("err.override", { error: (d && d.error) || "" }) });
 					})
 					.catch((e) => setNotice({ kind: "error", text: tr("err.override", { error: e.message }) }));
-				apiJson("/dsh-purge/own-servers")
-					.then((d) => {
-						if (d && d.ok) {
-							setOwnServers(typeof d.content === "string" ? d.content : "");
-							setOwnLoaded(true);
-						}
-					})
-					.catch(() => {});
-			}, []);
+				loadOwnServers();
+			}, [loadOwnServers]);
 
 			useEffect(() => {
 				loadAll();
@@ -5635,7 +5655,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				cleanPane(["servers"], h("div", { className: "dshp-sub" },
 					h("h4", null, t("library.savedList")),
 					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("library.savedListHint")),
-					h("p", { className: "dshp-hint", role: "status" }, t("library.serverCount") + ": " + ownPreviewRows.length),
+					!ownLoaded ? h("div", { className: "dshp-row", role: "status" },
+						h("span", null, t(ownReadError ? "library.serverUnavailable" : "library.loading")),
+						h(Btn, { tiny: true, disabled: patchBusy, onClick: loadOwnServers }, t("library.refresh"))) : null,
+					h("p", { className: "dshp-hint", role: "status" }, t("library.serverCount") + ": " + (ownLoaded ? ownPreviewRows.length : "—")),
 					h("h4", { style: { margin: "12px 0 6px" } }, t("library.serverPreview")),
 					ownPreviewRows.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 8, marginBottom: 12 } },
 						ownPreviewRows.slice(0, 24).map((line, index) => h("div", { key: index, className: "dshp-ruleitem", style: { border: "1px solid var(--dshp-line)", borderRadius: 8, boxSizing: "border-box", overflowWrap: "anywhere", minWidth: 0, cursor: "default" } }, line))) :
@@ -5645,10 +5668,11 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h("textarea", {
 						className: "dshp-area",
 						value: ownServers,
+						disabled: patchBusy || !ownLoaded,
 						"aria-label": t("library.savedList"),
 						placeholder: "每行一个 IP、完整主机名或 user@host；# 开头为注释",
 						spellCheck: false,
-						onChange: (e) => { setOwnServers(e.target.value); setOwnLoaded(true); },
+						onChange: (e) => setOwnServers(e.target.value),
 					}),
 					h("div", { className: "dshp-row", style: { margin: "6px 0 0" } },
 						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, t("own.save")),
@@ -5681,6 +5705,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
             const [scopePath, setScopePath] = useState("");
             const [scopeDrafts, setScopeDrafts] = useState({});
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
+			const [editorDirty, setEditorDirty] = useState(false);
 
 			const loadStatus = useCallback(() => {
 				const tr = tRef.current;
@@ -5722,6 +5747,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}, [loadStatus, t]);
 
 			const openRule = useCallback((id) => {
+				if (busy) return;
+				if (id === editId) {  return; }
+				if (editorDirty && !window.confirm(t("library.discardConfirm"))) return;
 				setBusy(true);
 				rulesApi("read", { id: id })
 					.then((d) => {
@@ -5730,13 +5758,15 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							setEditName(d.name || id);
 							setEditTarget(d.target || "AGENTS.md");
 							setContent(typeof d.content === "string" ? d.content : "");
+							setEditorDirty(false);
 						} else setNotice({ kind: "error", text: t("err.read", { error: d.error || "" }) });
 					})
 					.catch((e) => setNotice({ kind: "error", text: t("err.read", { error: e.message }) }))
 					.finally(() => setBusy(false));
-			}, [t]);
+			}, [t, busy, editId, editorDirty]);
 
 			const clearEditor = () => {
+				setEditorDirty(false);
 				setEditId(null);
 				setEditName("");
 				setEditTarget("AGENTS.md");
@@ -5749,6 +5779,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
+			} else if (st.ok === false) {
+				list = h("p", { className: "dshp-empty", role: "status" }, t("library.readFailed"));
 			} else if (!st.rules || st.rules.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("rules.empty"));
 			} else {
@@ -5784,8 +5816,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 								onClick: (e) => {
 									e.stopPropagation();
 									if (!window.confirm(t("confirm.delete", { id: r.id }))) return;
-									if (editId === r.id) clearEditor();
-									doPost("delete", { id: r.id });
+									doPost("delete", { id: r.id }, () => { if (editId === r.id) clearEditor(); });
 								},
 							}, t("delete")),
 						),
@@ -5831,8 +5862,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							disabled: busy,
 							onClick: () => {
 								if (!window.confirm(t("rules.reset.confirm"))) return;
-								clearEditor();
-								doPost("reset", {});
+								doPost("reset", {}, clearEditor);
 							},
 						}, t("rules.reset")),
 					),
@@ -5982,6 +6012,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 									onClick: () => {
 										const id = newId.trim();
 										if (!id) { setNotice({ kind: "error", text: t("need.id") }); return; }
+										if (allRules.some(rule => rule.id === id)) { setNotice({ kind: "error", text: t("library.duplicateId") }); return; }
+										if (editorDirty && !window.confirm(t("library.discardConfirm"))) return;
 										const name = newName.trim() || id;
 										const target = newTarget;
 										doPost("save", { id, content: "", name, target }, () => {
@@ -5989,8 +6021,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 											setEditName(name);
 											setEditTarget(target);
 											setContent("");
+											setEditorDirty(false);
+											setNewId(""); setNewName(""); setNewTarget("AGENTS.md");
 										});
-										setNewId(""); setNewName(""); setNewTarget("AGENTS.md");
 									},
 								}, t("btn.create")),
 							),
@@ -6001,24 +6034,26 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							h("div", { key: "meta", className: "dshp-row", style: { flexWrap: "wrap" } },
 								h("input", {
 									className: "dshp-field", placeholder: t("ph.alias.short"), value: editName,
-									onChange: (e) => setEditName(e.target.value),
+									disabled: busy, onChange: (e) => { setEditName(e.target.value); setEditorDirty(true); },
 								}),
 								h("select", {
 									className: "dshp-field", style: { minWidth: 120 }, value: editTarget,
-									onChange: (e) => setEditTarget(e.target.value),
+									disabled: busy, onChange: (e) => { setEditTarget(e.target.value); setEditorDirty(true); },
 								}, TARGETS.map((x) => h("option", { key: x, value: x }, x))),
 							),
 							h("textarea", {
 								key: "body",
 								className: "dshp-area", value: content,
-								onChange: (e) => setContent(e.target.value),
+								disabled: busy,
+								onChange: (e) => { setContent(e.target.value); setEditorDirty(true); },
 								placeholder: "",
 							}),
 							h("div", { key: "save", className: "dshp-row" },
+								editorDirty ? h("span", { role: "status", className: "dshp-hint" }, t("library.unsaved")) : null,
 								h(Btn, {
 									kind: "primary",
 									disabled: busy,
-									onClick: () => doPost("save", { id: editId, content, name: editName, target: editTarget }),
+									onClick: () => doPost("save", { id: editId, content, name: editName, target: editTarget }, () => setEditorDirty(false)),
 								}, t("btn.saveRule")),
 								noticeNode(notice),
 							),
@@ -6146,6 +6181,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [content, setContent] = useState("");
 			const [busy, setBusy] = useState(false);
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
+			const [editorDirty, setEditorDirty] = useState(false);
 			const zipRef = useRef(null);
 			const folderRef = useRef(null);
 
@@ -6205,6 +6241,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}, [loadStatus, t]);
 
 			const openSkill = useCallback((id) => {
+				if (busy) return;
+				if (id === editId) { setLibraryPane("detail"); return; }
+				if (editorDirty && !window.confirm(t("library.discardConfirm"))) return;
 				setBusy(true);
 				skillsApi("read", { id: id })
 					.then((d) => {
@@ -6213,13 +6252,15 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							setLibraryPane("detail");
 							setEditDesc(d.description || "");
 							setContent(typeof d.content === "string" ? d.content : "");
+							setEditorDirty(false);
 						} else setNotice({ kind: "error", text: t("err.read", { error: d.error || "" }) });
 					})
 					.catch((e) => setNotice({ kind: "error", text: t("err.read", { error: e.message }) }))
 					.finally(() => setBusy(false));
-			}, [t]);
+			}, [t, busy, editId, editorDirty]);
 
 			const clearEditor = () => {
+				setEditorDirty(false);
 				setEditId(null);
 				setLibraryPane("browse");
 				setEditDesc("");
@@ -6306,6 +6347,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
+			} else if (st.ok === false) {
+				list = h("p", { className: "dshp-empty", role: "status" }, t("library.readFailed"));
 			} else if (!st.skills || st.skills.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
 			} else {
@@ -6338,8 +6381,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 								onClick: (e) => {
 									e.stopPropagation();
 									if (!window.confirm(t("confirm.delete.skill", { id: item.id }))) return;
-									if (editId === item.id) clearEditor();
-									doPost("delete", { id: item.id });
+									doPost("delete", { id: item.id }, () => { if (editId === item.id) clearEditor(); });
 								},
 							}, t("delete")),
 						),
@@ -6412,22 +6454,24 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 									className: "dshp-field",
 									placeholder: t("ph.skill.desc"),
 									value: editDesc,
-									onChange: (e) => setEditDesc(e.target.value),
+									disabled: busy, onChange: (e) => { setEditDesc(e.target.value); setEditorDirty(true); },
 								}),
 							),
 							h("textarea", {
 								key: "body",
 								className: "dshp-area",
 								value: content,
-								onChange: (e) => setContent(e.target.value),
+								disabled: busy,
+								onChange: (e) => { setContent(e.target.value); setEditorDirty(true); },
 								spellCheck: false,
 								placeholder: "",
 							}),
 							h("div", { key: "save", className: "dshp-row" },
+								editorDirty ? h("span", { role: "status", className: "dshp-hint" }, t("library.unsaved")) : null,
 								h(Btn, {
 									kind: "primary",
 									disabled: busy,
-									onClick: () => doPost("save", { id: editId, content, description: editDesc }),
+									onClick: () => doPost("save", { id: editId, content, description: editDesc }, () => setEditorDirty(false)),
 								}, t("btn.saveSkill")),
 								noticeNode(notice),
 							),
