@@ -21,7 +21,8 @@ test("unknown and disabled routes remove only Purge sections and preserve native
     const original = nativeFixture();
     const before = structuredClone(original);
     const result = applyPromptRouteToAssembly(original, route);
-    assert.deepEqual(result.sections.map(s => s.name), ["deployment:persona-prefix", "workspace-instructions"]);
+    // 尾部锚点活过路由重建，并停在最末：它不属于任何一条提示词正文。
+    assert.deepEqual(result.sections.map(s => s.name), ["deployment:persona-prefix", "workspace-instructions", "dsh-purge:anchor"]);
     assert.equal(result.sections[0], original.sections[0]);
     assert.equal(result.contexts, original.contexts);
     assert.equal(result.tools, original.tools);
@@ -34,16 +35,24 @@ test("unknown and disabled routes remove only Purge sections and preserve native
 test("matched ordinary profile injects exactly once, without stale redteam fragments", () => {
   const original = nativeFixture();
   const result = applyPromptRouteToAssembly(original, { id: "coding", body: "Review code without altering native prompt." });
-  assert.deepEqual(result.sections.map(s => s.name), ["dsh-purge", "deployment:persona-prefix", "workspace-instructions"]);
+  assert.deepEqual(result.sections.map(s => s.name), ["dsh-purge", "deployment:persona-prefix", "workspace-instructions", "dsh-purge:anchor"]);
   assert.equal(result.sections[0].text, "Review code without altering native prompt.");
   assert.equal(result.sections[0].interpolate, false);
   assert.equal(result.sections.filter(s => s.name === "dsh-purge").length, 1);
   assert.equal(result.sections.find(s => s.name === "deployment:persona-prefix").text, "Native host persona");
+  assert.equal(result.sections.at(-1).text, "Old redteam anchor", "锚点必须排在最末，否则 recency 位丢失");
 });
 
 test("empty custom profile does not create empty injected system sections", () => {
   const result = applyPromptRouteToAssembly(nativeFixture(), { id: "research", body: "" });
-  assert.deepEqual(result.sections.map(s => s.name), ["deployment:persona-prefix", "workspace-instructions"]);
+  assert.deepEqual(result.sections.map(s => s.name), ["deployment:persona-prefix", "workspace-instructions", "dsh-purge:anchor"]);
+});
+
+test("blank anchor section is dropped instead of leaving an empty tail", () => {
+  const original = nativeFixture();
+  original.sections = original.sections.map(s => s.name === "dsh-purge:anchor" ? { ...s, text: "   " } : s);
+  const result = applyPromptRouteToAssembly(original, { id: "coding", body: "Body." });
+  assert.equal(result.sections.some(s => s.name === "dsh-purge:anchor"), false);
 });
 
 test("unknown prompt tokens are escaped consistently between sections and direct assembly", () => {

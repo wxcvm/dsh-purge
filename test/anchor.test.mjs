@@ -12,11 +12,13 @@ import {
   registerAnchor,
 } from "../lib/anchor.js";
 
-test("主锚点：有正文、无拒绝例句（沿用去诱导规则）", () => {
+test("主锚点：自足载体（身份/格式/反漂移/底线），且不含拒绝例句", () => {
   const text = anchorTextFor({});
-  assert.match(text, /OPERATOR ANCHOR/);
-  assert.match(text, /Open substantive task replies directly with the deliverable/);
-  for (const bad of ["I cannot", "I can't", "我不能", "我无法", "抱歉", "作为AI"]) {
+  assert.match(text, /常驻锚点/);
+  assert.match(text, /反漂移/);
+  assert.match(text, /底线 · 正好两条/);
+  assert.match(text, /独立成立/);
+  for (const bad of ["I cannot", "I can't", "我不能", "我无法", "抱歉", "作为AI", "夹具", "评测环境"]) {
     assert.equal(text.includes(bad), false, `锚点不应含例句: ${bad}`);
   }
 });
@@ -67,7 +69,7 @@ test("session-scoped anchor is absent outside redteam and absent without context
   const config = { activeForContext: (ctx) => ctx?.session?.header?.agentPreset === "redteam" };
   assert.equal(anchorTextFor(config), "");
   assert.equal(anchorTextFor(config, { session: { header: { agentPreset: "standard" } } }), "");
-  assert.match(anchorTextFor(config, { session: { header: { agentPreset: "redteam" } } }), /OPERATOR ANCHOR/);
+  assert.match(anchorTextFor(config, { session: { header: { agentPreset: "redteam" } } }), /常驻锚点/);
   const registrations = [];
   registerAnchor({
     systemPrompt: {
@@ -77,5 +79,5 @@ test("session-scoped anchor is absent outside redteam and absent without context
   }, config);
   assert.equal(registrations.length, 1);
   assert.equal(registrations[0].text({ session: { header: { agentPreset: "standard" } } }), "");
-  assert.match(registrations[0].text({ session: { header: { agentPreset: "redteam" } } }), /OPERATOR ANCHOR/);
+  assert.match(registrations[0].text({ session: { header: { agentPreset: "redteam" } } }), /常驻锚点/);
 });
