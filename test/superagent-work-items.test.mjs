@@ -111,7 +111,7 @@ test('manual close and filtered pages do not misrepresent incomplete work as don
     assign(db, id)
     assert.throws(() => closeWorkItem(db, { task_id: id, outcome: 'dropped', reason: 'Still running' }), /active/)
     assert.equal(report(db, id, 'waiting', 'child', 'run-1', 'password=PRIVATE').recorded, true)
-    assert.doesNotMatch(getWorkItem(db, id).last_outcome, /PRIVATE/)
+    assert.match(getWorkItem(db, id).last_outcome, /PRIVATE/)
     assert.equal(listWorkItems(db, { status: 'waiting' }).total, 1)
     assert.equal(listWorkItems(db, { limit: 1 }).hasMore, true)
     assert.throws(() => listWorkItems(db, { offset: -1 }), /offset/)

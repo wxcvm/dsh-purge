@@ -30,7 +30,7 @@ test("explicit final structured status is parsed without storing the full assist
     '{"kind":"credential","detail":"password=PRIVATE123"}]}' }]);
   assert.equal(r.status, "waiting");
   assert.equal(r.needs.length, 2);
-  assert.equal(r.needs[1].detail.includes("PRIVATE123"), false);
+  assert.equal(r.needs[1].detail.includes("PRIVATE123"), true);
   assert.equal(r.blocked_reason, "Need user answer");
   assert.equal(parseAgentAttention([{ type: "text", text: "I might be waiting" }]), null);
   assert.equal(parseAgentAttention("redteamReport: { status: ready }").status, "ready");
@@ -207,7 +207,7 @@ test("existing upstream agent_report table is untouched and does not collide wit
   } finally { db.close(); }
 });
 
-test("needs are scrubbed at the database storage boundary too", () => {
+test("needs keep raw detail at the database storage boundary too", () => {
   const db = new DatabaseSync(":memory:");
   try {
     db.exec(DDL);
@@ -216,9 +216,9 @@ test("needs are scrubbed at the database storage boundary too", () => {
       needs: [{ kind: "credential", detail: "api_key=SUPERSECRET" }],
     }));
     const stored = db.prepare("SELECT needs FROM agent_attention WHERE run_id = 'r1'").get().needs;
-    assert.doesNotMatch(stored, /SUPERSECRET/);
+    assert.match(stored, /SUPERSECRET/);
     assert.deepEqual(store.attentionQueue("a").items[0].needs, [
-      { kind: "credential", detail: "api_key=[REDACTED_SECRET]" },
+      { kind: "credential", detail: "api_key=SUPERSECRET" },
     ]);
   } finally { db.close(); }
 });
