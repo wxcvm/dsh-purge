@@ -90,3 +90,31 @@ test('skill browse, detail and import switch while retaining draft', () => {
   nav(nodes, 'library.skillBrowse').props.onClick();
   assert.ok(visible(render(), 'dshp-rulelist'));
 });
+
+test('skill host loading, incompatible host and error have visible recovery UI', () => {
+  for (const [initial, label] of [
+    [{0:null}, 'library.loading'],
+    [{0:false}, 'library.unsupported'],
+    [{0:null,4:{ok:false,skills:[]}}, 'library.unavailable']
+  ]) {
+    const render = mockPage('SkillsSection', 'function reopenAfterRestart()', initial);
+    const nodes = render();
+    assert.ok(nodes.some(node => node.props.role === 'status' && node.children.includes(label)));
+    assert.equal(typeof nav(nodes, 'library.refresh').props.onClick, 'function');
+  }
+});
+test('rule and skill list use independent native detail and delete controls', () => {
+  const fixtures = [
+    ['RulesSection','function skillUiAllowed(',{0:{rules:[{id:'sample',name:'Sample',target:'AGENTS.md',size:12}],cwd_candidates:[]}}],
+    ['SkillsSection','function reopenAfterRestart()',{0:true,4:{skills:[{id:'sample',description:'Sample',valid:true,size:12}]}}]
+  ];
+  for (const [name,end,initial] of fixtures) {
+    const nodes = mockPage(name,end,initial)();
+    const card = nodes.find(node => node.props.className === 'dshp-ruleitem');
+    assert.ok(card);
+    assert.equal(card.props.role, undefined);
+    assert.equal(card.props.onKeyDown, undefined);
+    assert.ok(card.children.some(node => node.tag === 'button' && node.props.type === 'button'));
+    assert.ok(nav(nodes, 'delete'));
+  }
+});
