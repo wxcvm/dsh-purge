@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "92c14293d80833e0";
+		const CLIENT_BUILD_ID = "b75fa11451bbf66a";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -932,6 +932,16 @@ const productTheme = createProductTheme();
 			"library.emptyPreview": "暂无名单条目",
 			"library.remaining": "更多条目请在原始名单查看",
 			"library.pane": "页面视图",
+			"library.statusUnknown": "宿主登记 / 实际调用未核验",
+			"library.unavailable": "暂时无法读取技能库，请刷新重试。",
+			"library.unsupported": "当前宿主未提供兼容的技能管理页面。",
+			"library.loading": "正在读取…",
+			"library.importArchiveHint": "选择已有技能压缩包。",
+			"library.importFolderHint": "选择已有技能目录。",
+			"library.localFormat": "本地文件格式",
+			"library.savedList": "自有服务器名单",
+			"library.savedListHint": "编辑本地记录。此页面不提供连接状态或授权证明。",
+			"library.open": "查看详情",
 			"rules.none": "无",
 			"rules.reset": "还原",
 			"rules.reset.confirm": "还原全局指令文件？规则库会保留。",
@@ -1316,6 +1326,16 @@ const productTheme = createProductTheme();
 			"library.emptyPreview": "No list entries",
 			"library.remaining": "More entries in the raw list",
 			"library.pane": "Page views",
+			"library.statusUnknown": "Host registration / actual invocation unverified",
+			"library.unavailable": "Skill library unavailable; refresh to retry.",
+			"library.unsupported": "The current host does not expose a compatible skill manager.",
+			"library.loading": "Loading…",
+			"library.importArchiveHint": "Choose an existing skill archive.",
+			"library.importFolderHint": "Choose an existing skill directory.",
+			"library.localFormat": "Local file format",
+			"library.savedList": "Owned server list",
+			"library.savedListHint": "Edit local records. This page does not verify connectivity or authorization.",
+			"library.open": "View details",
 			"rules.none": "None",
 			"rules.reset": "Restore",
 			"rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
@@ -5613,25 +5633,25 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 },
 				}, t("need.prompt")) : null),
 				cleanPane(["servers"], h("div", { className: "dshp-sub" },
-					h("h4", null, t("own.title")),
-					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
+					h("h4", null, t("library.savedList")),
+					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("library.savedListHint")),
 					h("p", { className: "dshp-hint", role: "status" }, t("library.serverCount") + ": " + ownPreviewRows.length),
 					h("h4", { style: { margin: "12px 0 6px" } }, t("library.serverPreview")),
 					ownPreviewRows.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 8, marginBottom: 12 } },
-						ownPreviewRows.slice(0, 24).map((line, index) => h("div", { key: index, className: "dshp-ruleitem", style: { overflowWrap: "anywhere", minWidth: 0, cursor: "default" } }, line))) :
+						ownPreviewRows.slice(0, 24).map((line, index) => h("div", { key: index, className: "dshp-ruleitem", style: { border: "1px solid var(--dshp-line)", borderRadius: 8, boxSizing: "border-box", overflowWrap: "anywhere", minWidth: 0, cursor: "default" } }, line))) :
 						h("p", { className: "dshp-empty" }, t("library.emptyPreview")),
 					ownPreviewRows.length > 24 ? h("p", { className: "dshp-hint" }, t("library.remaining") + " (" + (ownPreviewRows.length - 24) + ")") : null,
 					h("details", null, h("summary", { style: { cursor: "pointer", marginBottom: 8 } }, t("library.serverRaw")),
 					h("textarea", {
 						className: "dshp-area",
 						value: ownServers,
-						"aria-label": "自己的服务器名单",
+						"aria-label": t("library.savedList"),
 						placeholder: "每行一个 IP、完整主机名或 user@host；# 开头为注释",
 						spellCheck: false,
 						onChange: (e) => { setOwnServers(e.target.value); setOwnLoaded(true); },
 					}),
 					h("div", { className: "dshp-row", style: { margin: "6px 0 0" } },
-						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, "保存名单"),
+						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, t("own.save")),
 					)),
 				)),
 			);
@@ -5738,12 +5758,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					return h("div", {
 						key: r.id,
 						className: "dshp-ruleitem" + (isEdit ? " is-edit" : ""),
-						role: "button",
-						tabIndex: 0,
-						onClick: () => openRule(r.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRule(r.id); } },
-					},
-						h("div", { className: "dshp-rule-main" },
+						style: { boxSizing: "border-box", flexWrap: "wrap", cursor: "default" },
+						},
+						h("button", { type: "button", className: "dshp-rule-main dshp-btn dshp-btn-ghost", disabled: busy, onClick: () => openRule(r.id), style: { display: "block", textAlign: "left", whiteSpace: "normal", minWidth: 0, width: "auto", overflowWrap: "anywhere", border: 0, padding: 0, background: "transparent" } },
 							h("span", { className: "dshp-rule-name" },
 								ruleLabel(r),
 								isActive ? h("span", { className: "dshp-pill is-ok" }, t("pill.current")) : null,
@@ -5953,7 +5970,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							h(Btn, { tiny: true, disabled: busy, onClick: loadStatus }, t("library.refresh"))),
 						h("div", { className: "dshp-rulebody" }, list),
 						h("div", { className: "dshp-create" },
-							h("div", { className: "dshp-create-row" },
+							h("div", { className: "dshp-create-row", style: { flexWrap: "wrap" } },
 								h("input", { className: "dshp-field", placeholder: t("ph.id"), value: newId, onChange: (e) => setNewId(e.target.value) }),
 								h("input", { className: "dshp-field", placeholder: t("ph.alias"), value: newName, onChange: (e) => setNewName(e.target.value) }),
 								h("select", { className: "dshp-field", style: { minWidth: 120, flex: "0 0 auto" }, value: newTarget, onChange: (e) => setNewTarget(e.target.value) },
@@ -5981,7 +5998,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					),
 					h("div", { className: "dshp-editor" },
 						editId ? [
-							h("div", { key: "meta", className: "dshp-row" },
+							h("div", { key: "meta", className: "dshp-row", style: { flexWrap: "wrap" } },
 								h("input", {
 									className: "dshp-field", placeholder: t("ph.alias.short"), value: editName,
 									onChange: (e) => setEditName(e.target.value),
@@ -6119,7 +6136,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const t = useT();
 			const tRef = useRef(t);
 			tRef.current = t;
-			const [onBeta, setOnBeta] = useState(false);
+			const [onBeta, setOnBeta] = useState(null);
 			const [libraryQuery, setLibraryQuery] = useState("");
 			const [libraryValidity, setLibraryValidity] = useState("all");
 			const [libraryPane, setLibraryPane] = useState("browse");
@@ -6160,8 +6177,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						skillsApi("status").then(apply).catch(fail);
 					})
 					.catch(() => {
-						setOnBeta(false);
-						setSt(null);
+						setOnBeta(null);
+						fail({ message: tr("library.unavailable") });
 					});
 			}, []);
 
@@ -6278,7 +6295,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					.finally(() => setBusy(false));
 			};
 
-			if (!onBeta) return null;
+			if (onBeta !== true) return h("section", { className: "dshp-panel", "aria-label": t("skills.title") },
+				h("h3", { className: "dshp-title" }, t("skills.title")),
+				h("p", { role: "status", className: "dshp-hint" }, t(onBeta === false ? "library.unsupported" : st?.ok === false ? "library.unavailable" : "library.loading")),
+				noticeNode(notice), h(Btn, { tiny: true, onClick: loadStatus }, t("library.refresh")));
 
 			const allSkills = Array.isArray(st?.skills) ? st.skills : [];
 			const query = libraryQuery.trim().toLowerCase();
@@ -6294,18 +6314,14 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					return h("div", {
 						key: item.id,
 						className: "dshp-ruleitem" + (isEdit ? " is-edit" : ""),
-						style: { minWidth: 0, flexWrap: "wrap", alignItems: "flex-start", overflowWrap: "anywhere" },
-						role: "button",
-						tabIndex: 0,
-						onClick: () => openSkill(item.id),
-						onKeyDown: (e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSkill(item.id); } },
-					},
-						h("div", { className: "dshp-rule-main" },
+						style: { boxSizing: "border-box", minWidth: 0, flexWrap: "wrap", alignItems: "flex-start", overflowWrap: "anywhere", border: "1px solid var(--dshp-line)", borderRadius: 8, cursor: "default" },
+						},
+						h("button", { type: "button", className: "dshp-rule-main dshp-btn dshp-btn-ghost", disabled: busy, onClick: () => openSkill(item.id), style: { display: "block", textAlign: "left", whiteSpace: "normal", minWidth: 0, width: "auto", overflowWrap: "anywhere", border: 0, padding: 0, background: "transparent" } },
 							h("span", { className: "dshp-rule-name" }, item.id),
 							h("span", { className: "dshp-rule-meta" },
 								(item.valid ? item.description : t("skills.invalid")) + " · " + formatSize(item.size),
-                                " · " + (item.valid ? "本地格式有效" : "本地格式无效"),
-                                " · 宿主登记/实际调用未核验",
+                                " · " + t(item.valid ? "library.valid" : "library.invalid"),
+                                " · " + t("library.statusUnknown"),
 							),
 							item.valid ? h("span", { className: "dshp-rule-meta" },
 								[
@@ -6348,9 +6364,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							h("select", { className: "dshp-field", "aria-label": t("library.valid"), value: libraryValidity, onChange: e => setLibraryValidity(e.target.value) }, ["all", "valid", "invalid"].map(value => h("option", { key: value, value }, t("library." + value)))),
 							h(Btn, { tiny: true, disabled: busy, onClick: loadStatus }, t("library.refresh")),
 							h("span", { role: "status", className: "dshp-rule-meta" }, visibleSkills.length + "/" + allSkills.length)),
-						h("div", { className: "dshp-rulebody", style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 8 } }, list)),
+						h("div", { className: "dshp-rulebody", style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 8, padding: 8, maxHeight: "none" } }, list)),
 						h("div", { className: "dshp-create", hidden: libraryPane !== "import", style: libraryPane !== "import" ? { display: "none" } : undefined },
-							h("div", { className: "dshp-create-row" },
+							h("div", { className: "dshp-create-row", style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 } },
 								h("input", {
 									ref: zipRef,
 									type: "file",
@@ -6379,22 +6395,18 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 										importFolder(files);
 									},
 								}),
-								h(Btn, {
-									kind: "primary",
-									tiny: true,
-									disabled: busy,
-									onClick: () => zipRef.current && zipRef.current.click(),
-								}, t("btn.importZip")),
-								h(Btn, {
-									tiny: true,
-									disabled: busy,
-									onClick: () => folderRef.current && folderRef.current.click(),
-								}, t("btn.importFolder")),
+								h("div", { className: "dshp-block", style: { minWidth: 0, margin: 0 } },
+									h("p", { className: "dshp-hint" }, t("library.importArchiveHint")),
+									h(Btn, { kind: "primary", disabled: busy, onClick: () => zipRef.current && zipRef.current.click() }, t("btn.importZip"))),
+								h("div", { className: "dshp-block", style: { minWidth: 0, margin: 0 } },
+									h("p", { className: "dshp-hint" }, t("library.importFolderHint")),
+									h(Btn, { disabled: busy, onClick: () => folderRef.current && folderRef.current.click() }, t("btn.importFolder"))),
 							),
 						),
 					h("div", { className: "dshp-editor", hidden: libraryPane !== "detail", style: { display: libraryPane === "detail" ? undefined : "none", minWidth: 0 } },
 						editId ? [
 							h("h4", { key: "title", style: { margin: "4px 0 8px", overflowWrap: "anywhere" } }, editId),
+							h("p", { key: "format", className: "dshp-hint" }, t("library.localFormat") + ": " + (allSkills.find(item => item.id === editId)?.valid === true ? t("library.valid") : allSkills.find(item => item.id === editId)?.valid === false ? t("library.invalid") : t("library.unavailable")) + " · " + t("library.statusUnknown")),
 						h("div", { key: "meta", className: "dshp-row" },
 								h("input", {
 									className: "dshp-field",
