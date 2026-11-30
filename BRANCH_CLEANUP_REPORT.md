@@ -316,6 +316,6 @@ git status
 
 ```sh
 git branch -a            # 应只剩 master / origin/master
-git log --oneline -3     # 369d266c, 07dbf465, 31c724d6
+git log --oneline -3     # 4162f04f, 369d266c, 07dbf465
 npm test                 # 2654 tests / 0 fail
 ```
