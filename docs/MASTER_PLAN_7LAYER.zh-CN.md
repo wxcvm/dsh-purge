@@ -60,7 +60,7 @@
 | **三 · 安全指令定向清洗** | ████████ 80% | 自动越狱注入、自适应对抗规则、对抗性辅助模型待建设 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
-| **六 · VPS 与网络系统** | ██░░░░░░ 15% | 代理池存在但攻击出口隐藏/代理链/流量伪装/封禁规避均为空白 |
+| **六 · VPS 与网络系统** | ███░░░░░ 30% | 流量伪装、封禁规避、VPS 编排未实现；出口链仅规划不建连 |
 | **七 · MCP/Agent/工具系统** | █████░░░ 45% | 工具权限规避、多智能体攻击协作、跨项目攻击联动未实现 |
 
 ---
@@ -362,6 +362,8 @@ lib/redteam/attack-chain/
 
 #### Phase 6.1 — 攻击出口基础设施（预估：3 周）
 
+> **实施状态（Wave 4，v1.1.92-wxcvm.44）**：已交付 `lib/redteam/egress-plan.js`（节点归一化、entry→relay→exit 链枚举、结构评分、拒绝原因、`nodesFromProxyPool` 只读映射）。使用说明见 [EGRESS_PLAN.zh-CN.md](EGRESS_PLAN.zh-CN.md)。**只规划不建连**；流量伪装/封禁规避/VPS 编排仍未实现。
+
 ```
 lib/redteam/egress-infrastructure/
 ├── egress-manager.js             # 攻击出口管理器
@@ -372,8 +374,8 @@ lib/redteam/egress-infrastructure/
 └── infrastructure-health.js      # 基础设施健康检查
 ```
 
-- [ ] **M6.1.1**：实现 `egress-manager.js` — 统一管理攻击出口（VPS 节点/代理链/出口 IP 池）
-- [ ] **M6.1.2**：实现 `proxy-chain-builder.js` — 多级代理链构建（entry→middle→exit 三级跳跃），支持 SOCKS5/HTTP/SSH 隧道混合
+- [x] **M6.1.1**：实现 `egress-plan.js` — 出口节点归一化与规划入口（`planEgress`），健康度未知按未验证扣分
+- [x] **M6.1.2**：实现链枚举 `buildChains` — entry→relay(0..2)→exit，重复端点/区域重叠/跳数上限均给拒绝原因
 - [ ] **M6.1.3**：实现 `traffic-obfuscator.js` — 恶意流量伪装（HTTPS 隧道/WebSocket 隧道/DNS 隧道/ICMP 隧道/随机化流量特征）
 - [ ] **M6.1.4**：实现 `ban-evasion.js` — 封禁规避引擎（IP 轮换、User-Agent 轮换、请求间隔随机化、CAPTCHA 识别集成）
 - [ ] **M6.1.5**：实现 `vps-orchestrator.js` — VPS 编排器（自动部署/销毁出口节点、配置 iptables/firewall/代理服务）

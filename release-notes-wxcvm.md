@@ -1,3 +1,32 @@
+# 1.1.92-wxcvm.44
+
+## 中文
+
+七层计划第四波：出口链规划（Phase 6.1 / M6.1.1–M6.1.2）。只做结构规划与评分，不建连接、不探测。
+
+### ✨ 新增
+
+- **`lib/redteam/egress-plan.js`**：
+  - `normalizeNode` / `normalizeNodes`：协议、host、端口、角色、权重校验；`healthy` 只接受显式布尔
+  - `buildChains`：`entry → relay(0..2) → exit` 枚举，重复端点/节点/区域重叠/跳数上限均给拒绝原因，候选数与计划数有上限
+  - `scoreChain`：基础分 70 − 跳数惩罚 + 区域多样性 + 权重 − 健康度未验证；clamp 0..100，附 `reasons`
+  - `planEgress`：确定性排序（分数降序、id 升序），输出 `plans` / `rejections` / `summary`
+  - `nodesFromProxyPool`：只读形状映射，跳过 mihomo 链式与不完整 profile，不读磁盘、不启引擎
+- **文档**：`docs/EGRESS_PLAN.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M6.1.1/M6.1.2，方向六覆盖度 15% → 30%
+
+### ✅ 验证
+
+- 新增 `test/egress-plan.test.mjs`：8 用例
+- `npm test`：2466 tests / 2437 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过（新增 egress-plan / 测试 / 文档）
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不建连、不探测、不读 `proxy-pool.json`、不启动 Mihomo
+- 评分是结构启发式，不表示链路可达、匿名强度或出口 IP 纯净度
+- 流量伪装 / 封禁规避 / VPS 编排仍未实现（M6.1.3–M6.1.5）
+
 # 1.1.92-wxcvm.43
 
 ## 中文
