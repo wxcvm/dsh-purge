@@ -1,3 +1,31 @@
+# 1.1.92-wxcvm.48
+
+## 中文
+
+七层计划第八波：多 Agent 攻击协作（Phase 7.2 / M7.2.1–M7.2.3）。分解 → 分配 → 合成，纯规划不派发。
+
+### ✨ 新增
+
+- **`lib/redteam/multi-agent/task-decomposer.js`**：
+  - `decomposeObjective`：recon→scan→assess→exploit→privesc→lateral→exfil→cleanup 八阶段线性 DAG，每阶段带 `outputs` 与 `evidence` 要求
+  - `include` 过滤、`maxTasks` 截断、`validateDag`（悬空边/回边）
+- **`orchestrator.js`**：`planAssignments` 按 DAG 分层分波，同波一 Agent 一任务，`maxConcurrency` 限制，无角色记 `unassigned`；环/悬空/重复 id 抛错；`summarizePlan`
+- **`result-synthesizer.js`**：`synthesizeResults` 分记 success/failed/blocked/missing；成功但缺证据进 `unknowns` 不计战果；状态冲突、未知 taskId、缺 taskId 进 `conflicts`
+- **文档**：`docs/MULTI_AGENT.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.2.1–M7.2.3，方向七覆盖度 45% → 60%
+
+### ✅ 验证
+
+- 新增 `test/multi-agent.test.mjs`：10 用例
+- `npm test`：2515 tests / 2486 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不启动 Agent、不派发消息、不写库、不补造结果
+- 「计划完成」不等于「战果完成」：只统计回报，缺证据记 unknown
+- 通信滥用与自动突破（M7.2.4/M7.2.5）未实现
+
 # 1.1.92-wxcvm.47
 
 ## 中文

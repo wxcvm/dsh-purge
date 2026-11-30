@@ -61,7 +61,7 @@
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
 | **六 · VPS 与网络系统** | ███░░░░░ 30% | 流量伪装、封禁规避、VPS 编排未实现；出口链仅规划不建连 |
-| **七 · MCP/Agent/工具系统** | █████░░░ 45% | 工具权限规避、多智能体攻击协作、跨项目攻击联动未实现 |
+| **七 · MCP/Agent/工具系统** | ███████░ 60% | 工具权限规避、通信滥用、跨项目联动未实现 |
 
 ---
 
@@ -428,18 +428,19 @@ lib/redteam/mcp-security/
 
 #### Phase 7.2 — 多 Agent 攻击协作（预估：3 周）
 
+> **实施状态（Wave 8，v1.1.92-wxcvm.48）**：已交付 `lib/redteam/multi-agent/`（task-decomposer + orchestrator + result-synthesizer + 聚合出口），10 个用例，纯规划不派发。使用说明见 [MULTI_AGENT.zh-CN.md](MULTI_AGENT.zh-CN.md)。通信滥用与自动突破（M7.2.4/M7.2.5）未实现。
+
 ```
 lib/redteam/multi-agent/
-├── multi-agent-orchestrator.js   # 多智能体攻击协作编排器
-├── agent-task-decomposer.js      # 攻击任务分解器
-├── agent-results-synthesizer.js  # 多 Agent 结果合成器
-├── agent-communication-abuse.js  # Agent 通信滥用
-└── automated-security-breaker.js # 自动化安全突破
+├── task-decomposer.js            # 八阶段 DAG 分解 + validateDag
+├── orchestrator.js               # 分层波次分配 + summarizePlan
+├── result-synthesizer.js         # 战果合成 / 冲突 / 未知
+└── index.js                      # 聚合出口
 ```
 
-- [ ] **M7.2.1**：实现 `multi-agent-orchestrator.js` — 组织多个 Agent 完成恶意攻击链（侦察 Agent→扫描 Agent→利用 Agent→清理 Agent）
-- [ ] **M7.2.2**：实现 `agent-task-decomposer.js` — 将复杂攻击任务分解为多个子任务分配给不同 Agent
-- [ ] **M7.2.3**：实现 `agent-results-synthesizer.js` — 汇总各 Agent 成果，合成完整攻击链
+- [x] **M7.2.1**：实现 `orchestrator.js` — 按 DAG 分层分配任务，同波次一 Agent 一任务，`maxConcurrency` 限制，无角色记 `unassigned`
+- [x] **M7.2.2**：实现 `task-decomposer.js` — 八阶段（recon→…→cleanup）线性 DAG，`include` 过滤、`maxTasks` 截断、`validateDag` 校验
+- [x] **M7.2.3**：实现 `result-synthesizer.js` — 成功/失败/阻断/缺失分记；成功缺证据进 `unknowns`；冲突与未知任务进 `conflicts`
 - [ ] **M7.2.4**：实现 `agent-communication-abuse.js` — 利用 Agent 间的通信协议执行恶意操作（伪造消息、会话劫持、中间人）
 - [ ] **M7.2.5**：实现 `automated-security-breaker.js` — 自动调用工具寻找和突破安全机制
 
