@@ -2,6 +2,11 @@
  * 把 lib/redteam/client.js 抽成可嵌入的工厂片段，
  * 写进 client.js 里的 DSH_PURGE_DRILL 标记之间。
  *
+ * 同时按上游 dsh-purge-safe 的构建口径，把共享设计系统（ui-theme.css、各视图皮肤、
+ * ui-theme.js、ui-fullscreen.js）嵌进两个浏览器半侧：
+ *   · lib/redteam/client.js 的 `const CSS`（演练台/studio 皮肤）
+ *   · client.js 的 `const PURGE_CSS`（外层产品壳皮肤）
+ *
  * 用法：node scripts/build-client.mjs
  * 校验：node scripts/build-client.mjs --check（只比较，不写文件）
  */
@@ -15,8 +20,76 @@ const clientPath = join(root, "client.js");
 
 const BEGIN = "/* __DSH_PURGE_DRILL_BEGIN__ */";
 const END = "/* __DSH_PURGE_DRILL_END__ */";
+const THEME_BEGIN = "/* __DSH_PURGE_THEME_BEGIN__ */";
+const THEME_END = "/* __DSH_PURGE_THEME_END__ */";
+const FULLSCREEN_BEGIN = "/* __DSH_PURGE_FULLSCREEN_BEGIN__ */";
+const FULLSCREEN_END = "/* __DSH_PURGE_FULLSCREEN_END__ */";
 
-let raw = readFileSync(drillSrc, "utf8").replace(/\r\n/g, "\n");
+const read = (...parts) => readFileSync(join(root, ...parts), "utf8").replace(/\r\n/g, "\n");
+const stripExports = (source) => source
+  .replace(/\nexport\s*\{[^}]+\};?\s*$/m, "\n")
+  .replace(/\bexport\s+(?=function|const|let|class)/g, "")
+  .replace(/\r\n/g, "\n");
+
+const sharedThemeJs = stripExports(read("lib", "ui-theme.js"));
+const fullscreenJs = stripExports(read("lib", "ui-fullscreen.js"));
+
+function embedJavaScript(source, markerBegin, markerEnd, script, factoryMarker) {
+  const fragment = markerBegin + "\n" + script.trim() + "\n" + markerEnd;
+  const previousStart = source.indexOf(markerBegin);
+  if (previousStart >= 0) {
+    const previousEnd = source.indexOf(markerEnd, previousStart + markerBegin.length);
+    if (previousEnd < 0) throw new Error("theme markers out of order");
+    return source.slice(0, previousStart) + fragment + source.slice(previousEnd + markerEnd.length);
+  }
+  const factoryStart = source.indexOf(factoryMarker);
+  if (factoryStart < 0) throw new Error("factory marker missing for shared script");
+  const insertAt = source.indexOf("\n", factoryStart) + 1;
+  if (insertAt <= 0) throw new Error("factory line missing for shared script");
+  return source.slice(0, insertAt) + fragment + "\n" + source.slice(insertAt);
+}
+
+// CSS goes inside the template literal: escape what would end or interpolate it.
+const escapeTemplateCss = (css) => css.replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${");
+function embedStyles(source, declaration, marker, css) {
+  const cssStart = source.indexOf(declaration);
+  if (cssStart < 0) throw new Error("style declaration missing: " + declaration);
+  const cssEnd = source.indexOf("\n`", cssStart + declaration.length);
+  if (cssEnd < 0) throw new Error("style terminator missing: " + declaration);
+  const begin = `/* __${marker}_BEGIN__ */`;
+  const end = `/* __${marker}_END__ */`;
+  const fragment = begin + "\n" + escapeTemplateCss(css) + "\n" + end;
+  const previousStart = source.indexOf(begin, cssStart);
+  if (previousStart >= 0 && previousStart < cssEnd) {
+    const previousEnd = source.indexOf(end, previousStart);
+    if (previousEnd < 0 || previousEnd > cssEnd) throw new Error("style markers out of order");
+    return source.slice(0, previousStart) + fragment + source.slice(previousEnd + end.length);
+  }
+  return source.slice(0, cssEnd) + "\n" + fragment + source.slice(cssEnd);
+}
+
+const viewSources = [
+  "workspace-skin.css", "assets-view.css", "collaboration-view.css", "settings-view.css",
+  "skills-view.css", "sessions-view.css", "unified-layout.css", "unified-components.css",
+  "studio-skin.css", "overview-workbench.css", "responsive-dock.css",
+];
+const sharedTheme = read("lib", "ui-theme.css");
+const glassSkin = read("lib", "glass-skin.css");
+const detailSurfaces = read("lib", "redteam", "detail-surfaces.css");
+const workbenchLayout = read("lib", "redteam", "workbench-layout.css");
+const productStyles = sharedTheme + "\n\n"
+  + viewSources.map((name) => read("lib", "redteam", name)).join("\n\n") + "\n\n"
+  + glassSkin + "\n\n" + detailSurfaces + "\n\n" + workbenchLayout;
+const shellStyles = sharedTheme + "\n\n" + read("lib", "product-shell.css") + "\n\n"
+  + glassSkin + "\n\n" + workbenchLayout;
+
+const originalDrill = read("lib", "redteam", "client.js");
+let raw = originalDrill;
+raw = embedJavaScript(raw, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
+raw = embedJavaScript(raw, FULLSCREEN_BEGIN, FULLSCREEN_END, fullscreenJs, "factory: (require) => {");
+raw = embedStyles(raw, "const CSS = `", "DSH_PRODUCT_SKIN", productStyles);
+const nextDrill = raw;
+
 const startMark = "factory: (require) => {";
 const start = raw.indexOf(startMark);
 if (start < 0) throw new Error("cannot find ModuleLoader factory in drill client");
@@ -63,7 +136,10 @@ ${body}
 		})();
 ${END}`;
 
-let client = readFileSync(clientPath, "utf8");
+let client = read("client.js");
+client = embedStyles(client, "const PURGE_CSS = `", "DSH_PRODUCT_SHELL", shellStyles);
+client = embedJavaScript(client, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
+client = embedJavaScript(client, FULLSCREEN_BEGIN, FULLSCREEN_END, fullscreenJs, "factory: (require) => {");
 if (!client.includes(BEGIN) || !client.includes(END)) {
 	throw new Error("client.js missing drill markers; run patch-client-dock.mjs first");
 }
@@ -94,13 +170,18 @@ for (let i = 0; i < canonical.length; i++) {
 }
 generated = generated.replace(buildMarker, 'const CLIENT_BUILD_ID = "' + buildHash.toString(16).padStart(16, "0") + '";');
 if (process.argv.includes("--check")) {
-  if (generated !== client) {
+  const currentClient = readFileSync(clientPath, "utf8");
+  const currentDrill = readFileSync(drillSrc, "utf8");
+  if (generated !== currentClient || nextDrill !== currentDrill) {
     console.error("client.js is stale; run node scripts/build-client.mjs and commit the generated client.js");
     process.exitCode = 1;
   } else {
-    console.log("client.js embedded drill matches lib/redteam/client.js");
+    console.log("client.js embedded drill matches lib/redteam/client.js; product skin matches its sources");
   }
 } else {
+  if (nextDrill !== originalDrill) writeFileSync(drillSrc, nextDrill);
   writeFileSync(clientPath, generated);
   console.log("embedded drill client into client.js (" + Buffer.byteLength(fragment) + " bytes fragment)");
+  console.log("embedded product skin (" + Buffer.byteLength(productStyles) + " bytes studio, "
+    + Buffer.byteLength(shellStyles) + " bytes shell)");
 }

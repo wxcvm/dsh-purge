@@ -23,6 +23,7 @@
   "redteam_attack_file_list",
   "redteam_attack_path",
   "redteam_attention",
+  "redteam_batch",
   "redteam_candidate_queue",
   "redteam_chain",
   "redteam_chain_add",

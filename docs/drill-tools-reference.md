@@ -154,7 +154,11 @@ _每条资产必须带 provenance（passive/active）与 tool；assess 阶段用
 
 `assess` 先只读解析现有资产并核对身份、scope、字段，再逐条调用已有 `store.assessAsset` 更新优先级与理由；不存在的资产拒绝，不创建新资产。`results` 返回原始下标与资产 ID；**逐项提交可能部分成功，并非整批原子事务**，返回 `assessed/rejected/partial`，不可将被拒绝的条目计作已评估。评估只是人工判断，不是漏洞验证。
 
-源码来源：[接手版上游 redteam_batch](https://github.com/CallMeGuLab/dsh-purge-safe/blob/29bf73a962891cc2c543077572ebd70078897d69/lib/redteam/tools.js)（Apache-2.0）。只保留实际有价值的批量已知资产操作，HTTP 请求/响应及确认漏洞仍走已有独立证据接口。
+源码来源：[接手版上游 redteam_batch](https://github.com/CallMeGuLab/dsh-purge-safe/blob/29bf73a962891cc2c543077572ebd70078897d69/lib/redteam/tools.js)（Apache-2.0）。当前实现已覆盖 `kind=vulns`（带 `request`/`response` 时自动写 HTTP 证据）与 `kind=assess`，与上游同名入口一致。
+
+### `redteam_batch`
+
+上游同名入口，与 `redteam_asset_batch` 共用同一实现与参数：`kind=assets|assess|vulns`，`commit=true` 才写库，逐条返回拒绝原因；`vulns` 条目带 `request`/`response` 时自动存 HTTP 证据。按上游文档调用 `redteam_batch` 的模型或脚本无需改名。
 
 ### `redteam_asset_add`
 把一个资产及其端口/服务/指纹写入资产库（幂等 upsert）。每条发现必须标注 provenance：被动收集填 passive，主动探测填 active，并填写 tool（数据源或工具名）。

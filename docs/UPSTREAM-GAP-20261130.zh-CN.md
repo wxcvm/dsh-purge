@@ -67,3 +67,14 @@
 - `node --test test/tool-surface.test.mjs`：110 个工具声明、fixture 与文档三方一致。
 - 技能目录与来源测试、能力基线：通过。
 - 全量测试结果见本轮交付说明。
+
+## 同日第二轮：前端皮肤 / 模块入口 / 上游工具名
+
+第一轮只覆盖工具、技能、数据与报告口径，**前端与 host 入口名仍在缺口里**。第二轮把上游独有的 35 个文件全部补入并接线：
+
+- 16 个 CSS（`ui-theme.css`、`product-shell.css`、`glass-skin.css`、`lib/redteam/*-view.css`、`unified-*`、`studio-skin`、`workbench-layout`、`detail-surfaces`、`responsive-dock`）已嵌入两个浏览器半侧；
+- `ui-theme.js` / `ui-fullscreen.js` 以源码嵌入，主题选择改用上游键 `dsh-purge-safe-ui-theme` 并兼容旧键 `dshp-theme-mode`；
+- `kev.js` / `team-mode.js` / `pe-enhance.js` / `pe-rules.mjs` / `send-json.js` / `text-utils.js` / `drill-grant.js` / `subagent-control.js` 全部可按上游名导入，并指向本仓真实实现；
+- `redteam_batch` 工具名补齐，`bin/dsh-purge-safe.js`、`verify-patches.js`、四个 `scripts/*`、`test/redteam-core.mjs`、`docs/drill-auth-legal.html` 落位。
+
+细节、接线点与验证结果见 [UPSTREAM_PARITY_FRONTEND.zh-CN.md](UPSTREAM_PARITY_FRONTEND.zh-CN.md)。
