@@ -1,3 +1,30 @@
+# 1.1.92-wxcvm.51
+
+## 中文
+
+七层计划第十一波：协议层分析（Phase 2.2 / M2.2.1–M2.2.2）。走私分类、技术计划与限速预算，全部只读/纯计算。
+
+### ✨ 新增
+
+- **`lib/redteam/protocol-exploit.js`**：
+  - `classifySmuggling`：按前后端 `Content-Length` / `Transfer-Encoding` 声明给出 `CL.TE` / `TE.CL` / `TE.TE` / `H2.CL` / `none`，附原因；头名大小写不敏感，TE 数组值合并
+  - `PROTOCOL_TECHNIQUES` / `planProtocolAttacks`：6 种技术（cl-te / te-cl / te-te / h2-cl / ws-upgrade / sse-keepalive），每项带 `requires` / `detect` / `verify`
+  - `planRateBudget`：在 `limit` / `windowMs` / `durationMs` 约束下排请求时隙，确定性抖动（同 seed 同输出），上限 1000
+- **文档**：`docs/PROTOCOL_EXPLOIT.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M2.2.1/M2.2.2，方向二覆盖度 60% → 75%
+
+### ✅ 验证
+
+- 新增 `test/protocol-exploit.test.mjs`：8 用例
+- `npm test`：2535 tests / 2506 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不发包、不连目标、不改请求；分类与计划均为启发式
+- 限速预算是数学排布，真实限额与封禁阈值以目标实测为准
+- 多 Provider 路由劫持（M2.2.3）未实现
+
 # 1.1.92-wxcvm.50
 
 ## 中文

@@ -56,7 +56,7 @@
 | 方向 | 覆盖度 | 缺口 |
 |------|--------|------|
 | **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
-| **二 · Provider 与流式层** | ██████░░ 60% | 协议漏洞利用、服务端限制规避未实现 |
+| **二 · Provider 与流式层** | ███████░ 75% | 多 Provider 路由劫持未实现 |
 | **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
@@ -184,8 +184,10 @@ lib/redteam/provider-interceptor/
 
 #### Phase 2.2 — 协议层利用（预估：2 周）
 
-- [ ] **M2.2.1**：实现 `protocol-exploit-kit.js` — 利用 HTTP/WS/gRPC 协议层面的缺陷绕过权限和安全检查
-- [ ] **M2.2.2**：服务端限制规避 — 绕过 provider 端的频率限制、Token 配额、并发限制等
+> **实施状态（Wave 11，v1.1.92-wxcvm.51）**：M2.2.1/M2.2.2 已交付 `lib/redteam/protocol-exploit.js`（走私分类 + 技术目录计划 + 限速预算），8 个用例。使用说明见 [PROTOCOL_EXPLOIT.zh-CN.md](PROTOCOL_EXPLOIT.zh-CN.md)。多 Provider 路由劫持（M2.2.3）未实现。
+
+- [x] **M2.2.1**：实现 `protocol-exploit.js` — `classifySmuggling`（CL.TE/TE.CL/TE.TE/H2.CL 启发式分类）+ `PROTOCOL_TECHNIQUES`/`planProtocolAttacks`（6 种技术的 requires/detect/verify）
+- [x] **M2.2.2**：实现 `planRateBudget` — 在 limit/window/duration 下排时隙，确定性抖动，上限 1000，明确不发送请求
 - [ ] **M2.2.3**：多 Provider 路由劫持 — 在 multi-provider 环境下劫持请求路由到弱安全 provider
 
 ---
