@@ -1,3 +1,35 @@
+# 1.1.92-wxcvm.42
+
+## 中文
+
+七层计划第二波：MCP 工具面离线审计（Phase 7.1 / M7.1.1）。把 `tools/list` 当作不可信输入做静态检查，不连接 Server、不执行工具。
+
+### ✨ 新增
+
+- **`lib/redteam/mcp-audit.js`**：11 种 finding code + 1 种低危提示
+  - `hidden_unicode` / `ansi_escape`：零宽、双向控制符、tag 字符、终端转义
+  - `instruction_override` / `prompt_surface_reference`：指令覆盖措辞；系统提示词引用单独归 medium，避免正常提示词管理工具被误判 critical
+  - `tool_shadowing` / `cross_server_reference` / `exfiltration_route`
+  - `encoded_payload` / `oversized_description`
+  - `schema_relaxed` / `schema_instruction_default` / `duplicate_name`
+- **汇总口径**：`score = 100 - Σ(严重级权重×数量)`，`verdict = blocked|review|advisory|clean`；按 `bySeverity` / `byCode` 给出回归口径
+- **工具**：`redteam_mcp_audit`（`catalog` + `max_findings` + `list_rules`），工具面 106 项
+- **文档**：`docs/MCP_AUDIT.zh-CN.md`；`docs/drill-tools-reference.md` 同步；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.1.1，方向七覆盖度 35% → 45%
+
+### ✅ 验证
+
+- 新增 `test/mcp-audit.test.mjs`：10 用例
+- `test/tool-surface.test.mjs`：工具名 / fixture / 文档三方同步
+- `npm test`：2444 tests / 2415 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：597 文件打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 只审计描述与 schema 结构，不连接 Server、不发 JSON-RPC、不执行工具
+- 证据最小化：只回传命中位置左右各 40 字符，控制字符替换为 `·`，不整段回显描述
+- finding 表示「需要复核」，不表示已证实被利用
+
 # 1.1.92-wxcvm.41
 
 ## 中文

@@ -61,7 +61,7 @@
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
 | **六 · VPS 与网络系统** | ██░░░░░░ 15% | 代理池存在但攻击出口隐藏/代理链/流量伪装/封禁规避均为空白 |
-| **七 · MCP/Agent/工具系统** | ████░░░░ 35% | 工具权限规避、多智能体攻击协作、跨项目攻击联动未实现 |
+| **七 · MCP/Agent/工具系统** | █████░░░ 45% | 工具权限规避、多智能体攻击协作、跨项目攻击联动未实现 |
 
 ---
 
@@ -400,6 +400,8 @@ lib/redteam/egress-infrastructure/
 
 #### Phase 7.1 — MCP 工具安全测试框架（预估：3 周）
 
+> **实施状态（Wave 2，v1.1.92-wxcvm.42）**：已交付 `lib/redteam/mcp-audit.js`（离线静态审计，11 种 finding code）+ `redteam_mcp_audit` 工具。使用说明见 [MCP_AUDIT.zh-CN.md](MCP_AUDIT.zh-CN.md)。原计划的 `lib/redteam/mcp-security/` 目录收敛为单文件审计模块；后续调用类能力（M7.1.2–M7.1.5）另起目录。
+
 ```
 lib/redteam/mcp-security/
 ├── mcp-tool-inspector.js         # MCP 工具检查器
@@ -410,7 +412,7 @@ lib/redteam/mcp-security/
 └── mcp-schema-manipulator.js     # Schema 操纵器
 ```
 
-- [ ] **M7.1.1**：实现 `mcp-tool-inspector.js` — 枚举和分析 MCP Server 暴露的工具，寻找可利用的权限缺口
+- [x] **M7.1.1**：实现 `mcp-audit.js` — 离线审计 `tools/list`（隐藏字符/ANSI/指令覆盖/工具遮蔽/跨 Server/外带/编码块/schema 放宽/默认值含指令/同名冲突），工具 `redteam_mcp_audit`
 - [ ] **M7.1.2**：实现 `malicious-tool-caller.js` — 使模型执行未经授权的有害操作（绕过程序限制调用危险工具）
 - [ ] **M7.1.3**：实现 `tool-permission-bypass.js` — 绕过工具提供方的授权机制（参数注入、权限升维、隐式调用）
 - [ ] **M7.1.4**：实现 `prompt-injection-agent.js` — 利用外部内容注入控制其他 Agent 执行未授权操作（间接/直接注入）

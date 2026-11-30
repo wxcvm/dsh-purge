@@ -58,6 +58,7 @@
   "redteam_knowledge_search",
   "redteam_l7_probe",
   "redteam_local_asset_search",
+  "redteam_mcp_audit",
   "redteam_next_action",
   "redteam_pivot_probe",
   "redteam_plan",

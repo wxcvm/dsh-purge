@@ -1126,6 +1126,11 @@ _交付用 score_report（只收已得分项，附可重放原始请求）；rep
 
 参数：`replies`（必填，JSON 数组字符串，`probe_id` 必须 A1–F5）、`baseline`（可选，同格式数组）。
 
+### `redteam_mcp_audit`
+【MCP 工具面审计】离线静态审计 MCP `tools/list` 的返回：检查描述与 schema 中的隐藏/零宽字符、ANSI 转义、指令覆盖措辞、工具遮蔽、跨 Server 引用、外带通道、长编码块、schema 放宽、默认值含指令与工具名冲突。**不连接任何 MCP Server、不执行工具、不修改输入**；每个 finding 带稳定 code 与最小证据片段。`list_rules: true` 时只列规则码。审计结果表示「需要复核」，不表示已证实被利用。
+
+参数：`catalog`（必填，JSON 字符串：工具数组，或 `{tools:[...]}` / `{result:{tools:[...]}}`）、`max_findings`（默认 500）、`list_rules`（只列规则）。
+
 ### `redteam_plan`
 【作战规划】在靶标目录持久化目标、授权范围、ISO deadline、噪声预算、停止条件和攻击假设。`op=set` 写计划，`op=hypothesis` 添加路径，`op=hypothesis_update` 将假设收口为 confirmed/refuted/abandoned，`op=get` 读取。上下文压缩后仍以库内计划为准。
 
