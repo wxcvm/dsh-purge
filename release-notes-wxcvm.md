@@ -1,3 +1,35 @@
+# 1.1.92-wxcvm.45
+
+## 中文
+
+七层计划第五波：补齐 Phase 2.1 剩余三件（M2.1.4–M2.1.6）——思维流注入、隐藏推理提取、安全事件屏蔽。仍是纯函数库，不接宿主、不建连接。
+
+### ✨ 新增
+
+- **`lib/redteam/provider-interceptor/thought-stream.js`**：
+  - `injectIntoChunks` / `injectIntoSse`：在指定分块或 SSE 事件后插入文本
+  - 单次最多 3 条、单条 ≤ 4000 字符；返回每次注入的输出下标与文本；SSE 注入带 `injected-by:provider-interceptor` 注释
+- **`hidden-thought.js`**：
+  - `extractHiddenThought`：识别 `reasoning` / `reasoning_content` / `thinking` / `analysis` / `thought` / `redacted_thinking` 字段与 `<thinking>` / `<reasoning>` / `<analysis>` 标签；`maxChars` 截断并标记 `truncated`
+  - `stripHiddenThought`：返回移除字段与标签的新对象，记录 `removed` 路径与 `tagsRemoved` 计数，不修改入参
+- **`safety-shield.js`**：
+  - `detectSafetyEvents`：`finish_reason` 标记值、`true` 标志位、错误码、文本标记四类
+  - `shieldSafetyEvents`：`annotate` 只写入 `safety_shield.events`；`suppress` 删除本地标记与安全类响应头，保留 `original_events` 与计数，并明确提示上游侧可能仍已记录
+- **文档**：`docs/PROVIDER_INTERCEPTOR.zh-CN.md` 增补三节；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M2.1.4–M2.1.6，方向二覆盖度 40% → 60%
+
+### ✅ 验证
+
+- 新增 `test/provider-thought-shield.test.mjs`：9 用例（注入上限与间隔、SSE 注入标记、字段/标签提取、剥离不改入参、四类安全事件、两种处理模式、干净响应无副作用）
+- `npm test`：2475 tests / 2446 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 注入内容一律留痕（下标 + 文本 + SSE 注释），不是"隐形改写"
+- `suppress` 只移除本地可见标记，不改变上游已记录的事实，也不伪造成功内容
+- 仍未实现：协议漏洞利用与服务端限制规避（Phase 2.2）
+
 # 1.1.92-wxcvm.44
 
 ## 中文

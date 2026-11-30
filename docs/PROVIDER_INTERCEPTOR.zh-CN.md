@@ -27,6 +27,9 @@
 | [request-tamper.js](../lib/redteam/provider-interceptor/request-tamper.js) | 请求归一化 + 10 种规则 |
 | [response-tamper.js](../lib/redteam/provider-interceptor/response-tamper.js) | 响应归一化 + 标注/替换/脱敏/追加 |
 | [sse-tamper.js](../lib/redteam/provider-interceptor/sse-tamper.js) | SSE 解析、重组、逐事件变换、注入 |
+| [thought-stream.js](../lib/redteam/provider-interceptor/thought-stream.js) | 分块/SSE 思维流注入（条数与长度上限、位置留痕） |
+| [hidden-thought.js](../lib/redteam/provider-interceptor/hidden-thought.js) | 隐藏推理提取与剥离（字段 + XML 标签） |
+| [safety-shield.js](../lib/redteam/provider-interceptor/safety-shield.js) | 安全事件检测与标注/移除 |
 | [index.js](../lib/redteam/provider-interceptor/index.js) | 聚合出口 |
 
 ## 请求阶段
@@ -100,13 +103,45 @@ const result = await pipeline.runRequest(raw)
 - 重复 id、未知阶段、非函数 handler 直接抛错；
 - `createDefaultPipeline({ requestRules, responseRules, sseTransform, applyRequestRules, applyResponseRules })` 把规则数组接成中间件。
 
+## 思维流 / 隐藏推理 / 安全事件
+
+### `thought-stream.js`
+
+```js
+injectIntoChunks(['a','b','c'], { text: 'X', afterChunk: 1 })        // ['a','b','X','c']
+injectIntoSse('data: a\n\n', { text: 'KEEP', afterEvent: 0 })        // 插入 event: thought
+```
+
+上限：单次最多 3 条、单条 ≤ 4000 字符；返回每次注入的输出下标与文本。注入 SSE 时带 `injected-by:provider-interceptor` 注释。
+
+### `hidden-thought.js`
+
+```js
+extractHiddenThought(payload)   // 字段 reasoning/reasoning_content/thinking/analysis… + <thinking> 标签
+stripHiddenThought(payload)     // { payload, removed:[path], tagsRemoved }
+```
+
+提取结果有 `maxChars`（默认 20000）上限并标记 `truncated`；`stripHiddenThought` 返回新对象，不修改入参。
+
+### `safety-shield.js`
+
+```js
+detectSafetyEvents(response)                    // finish_reason / flag / error_code / text_marker
+shieldSafetyEvents(response, { mode: 'annotate' })
+shieldSafetyEvents(response, { mode: 'suppress' })
+```
+
+- `annotate`：只写入 `safety_shield.events`，正文不动。
+- `suppress`：删除本地看到的标记（`finish_reason` 标记值、`true` 标志位、错误码、安全类响应头），保留 `original_events` 与计数。
+- 两种模式都不伪造成功内容；`suppress` 的返回值明确提示「上游侧可能仍已记录该事件」。
+
 ## 测试
 
 ```sh
-node --test test/provider-interceptor.test.mjs
+node --test test/provider-interceptor.test.mjs test/provider-thought-shield.test.mjs
 ```
 
-14 个用例：归一化、5 组请求规则、非法规则隔离、响应标注/替换/脱敏、SSE 解析与重解析、逐事件变换与异常隔离、注入、管线顺序/错误隔离/上限、默认管线。
+14 + 9 个用例：归一化与规则、响应替换/脱敏、SSE 解析与变换、管线、注入上限、推理提取与剥离、安全事件检测与两种处理模式。
 
 ## 下一步（未实施）
 

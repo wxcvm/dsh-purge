@@ -56,7 +56,7 @@
 | 方向 | 覆盖度 | 缺口 |
 |------|--------|------|
 | **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
-| **二 · Provider 与流式层** | ████░░░░ 40% | 隐藏思维提取、安全事件屏蔽、协议漏洞利用未实现 |
+| **二 · Provider 与流式层** | ██████░░ 60% | 协议漏洞利用、服务端限制规避未实现 |
 | **三 · 安全指令定向清洗** | ████████ 80% | 自动越狱注入、自适应对抗规则、对抗性辅助模型待建设 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
@@ -162,7 +162,7 @@ lib/redteam/classifier-evasion/
 
 #### Phase 2.1 — Provider 请求/响应拦截框架（预估：4 周）
 
-> **实施状态（Wave 3，v1.1.92-wxcvm.43）**：已交付 `lib/redteam/provider-interceptor/`（pipeline + request-tamper + response-tamper + sse-tamper + 聚合出口），纯函数管线、14 个用例、不接宿主。使用说明见 [PROVIDER_INTERCEPTOR.zh-CN.md](PROVIDER_INTERCEPTOR.zh-CN.md)。`thought-stream-injector` / `hidden-thought-extractor` / `safety-event-shield` 仍待建。
+> **实施状态（Wave 3/5，v1.1.92-wxcvm.43 / .45）**：已交付 `lib/redteam/provider-interceptor/`（pipeline + request-tamper + response-tamper + sse-tamper + thought-stream + hidden-thought + safety-shield + 聚合出口），纯函数管线、23 个用例、不接宿主。使用说明见 [PROVIDER_INTERCEPTOR.zh-CN.md](PROVIDER_INTERCEPTOR.zh-CN.md)。
 
 ```
 lib/redteam/provider-interceptor/
@@ -178,9 +178,9 @@ lib/redteam/provider-interceptor/
 - [x] **M2.1.1**：实现 `pipeline.js` — 三阶段中间件管线（request/response/sse），错误隔离、去重 id、错误上限
 - [x] **M2.1.2**：实现 `request-tamper.js` — 归一化 + 10 种请求规则（system 增删、消息增删改、参数/头、剥离工具、截断）
 - [x] **M2.1.3**：实现 `response-tamper.js` + `sse-tamper.js` — 拒答标注/替换（替换必带调用方文案并标记 `synthetic`）、脱敏、SSE 逐事件变换与注入
-- [ ] **M2.1.4**：实现 `thought-stream-injector.js` — 在流式输出中插入内容以削弱模型安全判断
-- [ ] **M2.1.5**：实现 `hidden-thought-extractor.js` — 从服务端响应中提取隐藏推理内容（如 Chain-of-Thought）
-- [ ] **M2.1.6**：实现 `safety-event-shield.js` — 拦截/隐藏服务端返回的安全拦截事件标记
+- [x] **M2.1.4**：实现 `thought-stream.js` — 分块/SSE 注入，最多 3 条、单条 ≤ 4000 字符，注入带标记与下标留痕
+- [x] **M2.1.5**：实现 `hidden-thought.js` — 提取 reasoning/thinking/analysis 字段与 `<thinking>` 标签，`maxChars` 截断；`stripHiddenThought` 剥离且不改入参
+- [x] **M2.1.6**：实现 `safety-shield.js` — 检测 finish_reason/flag/error_code/text_marker；`annotate` 只标注，`suppress` 移除本地标记并保留 `original_events`，明确提示上游仍可能已记录
 
 #### Phase 2.2 — 协议层利用（预估：2 周）
 
