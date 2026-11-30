@@ -35,6 +35,7 @@ function workspace() {
     PurgifySection: Symbol('PurgifySection'),
     PromptProfilesSection: Symbol('PromptProfilesSection'),
     RulesSection: Symbol('RulesSection'),
+    SkillsSection: Symbol('SkillsSection'),
     RuntimeObservationsSection: Symbol('RuntimeObservationsSection'),
     HttpStatusObservationPanel: Symbol('HttpStatusObservationPanel'),
   }

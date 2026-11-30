@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import {
   enhanceSystemPrompt, enhanceUserContent, dominantLanguage, extractFacts,
   classifyEnhancementOutput, validateRewrite, DIMENSIONS,
 } from '../lib/prompt-enhance-rules.mjs';
-import { resolveMode, hasTarget, looksLikeRedteamDraft, ENHANCE_CODES, MAX_DRAFT_CHARS } from '../lib/prompt-enhance.js';
+import {
+  resolveMode, hasTarget, looksLikeRedteamDraft, ENHANCE_CODES, MAX_DRAFT_CHARS,
+  buildRedteamContext, resolveSessionEnhancement, handle, MAX_REDTEAM_CONTEXT_CHARS,
+} from '../lib/prompt-enhance.js';
+import { bindSession } from '../lib/redteam/session-bindings.js';
 
 const GOOD = [
   '目标：对 http://shop.example.com 完成一次完整渗透并产出可复核报告。',
@@ -116,6 +121,132 @@ test('failure codes are a closed set with the documented names', () => {
     'ABORTED', 'BAD_OUTPUT', 'DRAFT_EMPTY', 'DRAFT_TOO_LONG', 'INTERNAL', 'NO_MODEL', 'TIMEOUT', 'UNAVAILABLE',
   ]);
   assert.equal(MAX_DRAFT_CHARS, 8000);
+});
+
+test('auto mode uses the session preset while explicit official/redteam retain their mapping', () => {
+  assert.equal(resolveMode('整理现有记录', 'auto', 'redteam'), 'redteam');
+  assert.equal(resolveMode('整理现有记录', '', { id: 'redteam' }), 'redteam');
+  assert.equal(resolveMode('整理现有记录', 'auto', 'standard'), 'official');
+  assert.equal(resolveMode('整理现有记录', 'official', 'redteam'), 'official');
+  assert.equal(resolveMode('整理现有记录', 'redteam', 'standard'), 'redteam');
+});
+
+test('redteam context is bounded and allowlisted, with no secret values or HTTP bodies', () => {
+  const text = buildRedteamContext({
+    engagement: { id: 'eng-1', name: '门店靶标', scope: ['192.0.2.0/24'], status: 'active' },
+    stats: { assets: 8, liveAssets: 5, reviewedAssets: 2, untestedAssets: 3, vulns: 4,
+      httpEvidence: 7, scores: 11, credential_dump: 'SECRET_MARKER' },
+    tests: { untested: 3, testing: 1, tested: 2, blocked: 1, abandoned: 0, no_surface: 1 },
+    http: { request: 'REQUEST_MARKER', response: 'RESPONSE_MARKER' },
+  }, {
+    plan: {
+      plan: { goal: '核对已登记入口', stop_conditions: '出现锁定时停止', deadline: '2027-01-01T00:00:00Z' },
+      counts: { total: 2, open: 1, confirmed: 1, refuted: 0, abandoned: 0 },
+      hypotheses: [{ id: 'hyp-1', statement: '管理入口可能存在弱认证', status: 'proposed',
+        evidence: 'EVIDENCE_BODY_MARKER' }],
+    },
+    active: [{ id: 3, ip: '192.0.2.3', status: 'testing', note: 'HTTP_BODY_MARKER' }],
+    counts: { ready: 1, needs_evidence: 2, needs_scope: 0, deferred: 1, blocked: 1 },
+    suggestion: { title: '核对候选证据', target: 'vuln #2', detail: '只复核已有记录' },
+    secrets: ['SECRET_MARKER'],
+  });
+  for (const expected of ['门店靶标', '192.0.2.0/24', '资产=8', '漏洞=4', '得分记录=11',
+    '计划目标：核对已登记入口', '停止条件=出现锁定时停止', '管理入口可能存在弱认证', 'ready=1']) {
+    assert.ok(text.includes(expected), 'missing safe context: ' + expected);
+  }
+  for (const forbidden of ['SECRET_MARKER', 'REQUEST_MARKER', 'RESPONSE_MARKER',
+    'HTTP_BODY_MARKER', 'EVIDENCE_BODY_MARKER']) assert.ok(!text.includes(forbidden), forbidden);
+  assert.ok(text.length <= MAX_REDTEAM_CONTEXT_CHARS);
+});
+
+function mockSessionHost(store, preset = 'redteam') {
+  const session = { id: 's1', header: { agentPreset: preset } };
+  const sessions = {
+    get: (id) => id === 's1' ? session : undefined,
+    scope: () => undefined,
+  };
+  return {
+    session,
+    ctx: {
+      get(name) {
+        if (name === 'sessions') return sessions;
+        if (name === 'redteam') return store;
+        if (name === 'sessionProjections') return {
+          snapshot: () => ({ values: { modelSelection: { next: { provider: 'fixture-provider', model: 'fixture-model' } } } }),
+        };
+        return undefined;
+      },
+    },
+  };
+}
+
+test('session enhancement reads only the bound engagement snapshot and taskBrief', () => {
+  const calls = [];
+  const store = {
+    snapshot(id) { calls.push(['snapshot', id]); return { engagement: { id, name: '绑定目标' }, stats: { assets: 2 } }; },
+    taskBrief(id) { calls.push(['taskBrief', id]); return { counts: { ready: 1 } }; },
+    activeEngagementId() { throw new Error('global target must not be read'); },
+  };
+  const { ctx, session } = mockSessionHost(store);
+  bindSession(store, { agent: { session } }, 'eng-bound', { persist: false });
+  const resolved = resolveSessionEnhancement(ctx, 's1', '整理当前任务', 'auto');
+  assert.equal(resolved.mode, 'redteam');
+  assert.equal(resolved.engagement, 'eng-bound');
+  assert.match(resolved.contextBlock, /绑定目标/);
+  assert.deepEqual(calls, [['snapshot', 'eng-bound'], ['taskBrief', 'eng-bound']]);
+
+  calls.length = 0;
+  const official = resolveSessionEnhancement(ctx, 's1', '整理当前任务', 'official');
+  assert.equal(official.mode, 'official');
+  assert.equal(official.contextBlock, '');
+  assert.deepEqual(calls, [], 'official mode does not read redteam engagement data');
+});
+
+test('an unbound redteam session never falls back to the globally active engagement', () => {
+  const store = {
+    activeEngagementId() { throw new Error('must not fall back'); },
+    snapshot() { throw new Error('must not read another target'); },
+    taskBrief() { throw new Error('must not read another target'); },
+  };
+  const { ctx } = mockSessionHost(store);
+  const resolved = resolveSessionEnhancement(ctx, 's1', '整理当前任务', 'auto');
+  assert.equal(resolved.mode, 'redteam');
+  assert.equal(resolved.engagement, null);
+  assert.equal(resolved.contextBlock, '');
+});
+
+test('request abort reaches the mocked llm signal after session context is attached', async () => {
+  const store = {
+    snapshot: () => ({ engagement: { id: 'eng-bound', name: '取消测试靶标' }, stats: { assets: 1 } }),
+    taskBrief: () => ({ suggestion: { title: '复核计划', detail: '仅使用只读摘要' } }),
+  };
+  const { ctx, session } = mockSessionHost(store);
+  bindSession(store, { agent: { session } }, 'eng-bound', { persist: false });
+  const request = new EventEmitter();
+  request.method = 'POST';
+  const response = new EventEmitter();
+  response.writableEnded = false;
+  const sent = [];
+  const sendJson = (_res, status, payload) => { sent.push({ status, payload }); response.writableEnded = true; };
+  let llmInput;
+  const scope = { llm: { stream(input) {
+    llmInput = input;
+    request.emit('aborted');
+    throw input.signal.reason;
+  } } };
+  await handle(scope, ctx, async () => ({ draft: '整理当前任务', sessionId: 's1', modeHint: 'auto' }),
+    request, response, sendJson);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].status, 499);
+  assert.equal(sent[0].payload.code, 'ABORTED');
+  assert.equal(llmInput.signal.aborted, true);
+  assert.equal(llmInput.signal.reason.name, 'AbortError');
+  assert.equal(llmInput.provider, 'fixture-provider');
+  const userText = llmInput.messages[0].content[0].text;
+  assert.match(userText, /取消测试靶标/);
+  assert.match(userText, /复核计划/);
+  assert.equal(request.listenerCount('aborted'), 0, 'abort listener is removed');
+  assert.equal(response.listenerCount('close'), 0, 'disconnect listener is removed');
 });
 
 test('the self-test page wires the real endpoint and shows failure codes', async () => {

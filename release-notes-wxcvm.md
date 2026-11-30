@@ -1,3 +1,31 @@
+# 1.1.92-wxcvm.39
+
+## 中文
+
+上游工作流与真实执行链补齐版本。对照 `upstream/main@8fa05a0c`、`2.0.2@28f94bd1`、`2.0.0`、`0.1.0` 逐项复核后，修的是“零件在、闭环断”的实际缺口，而不是补截图外观。
+
+### ✨ 新增与强化
+
+- **计划进入调度**：`redteam_plan` 现在被 `redteam_next_action`、`taskBrief` 与 `planningSnapshot` 真实读取；缺目标、假设不足两条、假设未收口、deadline 过期都会进入任务队列。计划改用 `store.root`，自定义 `REDTEAM_HOME` 不再写错树。
+- **交付闸门**：`redteam_score_report finalize=true` 检查未处理清理项与缺失复现证据并阻断；计划/假设/数据证明进入报告摘要与 Markdown 附录。此前提示词引用的 `finalize` 参数实际不存在，现已实现。
+- **真实 Metasploit RPC**：登录、`module.execute`、`session.list`、Shell `shell_write/read`、Meterpreter `run_single/read` 全部走真实 JSON-RPC；`job_id` 不等于会话，只有基线之外的新会话才 `verified:true`。RPC 地址/凭据/超时/轮询参数已贯通到 `redteam_exploit_chain`。
+- **会话传输签名修复**：横向、提权、后渗透、数据定位共 9 处把 `{session}` 误传给 `SessionTransport.execute`，导致真实命令到不了底层；已改为直接传 session，并新增原生传输层契约测试（假 spawn 断言真实 SSH/WinRM argv）。
+- **模板与隧道**：新增 `redteam_template_refresh`（只读状态 / 显式重建索引 / 显式 `git pull --ff-only`）与 `redteam_pivot_probe`（强制范围校验、只走 SOCKS5、无直连回退）。
+- **清洗台恢复**：Skill 组件重新挂载到“规则与技能”；“自己的服务器”恢复真实持久化到 `$DSH_HOME/net-scope-allow.txt`（原子写、注释保留、非法条目计数）并接上编辑与保存；恢复“跟随系统/深色/浅色”三态主题；红队主提示词正文随子页正确隐藏。
+- **提示词增强接线**：composer 发送当前 `sessionId`，服务端按会话预设与靶标绑定生成受限红队上下文；撤销在当前草稿已变化时失效，不再覆盖用户后续编辑；404 明确降级为本地机械扩写；请求可取消。
+- **技能契约修正**：`asset-deep-scan`、`host-post-exploit`、`c2-infra`、`mobile-code-recon` 中失效的工具名与参数改为真实 schema（`redteam_coverage` 的 `phase`/`updates`、`redteam_l7_probe`、`shell_type`、`redteam_cleanup op=add`、`redteam_asset_batch`）。
+
+### ✅ 验证
+
+- `npm test`：2393 tests / 2364 pass / 0 fail / 29 skipped
+- `node scripts/build-client.mjs --check`：嵌入客户端与源码一致
+- `node scripts/check-packlist.mjs`：587 文件打包契约通过
+- `npm audit --audit-level=high`：0 vulnerabilities
+
+### 边界
+
+测试全部使用隔离假执行器与 mock fetch，未连接真实目标、未运行真实清除。Sliver/Cobalt Strike 桥仍是模拟占位，未在本版宣称可用；内网公开工具真实模式仍要求已验证执行后端与活动隧道，缺后端会明确失败。
+
 # 1.1.92-wxcvm.38
 
 ## 中文

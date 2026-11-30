@@ -16,7 +16,7 @@ enabled: true
 
 ```text
 redteam_coverage action=status phase=external asset_id=<id>
-redteam_asset_next asset_id=<id>
+redteam_coverage action=queue phase=external asset_id=<id>
 ```
 
 先看资产端口/服务/版本/URL/标题，以及 `surface/web/auth/cve/app` 当前状态。缺什么补什么。
@@ -30,7 +30,7 @@ redteam_asset_next asset_id=<id>
 完成后：
 
 ```text
-redteam_coverage action=update phase=external asset_id=<id> surface=done
+redteam_coverage action=update phase=external asset_id=<id> updates=[{field:surface,state:done}]
 ```
 
 ## 2. web（路径/接口/前端）
@@ -40,7 +40,7 @@ redteam_coverage action=update phase=external asset_id=<id> surface=done
 - 参数与对象：`id/userId/tenantId/orderId`、`pageSize`、`export`；
 - 目录爆破只做小字典定点，不跑大字典刷时间。
 
-完成后 `web=done`；没有 Web 服务则 `not_applicable`。
+完成后 `redteam_coverage action=update phase=external asset_id=<id> updates=[{field:web,state:done}]`；没有 Web 服务则 state=`not_applicable`。
 
 ## 3. auth（认证面）
 
@@ -49,7 +49,7 @@ redteam_coverage action=update phase=external asset_id=<id> surface=done
 - 已有凭据复用；登录成功才 `redteam_access_add`；
 - 越权：普通账号访问管理员接口、替换租户/用户 id。
 
-完成后 `auth=done`；没有登录面则 `not_applicable`；被锁/被封记 `blocked` 并写原因。
+完成后 `redteam_coverage action=update phase=external asset_id=<id> updates=[{field:auth,state:done}]`；没有登录面则 state=`not_applicable`；被锁/被封记 `blocked` 并写原因。
 
 ## 4. cve（已知漏洞）
 
@@ -58,7 +58,7 @@ redteam_coverage action=update phase=external asset_id=<id> surface=done
 - 命中写 `redteam_vuln_add`（status=candidate/confirmed，带 request/response）；
 - 不确认的写“未验证假设”，不要写成 confirmed。
 
-完成后 `cve=done`。
+完成后 `redteam_coverage action=update phase=external asset_id=<id> updates=[{field:cve,state:done}]`。
 
 ## 5. app（业务逻辑/数据接口）
 
@@ -67,7 +67,7 @@ redteam_coverage action=update phase=external asset_id=<id> surface=done
 - 数据接口字段、条数、是否含三要素；达到 P1 用 `redteam_data_proof`；
 - 只取证明所需样本，不拖全库。
 
-完成后 `app=done`；无业务面则 `not_applicable`。
+完成后 `redteam_coverage action=update phase=external asset_id=<id> updates=[{field:app,state:done}]`；无业务面则 state=`not_applicable`。
 
 ## 6. 候选与交接
 

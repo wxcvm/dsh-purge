@@ -1,3 +1,66 @@
+/* 浏览器侧模块表只解析已注册的 factory，不能 require 插件磁盘上的 ESM 文件。
+   本 factory 与 lib/redteam/prompt-enhance-client.js 保持同一契约；对应测试直接
+   实例化这个 factory，确保宿主按钮走的是已有的四态与 ROUTE_MISSING 明确降级。 */
+window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: () => {
+	const ENHANCE_STATES = Object.freeze(["idle", "busy", "undo", "error"]);
+	function enhanceReducer(state, action) {
+		const current = ENHANCE_STATES.includes(state) ? state : "idle";
+		switch (action?.type) {
+			case "start": return "busy";
+			case "success": return "undo";
+			case "failure": return "error";
+			case "undo": return "idle";
+			case "reset": return "idle";
+			default: return current;
+		}
+	}
+	function localFallbackRewrite(draft) {
+		const text = String(draft ?? "").trim();
+		if (!text) return "";
+		return [
+			"目标：" + text,
+			"输入：按草稿里点名的对象与路径执行；未点名的部分先确认再动手。",
+			"输出：给出可直接使用的结果，附上验证方式。",
+			"验收：结果能复现，且与草稿里写明的目标一致。",
+		].join("\n");
+	}
+	async function requestEnhance(options = {}) {
+		const draft = String(options.draft ?? "").trim();
+		if (!draft) return { ok: false, state: "error", text: "", code: "DRAFT_EMPTY" };
+		const fetchImpl = options.fetchImpl;
+		if (typeof fetchImpl !== "function") return { ok: false, state: "error", text: "", code: "NO_FETCH" };
+		const base = String(options.baseUrl ?? "").replace(/\/+$/, "");
+		let response;
+		try {
+			response = await fetchImpl(base + "/dsh-purge/prompt-enhance", {
+				method: "POST", headers: { "content-type": "application/json" },
+				body: JSON.stringify({ draft,
+					...(options.sessionId ? { sessionId: options.sessionId } : {}),
+					...(options.mode ? { mode: options.mode } : {}) }),
+				signal: options.signal,
+			});
+		} catch (error) {
+			return { ok: false, state: "error", text: "", code: String(error?.name === "AbortError" ? "ABORTED" : "NETWORK") };
+		}
+		if (response.status === 404) {
+			const text = localFallbackRewrite(draft);
+			return text ? { ok: true, state: "undo", text, degraded: true, code: "ROUTE_MISSING" }
+				: { ok: false, state: "error", text: "", code: "ROUTE_MISSING" };
+		}
+		let payload = null;
+		try { payload = await response.json(); }
+		catch { return { ok: false, state: "error", text: "", code: "BAD_JSON" }; }
+		if (!response.ok || payload?.ok !== true) {
+			return { ok: false, state: "error", text: "", code: String(payload?.code ?? "HTTP_" + response.status) };
+		}
+		if (payload.unchanged === true) return { ok: true, state: "idle", text: "", code: "UNCHANGED" };
+		const text = String(payload.text ?? "");
+		if (!text) return { ok: false, state: "error", text: "", code: "EMPTY_RESULT" };
+		return { ok: true, state: "undo", text, code: "ENHANCED" };
+	}
+	return { ENHANCE_STATES, enhanceReducer, localFallbackRewrite, requestEnhance };
+} });
+
 window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 
 		var module = { exports: {} };
@@ -6,8 +69,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		let react = require("react");
 		const h = react.createElement;
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
+		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "fc903079b1b9cfc8";
+		const CLIENT_BUILD_ID = "fada8afeb1bac2d2";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -2966,6 +3030,36 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					});
 			}, [defaultOverride, t]);
 
+			const saveOwnServers = useCallback(() => {
+				const tr = t;
+				const ticket = ++actionTicket.current;
+				setPatchBusy(true);
+				setNotice({ kind: "idle", text: "" });
+				apiJson("/dsh-purge/own-servers", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ content: ownServers }),
+				})
+					.then((d) => {
+						if (ticket !== actionTicket.current) return;
+						if (!d || !d.ok) {
+							setNotice({ kind: "error", text: (d && d.error) || "保存服务器名单失败" });
+							return;
+						}
+						const saved = typeof d.content === "string" ? d.content : ownServers;
+						setOwnServers(saved);
+						setOwnLoaded(true);
+						setNotice({ kind: "ok", text: "已保存自己的服务器" + (d.dropped ? "（忽略 " + d.dropped + " 条非法条目）" : "") });
+					})
+					.catch((e) => {
+						if (ticket !== actionTicket.current) return;
+						setNotice({ kind: "error", text: String((e && e.message) || e) });
+					})
+					.finally(() => {
+						if (ticket === actionTicket.current) setPatchBusy(false);
+					});
+			}, [ownServers, t]);
+
 			const waitHostAfterUninstall = useCallback((tr) => {
 				const started = Date.now();
 				const ping = () => {
@@ -3296,8 +3390,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !overrideLoaded, onClick: saveOverride }, t("btn.saveInject")),
 						h(Btn, { tiny: true, disabled: patchBusy || !overrideLoaded || !defaultOverride, onClick: restoreOverride }, t("btn.restoreInject")),
 					),
-				),
-				h("textarea", {
+				)),
+				cleanPane(["prompt"], h("textarea", {
 					className: "dshp-area",
 					ref: promptAreaRef,
 					value: override,
@@ -3308,15 +3402,26 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					},
 					spellCheck: false,
 					placeholder: "",
-				}),
-				promptBoxEmpty(override) ? h("p", {
+				})),
+				cleanPane(["prompt"], promptBoxEmpty(override) ? h("p", {
 					className: "dshp-hint",
 					style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 },
-				}, t("need.prompt")) : null,
-				h("div", { className: "dshp-sub" },
+				}, t("need.prompt")) : null),
+				cleanPane(["prompt"], h("div", { className: "dshp-sub" },
 					h("h4", null, t("own.title")),
-				),
-				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint"))),
+					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
+					h("textarea", {
+						className: "dshp-area",
+						value: ownServers,
+						"aria-label": "自己的服务器名单",
+						placeholder: "每行一个 IP、完整主机名或 user@host；# 开头为注释",
+						spellCheck: false,
+						onChange: (e) => { setOwnServers(e.target.value); setOwnLoaded(true); },
+					}),
+					h("div", { className: "dshp-row", style: { margin: "6px 0 0" } },
+						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, "保存名单"),
+					),
+				)),
 			);
 		}
 
@@ -4194,8 +4299,19 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			return schemes[0] === "dark" ? "dusk" : "white";
 		}
 
+		const THEME_MODES = ["system", "dusk", "white"];
+		function readThemeMode() {
+			try {
+				const saved = window.localStorage.getItem("dshp-theme-mode");
+				if (THEME_MODES.includes(saved)) return saved;
+			} catch { /* storage unavailable */ }
+			return "system";
+		}
+		function resolveTheme(mode) {
+			return mode === "dusk" || mode === "white" ? mode : detectHostTheme();
+		}
 		function readTheme() {
-			return detectHostTheme();
+			return resolveTheme(readThemeMode());
 		}
 
 /* __DSH_PURGE_RUNTIME_BEGIN__ */
@@ -5746,7 +5862,19 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 
 		function SettingsRoot(props) {
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
+			const [themeMode, setThemeMode] = useState(() => {
+				try {
+					const saved = window.localStorage.getItem("dshp-theme-mode");
+					return ["system", "dusk", "white"].includes(saved) ? saved : "system";
+				} catch { return "system"; }
+			});
 			const [theme, setTheme] = useState(readTheme);
+			const chooseThemeMode = (mode) => {
+				const next = THEME_MODES.includes(mode) ? mode : "system";
+				setThemeMode(next);
+				setTheme(resolveTheme(next));
+				try { window.localStorage.setItem("dshp-theme-mode", next); } catch { /* storage unavailable */ }
+			};
 			const [section, setSection] = useState("overview");
 			const [redteamExpanded, setRedteamExpanded] = useState(false);
 			const [diagnosticsPane, setDiagnosticsPane] = useState("health");
@@ -5811,7 +5939,7 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 				let cancelled = false;
 				let timer = 0;
 				const syncFromHost = () => {
-					if (!cancelled) setTheme(detectHostTheme());
+					if (!cancelled) setTheme(resolveTheme(readThemeMode()));
 				};
 				const syncSoon = () => {
 					if (timer) window.clearTimeout(timer);
@@ -5843,6 +5971,7 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 					h("style", null, PURGE_CSS),
 					h(PurgifySection, null),
 					h(RulesSection, null),
+					h(SkillsSection, null),
 				);
 			}
 			const sections = [
@@ -5854,10 +5983,17 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
 				{ id: "diagnostics", title: "诊断中心", description: "宿主故障、补丁核验与 Provider 运行记录" },
 			];
 			const selected = sections.find((item) => item.id === section) || sections[0];
-			return h("div", { className: "dshp-root dshp-clean-workspace", "data-theme": "dusk" },
+			return h("div", { className: "dshp-root dshp-clean-workspace", "data-theme": theme },
 				h("style", null, PURGE_CSS),
 				h("nav", { className: "dshp-clean-nav", "aria-label": "清洗台功能导航" },
 					h("div", { className: "dshp-clean-nav-heading" }, "清洗台"),
+					h("label", { className: "dshp-clean-theme" },
+						h("span", null, "主题"),
+						h("select", { value: themeMode, "aria-label": "界面主题",
+							onChange: (e) => chooseThemeMode(e.target.value) },
+							h("option", { value: "system" }, "跟随系统"),
+							h("option", { value: "dusk" }, "深色"),
+							h("option", { value: "white" }, "浅色"))),
 					sections.map((item) => h("button", {
 						key: item.id, type: "button", className: "dshp-clean-nav-item",
 						"aria-current": section === item.id ? "page" : undefined,
@@ -5891,7 +6027,8 @@ function HttpStatusObservationPanel({ active = true, onNavigate } = {}) {
                             || (section === "diagnostics" && diagnosticsPane !== "health") },
                         h(PurgifySection, { section, onNavigate: navigate })),
                     h("div", { className: "dshp-clean-pane", hidden: section !== "rules" },
-                        h(RulesSection, null)),
+                        h(RulesSection, null),
+                        h(SkillsSection, null)),
 					runtimeVisited ? h("div", { className: "dshp-clean-pane", hidden: section !== "diagnostics" || diagnosticsPane !== "runtime" },
 						h(RuntimeObservationsSection, { onNavigate: navigate, active: section === "diagnostics" && diagnosticsPane === "runtime" })) : null,
                     runtimeVisited ? h("div", { className: "dshp-clean-pane", hidden: section !== "diagnostics" || diagnosticsPane !== "http" },
@@ -19540,65 +19677,107 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 		function PurgePromptEnhanceDock(props) {
 			const input = props && props.input;
 			const draft = typeof input?.draft === "string" ? input.draft : "";
-			const phase = input?.phase || "plain";
+			const inputPhase = input?.phase || "plain";
 			const setDraft = typeof props?.setDraft === "function" ? props.setDraft : null;
+			const sessionId = String(props?.sessionId || props?.zone?.sessionId
+				|| props?.zone?.session?.sessionId || props?.session?.sessionId || "");
 
-			const [busy, setBusy] = React.useState(false);
+			const [enhanceState, setEnhanceState] = React.useState("idle");
 			const [mode, setMode] = React.useState("");
 			const [undoDraft, setUndoDraft] = React.useState(null);
 			const [statusText, setStatusText] = React.useState("");
 			const abortRef = React.useRef(null);
+			const draftRef = React.useRef(draft);
+			const sessionRef = React.useRef(sessionId);
+			draftRef.current = draft;
+			sessionRef.current = sessionId;
+			const busy = enhanceState === "busy";
+			const transition = (action) => setEnhanceState((current) => enhanceReducer(current, action));
 
-			React.useEffect(() => () => {
-				try { abortRef.current?.abort(); } catch { /* ignore */ }
-			}, []);
+			React.useEffect(() => {
+				setEnhanceState("idle");
+				setUndoDraft(null);
+				setStatusText("");
+				return () => {
+					const active = abortRef.current;
+					abortRef.current = null;
+					try { active?.abort(); } catch { /* ignore */ }
+				};
+			}, [sessionId]);
 
 			if (!setDraft) return null;
 
-			const canEnhance = !busy && phase === "plain" && draft.trim().length > 0;
+			const canEnhance = !busy && inputPhase === "plain" && draft.trim().length > 0;
+			const undoAvailable = !busy && enhanceState === "undo" && undoDraft
+				&& draft === undoDraft.after;
 
 			const handleEnhance = async () => {
 				if (!canEnhance) return;
 				const snapshot = draft;
 				const ctrl = new AbortController();
 				abortRef.current = ctrl;
-				setBusy(true);
+				setUndoDraft(null);
+				transition({ type: "start" });
 				setStatusText("增强中…");
 				try {
-					const body = { draft: snapshot };
-					if (mode) body.mode = mode;
-					const res = await fetch("/dsh-purge/prompt-enhance", {
-						method: "POST",
-						headers: { "content-type": "application/json" },
-						body: JSON.stringify(body),
-						signal: ctrl.signal,
+					const result = await requestEnhance({
+						fetchImpl: (...args) => fetch(...args), baseUrl: "", draft: snapshot,
+						sessionId, mode: mode || "auto", signal: ctrl.signal,
 					});
-					const payload = await res.json().catch(() => null);
-					if (!res.ok || payload?.ok !== true) {
-						setStatusText("增强失败：" + String(payload?.code || ("HTTP_" + res.status)));
+					if (abortRef.current !== ctrl || sessionRef.current !== sessionId) return;
+					if (draftRef.current !== snapshot) {
+						setStatusText("草稿已变化，未覆盖当前编辑");
+						transition({ type: "reset" });
 						return;
 					}
-					if (payload.unchanged === true || !payload.text) {
+					if (!result.ok) {
+						if (result.code === "ABORTED") {
+							setStatusText("");
+							transition({ type: "reset" });
+						} else {
+							setStatusText("增强失败：" + String(result.code || "UNKNOWN"));
+							transition({ type: "failure" });
+						}
+						return;
+					}
+					if (result.state === "idle" || result.code === "UNCHANGED") {
 						setStatusText("无需改写");
+						transition({ type: "reset" });
 						return;
 					}
-					setUndoDraft(snapshot);
-					setDraft(String(payload.text));
-					setStatusText("已增强" + (payload.mode ? " · " + payload.mode : ""));
+					const enhanced = String(result.text || "");
+					setUndoDraft({ before: snapshot, after: enhanced });
+					setDraft(enhanced);
+					setStatusText(result.degraded
+						? "路由不可用：已本地机械扩写（未调用模型）" : "已增强");
+					transition({ type: "success" });
 				} catch (err) {
-					if (err?.name !== "AbortError") setStatusText("增强异常：" + String(err?.message || err));
+					if (abortRef.current !== ctrl) return;
+					if (err?.name === "AbortError") {
+						setStatusText("");
+						transition({ type: "reset" });
+					} else {
+						setStatusText("增强异常：" + String(err?.message || err));
+						transition({ type: "failure" });
+					}
 				} finally {
 					if (abortRef.current === ctrl) abortRef.current = null;
-					setBusy(false);
 				}
 			};
 
 			const handleUndo = () => {
-				if (busy || typeof undoDraft !== "string") return;
-				const restore = undoDraft;
+				if (busy || !undoDraft) return;
+				if (draftRef.current !== undoDraft.after) {
+					setUndoDraft(null);
+					setStatusText("草稿已修改，撤销增强已失效");
+					transition({ type: "reset" });
+					return;
+				}
+				const restore = undoDraft.before;
 				setUndoDraft(null);
 				setDraft(restore);
 				setStatusText("已撤销增强");
+				transition({ type: "undo" });
 			};
 
 			const btnStyle = {
@@ -19634,12 +19813,12 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					onClick: handleEnhance,
 					style: Object.assign({}, btnStyle, { cursor: canEnhance ? "pointer" : "not-allowed", opacity: canEnhance ? 1 : 0.55 }),
 				}, busy ? "增强中…" : "提示词增强"),
-				typeof undoDraft === "string"
+				undoAvailable
 					? h("button", {
 						type: "button",
 						disabled: busy,
 						onClick: handleUndo,
-						style: Object.assign({}, btnStyle, { background: "transparent", cursor: busy ? "not-allowed" : "pointer" }),
+						style: Object.assign({}, btnStyle, { background: "transparent", cursor: "pointer" }),
 					}, "撤销增强")
 					: null,
 				statusText ? h("span", { role: "status", style: { fontSize: 11.5 } }, statusText) : null);
@@ -19669,6 +19848,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 							? ctx.sessions.scope(sessionId) : undefined;
 						const conversation = actx && typeof actx.get === "function" ? actx.get("conversation") : undefined;
 						return {
+							sessionId: String(sessionId || ""),
 							setDraft: (text) => {
 								try {
 									const shell = conversation && conversation.input && typeof conversation.input.for === "function"

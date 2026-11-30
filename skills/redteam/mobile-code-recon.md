@@ -49,7 +49,7 @@ grep -RInE 'https?://|api[_-]?key|secret|token|access[_-]?key' runs/apk-<name> |
 
 ## 证据与落库
 
-- 资产：`redteam_asset_add` / `redteam_batch kind=assets`（APP 后端域名/IP、小程序 API）；
+- 资产：`redteam_asset_add` / `redteam_asset_batch kind=assets`（APP 后端域名/IP、小程序 API）；
 - 线索：`redteam_asset_test` 的 `surface` 写接口/密钥/内网地址；
 - 归属：ICP/证书/页脚/单位名，按 `asset-correlation`；
 - 不把密钥明文写进报告/会话；按凭据规范落库。

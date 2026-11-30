@@ -1,4 +1,7 @@
 import test from 'node:test'
+import { EventEmitter } from 'node:events'
+import { SessionTransport } from '../lib/redteam/session-transport.js'
+import { DataExfiltration } from '../lib/redteam/data-exfiltration.js'
 import assert from 'node:assert/strict'
 import { networkWithinScope, validateCampaignScope } from '../lib/redteam/scope-network.js'
 import { ExploitAgent } from '../lib/redteam/agents/exploit-agent.js'
@@ -60,4 +63,33 @@ test('lateral dry-run and unverified real execution never produce fabricated acc
   assert.equal(dry.stdout, '')
   const real = await new LateralExecutor({ dryRun: false, transport: { async execute() { return { status: 'failed', verified: false, stderr: 'denied' } } } }).executeSSH('192.0.2.1', {}, 'id')
   assert.equal(real.success, false)
+})
+
+test('all consumers pass native SessionTransport sessions through to the real backend', async () => {
+  const invocations = []
+  function fakeSpawn(file, args) {
+    invocations.push({ file, args })
+    const child = new EventEmitter()
+    child.stdout = new EventEmitter()
+    child.stderr = new EventEmitter()
+    child.kill = () => true
+    queueMicrotask(() => {
+      const command = String(args.at(-1))
+      child.stdout.emit('data', /whoami|net user/.test(command) ? 'test-host\r\nuser\r\n'
+        : /ConvertTo-Json/.test(command) ? JSON.stringify([{ FullName: 'fixture.txt', Length: 4 }])
+          : 'uid=0(root)\r\n')
+      child.emit('close', 0)
+    })
+    return child
+  }
+  const transport = new SessionTransport({ dryRun: false, spawn: fakeSpawn, timeoutMs: 1000 })
+  const ssh = { type: 'ssh', host: '192.0.2.1', username: 'fixture', sessionId: 's1' }
+  assert.equal((await new LateralExecutor({ dryRun: false, transport }).executeSSH('192.0.2.1', {}, 'id')).success, true)
+  assert.equal((await new PrivescEngine({ dryRun: false, transport }).executePrivesc('192.0.2.1', { session: ssh, command: 'id' }, 'sudo-nopasswd')).success, true)
+  assert.equal((await new PostExploitManager({ dryRun: false, transport }).gatherSystemInfo({ session: ssh }, 'linux')).verified, true)
+  assert.equal((await new PostExploitManager({ dryRun: false, transport }).establishPersistence({ session: ssh }, 'linux', { payload: 'fixture', name: 'fixture' })).success, true)
+  const scan = await new DataExfiltration({ dryRun: false, transport }).scanSensitiveFiles('192.0.2.1', { os: 'windows', session: { type: 'winrm', host: '192.0.2.1', username: 'fixture' } })
+  assert.equal(scan.files[0].path, 'fixture.txt')
+  assert.ok(invocations.some((call) => call.file === 'ssh'))
+  assert.ok(invocations.some((call) => /powershell/i.test(call.file)))
 })

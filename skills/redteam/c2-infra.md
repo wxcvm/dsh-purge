@@ -41,9 +41,9 @@ enabled: true
 
 ## 会话与证据
 
-- 隧道/会话：`redteam_tunnel_add`（kind/listen/entry/reach/entry_kind/command）；`redteam_session_check` 带 `probe_targets` 实测内网；
+- 隧道/会话：`redteam_tunnel_add`（kind/listen/entry/reach/entry_kind/command）；`redteam_session_check` 核对登记状态；真实目标可达使用 `redteam_l7_probe`（host、ports、proxy、confirm）；
 - 访问：`redteam_access_add`；凭据：`redteam_credential_add`；
-- 得分：`internal`/`boundary-*`；命令写进 `score_hit` 的 `command`/`result`；
+- 得分：先用 `redteam_score_list` 查当前有效 code，再用 `redteam_score_hit` 的 point_code/points/evidence/target；实际命令与回显写入 `redteam_chain_add`；
 - 长期任务前后各跑一次 session_check，掉线先修再继续。
 
 ## OPSEC
@@ -64,9 +64,9 @@ Purge 自带三条桥接实现，C2 选型确定后直接走桥，不要手搓�
 
 | 桥 | 文件 | 用途 |
 | --- | --- | --- |
-| Cobalt Strike | `lib/redteam/cobalt-strike-bridge.js` | TeamServer 监听、Beacon 下发与会话登记 |
-| Sliver | `lib/redteam/sliver-bridge.js` | mTLS/HTTPS/WireGuard 监听、implant 生成与会话管理 |
-| Metasploit | `lib/redteam/metasploit-bridge.js` | handler 起停与 payload 生成 |
+| Cobalt Strike | `lib/redteam/cobalt-strike-bridge.js` | 当前是模拟占位；真实 TeamServer 需接入明确后端，不得把 stub 当上线 |
+| Sliver | `lib/redteam/sliver-bridge.js` | 当前是模拟占位；真实监听/implant 需明确后端与会话证据 |
+| Metasploit | `lib/redteam/metasploit-bridge.js` | msfvenom 真实生成；RPC 支持真实登录、module.execute 与 Shell/Meterpreter 会话操作 |
 
 - 会话登记仍走 `redteam_tunnel_add` / `redteam_webshell_add` / `redteam_access_add`，桥只负责起服务与投递，不另建表；
 - Beacon/implant 的 host、path、hash、清理方式写入 `redteam_cleanup`，交付前逐条核销；
@@ -79,11 +79,11 @@ Purge 自带三条桥接实现，C2 选型确定后直接走桥，不要手搓�
 redteam_tunnel_add engagement=<id> kind=c2 listen=0.0.0.0:443 entry=<域名/IP> reach=<C2_SERVER> entry_kind=https command="sliver-server + nginx redirector"
 
 # 2) 实测内网可达（掉线先修，不要盲目重试）
-redteam_session_check engagement=<id> probe_targets=10.20.30.10:445,10.20.30.20:3389
+redteam_l7_probe engagement=<id> host=<已登记内网目标> ports=[445,3389] proxy=socks5://<已验证隧道> confirm=true
 
 # 3) 会话/访问落库，载荷记 hash 与清理方式
-redteam_webshell_add engagement=<id> url=<URL> type=behinder note="implant sha256=<HASH>"
-redteam_cleanup engagement=<id> item="c2-server:443 redirector" state=pending
+redteam_webshell_add engagement=<id> url=<URL> shell_type=behinder note="implant sha256=<HASH>"
+redteam_cleanup op=add engagement=<id> kind=tunnel target=<C2_SERVER> location=0.0.0.0:443 detail="下线 listener 与重定向规则"
 ```
 
 - 每个 payload 记录目标 / 路径 / sha256 / 持久化方式 / 清理方式；

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import {
   ENHANCE_STATES, enhanceReducer, localFallbackRewrite, requestEnhance,
 } from '../lib/redteam/prompt-enhance-client.js';
@@ -95,4 +97,146 @@ test('network errors, aborts, bad json and empty results are distinguished', asy
   assert.equal((await requestEnhance({ fetchImpl: badJson, baseUrl: 'http://x', draft: 'x' })).code, 'BAD_JSON');
 
   assert.equal((await requestEnhance({ fetchImpl: ok({ ok: true, text: '' }), baseUrl: 'http://x', draft: 'x' })).code, 'EMPTY_RESULT');
+});
+
+const clientSource = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
+
+function browserEnhanceClient() {
+  const registrations = [];
+  const mainAt = clientSource.indexOf('window.__ModuleLoader__.load({ id: "dsh-purge",');
+  assert.ok(mainAt > 0, 'the standalone enhancement client is registered before the main client');
+  vm.runInNewContext(clientSource.slice(0, mainAt), {
+    window: { __ModuleLoader__: { load: (entry) => registrations.push(entry) } },
+  });
+  const registration = registrations.find((entry) => entry.id === 'dsh-purge-prompt-enhance-client');
+  assert.ok(registration, 'enhancement client factory is registered');
+  return registration.factory();
+}
+
+function nodesOf(tree) {
+  const nodes = [];
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    nodes.push(node);
+    for (const child of node.children || []) Array.isArray(child) ? child.forEach(visit) : visit(child);
+  };
+  visit(tree);
+  return nodes;
+}
+
+function buttonNamed(tree, label) {
+  return nodesOf(tree).find((node) => node.type === 'button' && node.children.includes(label));
+}
+
+function statusOf(tree) {
+  return nodesOf(tree).filter((node) => node.props?.role === 'status')
+    .flatMap((node) => node.children).join('');
+}
+
+function dockHarness(browserClient, fetchImpl, sessionId = 'session-42') {
+  const states = [];
+  const refs = [];
+  let stateCursor = 0;
+  let refCursor = 0;
+  let mounted = false;
+  let cleanup;
+  let tree;
+  const writes = [];
+  const React = {
+    useState(initial) {
+      const index = stateCursor++;
+      if (!(index in states)) states[index] = initial;
+      return [states[index], (next) => { states[index] = typeof next === 'function' ? next(states[index]) : next; }];
+    },
+    useRef(initial) {
+      const index = refCursor++;
+      if (!(index in refs)) refs[index] = { current: initial };
+      return refs[index];
+    },
+    useEffect(fn) { if (!mounted) { mounted = true; cleanup = fn(); } },
+  };
+  const props = {
+    sessionId,
+    input: { draft: '整理当前计划', phase: 'plain' },
+    setDraft(text) {
+      writes.push(text);
+      props.input = { ...props.input, draft: text };
+    },
+  };
+  const context = {
+    React,
+    h: (type, props, ...children) => ({ type, props: props || {}, children }),
+    enhanceReducer: browserClient.enhanceReducer,
+    requestEnhance: browserClient.requestEnhance,
+    fetch: fetchImpl,
+    AbortController,
+  };
+  const start = clientSource.indexOf('function PurgePromptEnhanceDock(props)');
+  const end = clientSource.indexOf('function apply(ctx)', start);
+  assert.ok(start >= 0 && end > start, 'dock component source is available');
+  const component = vm.runInNewContext(clientSource.slice(start, end) + '\nPurgePromptEnhanceDock', context);
+  return {
+    props, writes,
+    render() { stateCursor = 0; refCursor = 0; tree = component(props); return tree; },
+    tree: () => tree,
+    edit(text) { props.input = { ...props.input, draft: text }; },
+    unmount() { if (typeof cleanup === 'function') cleanup(); },
+  };
+}
+
+test('the composer dock sends its slot sessionId, auto mode and AbortSignal', async () => {
+  const browserClient = browserEnhanceClient();
+  let request;
+  const harness = dockHarness(browserClient, async (url, init) => {
+    request = { url, init, body: JSON.parse(init.body) };
+    return { ok: true, status: 200, json: async () => ({ ok: true, changed: true, text: '目标：x\n方法：y' }) };
+  });
+  await buttonNamed(harness.render(), '提示词增强').props.onClick();
+  assert.equal(request.url, '/dsh-purge/prompt-enhance');
+  assert.deepEqual(request.body, { draft: '整理当前计划', sessionId: 'session-42', mode: 'auto' });
+  assert.equal(request.init.signal.aborted, false, 'a real AbortController signal is supplied');
+  assert.deepEqual(harness.writes, ['目标：x\n方法：y']);
+  const rendered = harness.render();
+  assert.equal(statusOf(rendered), '已增强');
+  const undo = buttonNamed(rendered, '撤销增强');
+  assert.ok(undo, 'model success retains the undo state');
+
+  harness.edit('用户后续编辑');
+  const edited = harness.render();
+  assert.equal(buttonNamed(edited, '撤销增强'), undefined, 'stale undo is no longer offered');
+  undo.props.onClick();
+  assert.deepEqual(harness.writes, ['目标：x\n方法：y'], 'a stale handler cannot overwrite the user edit');
+  assert.equal(harness.props.input.draft, '用户后续编辑');
+});
+
+test('the composer dock labels a 404 as local fallback rather than model success', async () => {
+  const browserClient = browserEnhanceClient();
+  const harness = dockHarness(browserClient, async () => ({ ok: false, status: 404, json: async () => ({}) }));
+  await buttonNamed(harness.render(), '提示词增强').props.onClick();
+  assert.equal(harness.writes.length, 1);
+  assert.match(harness.writes[0], /^目标：整理当前计划/);
+  const status = statusOf(harness.render());
+  assert.match(status, /本地机械扩写/);
+  assert.match(status, /未调用模型/);
+  assert.ok(!status.includes('已增强'));
+  assert.ok(buttonNamed(harness.tree(), '撤销增强'), 'local fallback remains undoable');
+});
+
+test('unmount aborts the in-flight mocked request without changing the draft', async () => {
+  const browserClient = browserEnhanceClient();
+  let signal;
+  const harness = dockHarness(browserClient, (_url, init) => new Promise((_resolve, reject) => {
+    signal = init.signal;
+    signal.addEventListener('abort', () => {
+      const error = new Error('aborted');
+      error.name = 'AbortError';
+      reject(error);
+    }, { once: true });
+  }));
+  const pending = buttonNamed(harness.render(), '提示词增强').props.onClick();
+  assert.ok(signal, 'fetch received the request signal');
+  harness.unmount();
+  await pending;
+  assert.equal(signal.aborted, true);
+  assert.deepEqual(harness.writes, []);
 });

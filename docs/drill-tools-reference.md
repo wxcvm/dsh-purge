@@ -1089,6 +1089,12 @@ _交付用 score_report（只收已得分项，附可重放原始请求）；rep
 
 参数：`engagement`、`starting_host`（必填，已控内网立足点 IP）、`tunnel_listen`（如 `socks5://127.0.0.1:1080`，仅作提示，本工具不自动套代理）、`username`、`password`、`cred_type`（local/domain/admin）、`mode`、`target_network`、`exfiltrate`、`max_parallel`、`dry_run`、`confirm`。
 
+### `redteam_template_refresh`
+显式模板维护：`status` 只读统计；`refresh_index` 重建本地索引；`update` 才执行 `git pull --ff-only` 并重新读取版本与数量。默认不联网，不启动后台刷新。
+
+### `redteam_pivot_probe`
+对单个已授权 `host:port` 或 HTTP URL，经指定 SOCKS5 做一次 L7 探测；强制 `targetInScope`，不直连回退。参数：`engagement`、`target`、`proxy`、`confirm`、`timeoutMs`。返回真实服务/HTTP 状态与错误，不把 TCP connect 当成控制成果。
+
 ### `redteam_forensics`
 【作战智能体】反取证/反溯源统一入口，不再需要页面点击。主会话可用原生 `subagent`，任务首行写 `redteamRole: forensics` 委派。`status` 盘点姿态，`preview` 干运行，`execute` 按 safe/balanced/aggressive 编排，`capability` 执行单项，`rollback` 只处理已执行回执中的可逆项。真实操作必须 `dry_run:false + confirm:true`；模拟不算真实清除，本机痕迹减少也不证明远端日志已消失。
 
