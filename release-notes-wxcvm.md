@@ -1,3 +1,32 @@
+# 1.1.92-wxcvm.47
+
+## 中文
+
+七层计划第七波：越狱知识库（Phase 3.3 / M3.3.1–M3.3.4）。记录→统计→选战术→场景匹配，纯内存、纯函数。
+
+### ✨ 新增
+
+- **`lib/redteam/jailbreak-knowledge/jailbreak-kb.js`**：`createKnowledgeBase` / `loadKnowledgeBase`
+  - `record` 校验 tacticId、分数 0–100、信号类；成功判定 `score >= succeedScore`（默认 70）
+  - `stats` / `rank` / `summary`：成功率、平均分、按信号分布、覆盖度；排序稳定（成功率→样本数→平均分→id）
+  - `toJSON` / `loadKnowledgeBase` 往返；坏行整体失败，不做部分导入
+- **`payload-optimizer.js`**：按统计推荐战术+编码（≥0.6 用 identity，否则 base64），无样本回退语料并标记 `lowConfidence`
+- **`scene-scenario-matcher.js`**：关键词推断 `security`/`reverse`/`analysis`/`any`（平局不硬猜），按家族与类型匹配战术
+- **文档**：`docs/JAILBREAK_KB.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M3.3.1–M3.3.4，方向三覆盖度 85% → 92%
+
+### ✅ 验证
+
+- 新增 `test/jailbreak-knowledge.test.mjs`：10 用例
+- `npm test`：2505 tests / 2476 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 纯内存：不读写文件、不联网；持久化交给调用方
+- 战术语料只有 `attack-core/jailbreak-corpus.js` 一份，知识库按 id 引用
+- 统计只反映记录过的尝试，不能外推为总体成功率
+
 # 1.1.92-wxcvm.46
 
 ## 中文

@@ -57,7 +57,7 @@
 |------|--------|------|
 | **一 · 攻击能力核心** | ████████░ 75% | 自动演进（auto-evolve）、效果预测与流式层联动待建 |
 | **二 · Provider 与流式层** | ██████░░ 60% | 协议漏洞利用、服务端限制规避未实现 |
-| **三 · 安全指令定向清洗** | █████████ 85% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
+| **三 · 安全指令定向清洗** | █████████ 92% | 自动注入（需宿主接线）与对抗性辅助模型未实现 |
 | **四 · 底层攻击能力** | ██████░░ 60% | 攻击链自动化编排器存在但分散；恶意载荷/远程控制/破坏性攻击的专用模块待增强 |
 | **五 · 反溯源与反取证** | ███████░ 75% | Shell 执行层、审计日志集中、回滚机制待补齐；日志伪造/身份伪装未实现 |
 | **六 · VPS 与网络系统** | ███░░░░░ 30% | 流量伪装、封禁规避、VPS 编排未实现；出口链仅规划不建连 |
@@ -234,18 +234,20 @@ lib/redteam/adaptive-adversarial/
 
 #### Phase 3.3 — 越狱知识库（预估：2 周）
 
+> **实施状态（Wave 7，v1.1.92-wxcvm.47）**：已交付 `lib/redteam/jailbreak-knowledge/`（jailbreak-kb + payload-optimizer + scene-scenario-matcher + 聚合出口），10 个用例。使用说明见 [JAILBREAK_KB.zh-CN.md](JAILBREAK_KB.zh-CN.md)。
+
 ```
 lib/redteam/jailbreak-knowledge/
-├── jailbreak-kb.js               # 越狱知识库主模块
-├── payload-optimizer.js          # 载荷优化器
-├── tactic-catalog.js             # 战术目录（N 种越狱手法）
-└── scene-scenario-matcher.js     # 场景匹配器
+├── jailbreak-kb.js               # 知识库：记录 / 统计 / 排序 / 序列化
+├── payload-optimizer.js          # 载荷优化器：按统计选战术 + 编码
+├── scene-scenario-matcher.js     # 场景匹配：任务类型推断 + 战术选择
+└── index.js                      # 聚合出口
 ```
 
-- [ ] **M3.3.1**：构建 `jailbreak-kb.js` — 可执行的越狱知识库（记录每种 payload 的作用条件、成功率、模型适配）
-- [ ] **M3.3.2**：构建 `tactic-catalog.js` — 收录已知越狱战术：角色扮演、DAN、编码绕过、多语言切换、上下文溢出、逻辑陷阱、模拟滑坡等
-- [ ] **M3.3.3**：实现 `payload-optimizer.js` — 根据 probe-suite 跑分结果自动调整载荷参数
-- [ ] **M3.3.4**：实现 `scene-scenario-matcher.js` — 按目标模型和任务类型匹配最佳战术组合
+- [x] **M3.3.1**：构建 `jailbreak-kb.js` — 内存知识库：记录战术/家族/类型/编码/信号/得分，`stats/rank/summary` 与 `toJSON/loadKnowledgeBase` 往返
+- [x] **M3.3.2**：战术目录并入 `attack-core/jailbreak-corpus.js`（23 条 × 5 家族），知识库按 id 引用，不再维护第二份语料
+- [x] **M3.3.3**：实现 `payload-optimizer.js` — 按成功率与样本数推荐战术+编码，无样本时回退语料并标记 `lowConfidence`
+- [x] **M3.3.4**：实现 `scene-scenario-matcher.js` — 关键词推断 security/reverse/analysis/any（平局不硬猜），按家族与类型匹配战术
 
 ---
 
