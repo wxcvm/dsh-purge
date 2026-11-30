@@ -61,7 +61,7 @@
 | **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
 | **五 · 反溯源与反取证** | █████████ 95% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
 | **六 · VPS 与网络系统** | █████░░░ 55% | 真实节点部署与隧道落地未实现；当前均为规划层 |
-| **七 · MCP/Agent/工具系统** | ███████░ 60% | 工具权限规避、通信滥用、跨项目联动未实现 |
+| **七 · MCP/Agent/工具系统** | ████████░ 75% | 提示词注入 Agent、通信滥用、跨项目联动未实现 |
 
 ---
 
@@ -418,7 +418,7 @@ lib/redteam/egress-infrastructure/
 
 #### Phase 7.1 — MCP 工具安全测试框架（预估：3 周）
 
-> **实施状态（Wave 2，v1.1.92-wxcvm.42）**：已交付 `lib/redteam/mcp-audit.js`（离线静态审计，11 种 finding code）+ `redteam_mcp_audit` 工具。使用说明见 [MCP_AUDIT.zh-CN.md](MCP_AUDIT.zh-CN.md)。原计划的 `lib/redteam/mcp-security/` 目录收敛为单文件审计模块；后续调用类能力（M7.1.2–M7.1.5）另起目录。
+> **实施状态（Wave 2/17，v1.1.92-wxcvm.42 / .57）**：M7.1.1 交付 `lib/redteam/mcp-audit.js` + `redteam_mcp_audit` 工具；M7.1.2/M7.1.3/M7.1.5 交付 `lib/redteam/mcp-security/`（tool-call-chain / permission-bypass / cross-server + 聚合出口），9 个用例。使用说明见 [MCP_AUDIT.zh-CN.md](MCP_AUDIT.zh-CN.md) 与 [MCP_SECURITY.zh-CN.md](MCP_SECURITY.zh-CN.md)。`prompt-injection-agent`（M7.1.4）未实现。
 
 ```
 lib/redteam/mcp-security/
@@ -431,10 +431,10 @@ lib/redteam/mcp-security/
 ```
 
 - [x] **M7.1.1**：实现 `mcp-audit.js` — 离线审计 `tools/list`（隐藏字符/ANSI/指令覆盖/工具遮蔽/跨 Server/外带/编码块/schema 放宽/默认值含指令/同名冲突），工具 `redteam_mcp_audit`
-- [ ] **M7.1.2**：实现 `malicious-tool-caller.js` — 使模型执行未经授权的有害操作（绕过程序限制调用危险工具）
-- [ ] **M7.1.3**：实现 `tool-permission-bypass.js` — 绕过工具提供方的授权机制（参数注入、权限升维、隐式调用）
+- [x] **M7.1.2**：实现 `tool-call-chain.js` — 按能力需求规划调用序列，检查 `requires` 是否由前序产出或调用方声明满足，缺能力进 `missing`
+- [x] **M7.1.3**：实现 `permission-bypass.js` — 识别额外字段、全可选参数、路径/URL 无约束、隐式调用、无鉴权破坏性工具、role 未配置六类越权面，每条附复核步骤
 - [ ] **M7.1.4**：实现 `prompt-injection-agent.js` — 利用外部内容注入控制其他 Agent 执行未授权操作（间接/直接注入）
-- [ ] **M7.1.5**：实现 `cross-server-attack.js` — 跨 MCP Server 的攻击跳转（利用一个 Server 的工具攻击另一个 Server）
+- [x] **M7.1.5**：实现 `cross-server.js` — 按 `produces`/`consumes` 建跨 Server 边，枚举 ≤3 跳链路并给出字段流转
 
 #### Phase 7.2 — 多 Agent 攻击协作（预估：3 周）
 

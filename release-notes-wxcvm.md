@@ -1,3 +1,29 @@
+# 1.1.92-wxcvm.57
+
+## 中文
+
+七层计划第十七波：MCP 安全分析（Phase 7.1 / M7.1.2、M7.1.3、M7.1.5）。权限面、跨 Server 数据流、调用链三件静态工具。
+
+### ✨ 新增
+
+- **`lib/redteam/mcp-security/permission-bypass.js`**：`analyzeToolAuthz` 识别六类越权面（额外字段 / 全可选 / 路径无约束 / URL 无约束 / 隐式调用 / 无鉴权破坏性 + role 未配置），每条附 `test` 复核步骤
+- **`cross-server.js`**：`planCrossServer` 按 `produces`/`consumes` 建跨 Server 边，枚举 ≤3 跳链路并给出字段流转；同 Server 内部流转不算边
+- **`tool-call-chain.js`**：`planToolChain` 按能力需求规划调用序列，检查 `requires` 由前序产出或 `available` 满足，缺能力进 `missing`
+- **文档**：`docs/MCP_SECURITY.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.1.2/M7.1.3/M7.1.5，方向七覆盖度 60% → 75%
+
+### ✅ 验证
+
+- 新增 `test/mcp-security.test.mjs`：9 用例
+- `npm test`：2584 tests / 2555 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段与源码一致
+
+### 边界
+
+- 不连接 Server、不调用工具、不发请求
+- finding 表示"需要复核"，不表示已被利用
+- 跨 Server 链路可行性需实测；`prompt-injection-agent`（M7.1.4）未实现
+
 # 1.1.92-wxcvm.56
 
 ## 中文
