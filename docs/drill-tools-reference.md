@@ -384,6 +384,22 @@ AboutSecurity 下载/更新命令见 [独立集成说明](ABOUTSECURITY_INTEGRAT
 
 对照来源：[接手版 redteam asset/host coverage](https://github.com/CallMeGuLab/dsh-purge-safe/blob/29bf73a962891cc2c543077572ebd70078897d69/lib/redteam/tools.js)（Apache-2.0）。**未移植**自动主机操作、权限推断、目标探测、得分推荐或上游两套覆盖度表，以免和现有 `next_action` / Super Agent 混淆。
 
+### `redteam_asset`
+
+上游专名兼容入口，等价于 `redteam_coverage` 的 `phase=external`。参数按上游定义：`op=coverage|update|close`、`asset_id`、`surface/web/auth/cve/app`（`untested|partial|done|blocked|not_applicable`）、`note`、`status`、`reason`。内部转发到同一份 `asset_checklist` 存储，不复制状态。
+
+### `redteam_asset_next`
+
+上游专名兼容入口：外部单资产深挖队列，返回还没做完的资产与缺失项（`surface/web/auth/cve/app`）。可选 `asset_id` 只看一个资产，`limit` 默认 8、最多 30；内部转发 `coverageQueue(phase=external)`，不是扫描器。
+
+### `redteam_host`
+
+上游专名兼容入口，等价于 `redteam_coverage` 的 `phase=internal`。`op=coverage|finding|update|close`；`finding` 接受 `kind/title/detail/evidence_ref` 并复用 `recordHostFinding`；`update` 接受 `files/privesc/web/db/lateral`。与 `redteam_coverage` 共用存储和收口校验。
+
+### `redteam_scope_check`
+
+上游专名兼容入口，等价于 `redteam_scope_review` 的单目标模式。传 `target`（IP/URL/域名），返回 `in-scope|out-of-scope|name-only|unscoped` 与命中规则；只做离线字符串匹配。
+
 ### `redteam_asset_test`
 记录对某个资产的测试情况：本次做了什么测试（`test`，追加式）、还剩什么攻击面（`surface`，覆盖式）、当前测试状态、是否被 WAF 封禁。**每个资产开始测之前先调一次（status=testing），测完/放弃再调一次**——资产测绘页面据此显示「未测试 / 测试中 / 已测试 / 被封禁 / 已放弃 / 无攻击面」。排除结论、登录失败原因、重测理由都写在 `test` 里。
 
@@ -509,24 +525,26 @@ _confirmed/exploited 才算成果；claimed 必须用 evidence_upgrade 升级成
 - `offset`
 
 ### `redteam_data_proof`
-结构化记录数据暴露事实，仅保存目标、来源、接口标识、字段名、记录条数、样本检查数量和脱敏证据引用。工具不接收或保存原始样本行、原始查询、请求正文、凭据或个人数据值；`sample_count` 只表示检查过几行，样本值不入库。
+结构化记录数据暴露事实：目标、来源、接口标识、字段名、记录条数、样本检查数量，并可保存原始样本与原始查询（与上游 2.0.2 对齐）。`sample` / `query` 直接入库并在报告中原样输出；`evidence_ref` 可带查询参数。
 
 参数：
 - `engagement`
 - `op` — add | list
 - `target` 或 `asset_id` — 至少提供一个
 - `source` — api | db | file | backup | other
-- `interface` — 接口路径、表名或文件路径
+- `interface` — 接口路径、表名、文件路径或原始 SQL/请求正文
 - `fields` — 1–32 个字段名，不得填写字段值
 - `row_count` — 非负整数
-- `sample_count` — 0–3，仅数量
-- `evidence_ref` — 已脱敏证据路径或 ID
+- `sample_count` — 0–3
+- `sample` — 原始样本（最多 20000 字符）
+- `query` — 原始查询或请求正文（最多 20000 字符）
+- `evidence_ref` — 证据路径或 ID（可含查询参数）
 - `pii_type` — pii | three_elements | financial | credential | other
 - `vuln_id`、`note`、`limit`
 
 它不会自动确认漏洞等级或记分。当前 `score-rules.js` 中 100 万行只是量级粗筛；G5 正式门槛仍按规则文件中的超 1 亿条或 10TB 判断，不得把上游旧实现的 1 万条标记直接当作得分门槛。
 
-旧版上游数据库可能仍有 `sample` / `query` 历史列及旧值；当前工具和报告不会读取或返回这些列，但不会自动删除历史数据。分享或导出旧数据库前，应单独检查并脱敏历史记录。
+旧版数据库的 `sample` / `query` 列会在迁移时补齐；历史值与新写入值都通过 `list` 和报告返回。
 ### `redteam_cleanup`
 清理台账只登记本次演练创建的临时资源，不执行删除、禁用、关闭或远程清理。交付前检查 open 项；用户明确要求保留的资源标记为 kept 并写明原因。`done` 表示操作者已确认清理完成，不代表工具执行过清理。不要记录口令、令牌、私钥、Cookie 或其他秘密值。
 
