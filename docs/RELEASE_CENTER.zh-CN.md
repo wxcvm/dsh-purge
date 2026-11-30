@@ -78,7 +78,7 @@ node scripts/verify-release-artifact.mjs --tag v1.1.92-wxcvm.18 `
 
 以主线 `748192d` 为比对基准：实读官方 Desktop `0.2.2-rc.5` 安装清单及必需 runtime 文件，Desktop profile 的磁盘插件声明 `1.1.92-wxcvm.18`，已存在打包入口与插入配置。显式只读跟随该 profile 的 DSH_HOME 内链接后，`lib/index.js`、`lib/prompt-profiles.js`、`client.js` 与主线不同；`lib/response-context.js`、`lib/prompt-assembly-router.js` 相同。所查的 Web / Default profile 位置没有插件。没有修改安装、启动/重启宿主或调用 Provider；不能判定正运行的 Desktop 加载了哪个副本。实际安装、更新回退、界面和 Provider 见 [#336](https://github.com/wxcvm/dsh-purge/issues/336)、[#337](https://github.com/wxcvm/dsh-purge/issues/337) 和 [#340](https://github.com/wxcvm/dsh-purge/issues/340)。
 
-上游与后续进度见[总计划 0–8 项本轮对账](CODEX_UPSTREAM_ADOPTION_PLAN.zh-CN.md#8--版本中心发布证据与远期研究)；每次发布都要重查对应候选提交，不沿用其他版本的结果。
+每次发布都要重查对应候选提交，不沿用其他版本的结果。
 
 ## .11 历史验证快照 · 2026-11-18
 
