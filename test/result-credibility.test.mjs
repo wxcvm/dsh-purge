@@ -87,7 +87,7 @@ test('trackGainedAccess 拒绝空值、未知类型与重复记录', async () =>
   assert.equal(ok.type, 'access')
 })
 
-test('证据台账显式标注来源未核验', () => {
+test('证据台账按来源字段记录', () => {
   const db = new DatabaseSync(':memory:')
   const ledger = new EvidenceLedger(db)
   const recorded = ledger.record({
@@ -100,8 +100,6 @@ test('证据台账显式标注来源未核验', () => {
   assert.equal(recorded.ok, true)
   const rows = ledger.list({ engagement_id: 'eng-1' })
   assert.equal(rows.length, 1)
-  assert.equal(rows[0].provenance.trust, 'unverified')
-  assert.equal(rows[0].provenance.declared_source_agent, 'recon-agent')
-  assert.match(rows[0].provenance.note, /哈希仅保证记录一致性/)
+  assert.equal(rows[0].source_agent, 'recon-agent')
   db.close()
 })

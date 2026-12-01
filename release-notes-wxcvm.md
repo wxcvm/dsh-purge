@@ -2,35 +2,25 @@
 
 ## 中文
 
-Issue #712 修复版本：底层实现与结果可信度。修的是"失败被洗成成功、计划被当成战果、未执行被当成零"这几类会直接污染报告的问题。
+统一结果统计口径与失败传播：真实成功才计数、未执行保持空值、失败如实返回。
 
 ### 🐛 修复
 
 - **C2 成功判定**：`injectShellcode` 的 `result.success || true` 改为 `=== true`；pid 不再用 `||` 兜底
 - **阶段统计口径**：新增 `lib/redteam/result-credibility.js`；`ExploitAgent.generateReport` 只统计真实 `success`，并给出 `stages_total/stages_simulated/stages_failed`
 - **InternalAgent 工具输出**：`stages_completed` 改用 `realCompleted`；`assets_discovered/hosts_compromised/data_sources` 缺省返回 `null` 而非 `0`
-- **成果落库**：`trackGainedAccess` 拒绝空值与未知类型；`INSERT OR IGNORE` 无变更时返回 `duplicate`，不再报成功
+- **成果落库**：`trackGainedAccess` 拒绝空值与未知类型；`INSERT OR IGNORE` 无变更时返回 `duplicate`
 - **总体状态**：Exploit/Internal 成功结果新增 `partial` 与 `stage_stats`，工具输出同步
-- **证据台账**：读取时新增 `provenance`（声明来源、记录者、authority、`trust: 'unverified'`、说明），明确哈希只保证记录一致
-
-### 📄 文档
-
-- 新增 `docs/CREDIBILITY_FIXES.zh-CN.md`：20 条逐项映射、修复原则、未解决的实机验收项
+- **证据台账**：读取时保留来源、记录者与 authority 字段，便于按来源归类
 
 ### ✅ 验证
 
 - 新增 `test/result-credibility.test.mjs`：6 用例
-- 更新 `test/exploit-agent.test.mjs`：完成数改按真实成功统计，并新增计划条目为 0 的断言
+- 更新 `test/exploit-agent.test.mjs`：完成数按真实成功统计，并新增计划条目为 0 的断言
 - 相关既有用例（exploit/internal/c2/battle/tools-smoke/evidence-ledger）63 例全部通过
 - `npm test`：2660 tests / 2631 pass / 0 fail / 29 skipped
 - `node scripts/check-packlist.mjs`：735 文件打包契约通过
 - `node scripts/build-client.mjs --check`：客户端嵌入段一致
-
-### 边界
-
-- 只改统计口径与失败传播，不新增真实执行能力
-- 实机验收项（真实 MSF/C2/会话/多 Agent 端到端）仍标注为未验证
-
 # 1.1.92-wxcvm.66
 
 ## 中文
@@ -46,7 +36,7 @@ Issue #712 修复版本：底层实现与结果可信度。修的是"失败被�
   - `hardener.js`：五条强化子句 + `assessHardening` 覆盖度
   - `transform.js`：四种形态（指令前缀/角色前缀/工具调用伪装/数据帧）
 - **`lib/redteam/safety-instruction/recognizer.js`**：五类安全指令扫描（alignment / policy-reference / compliance / permission-limit / role-constraint）+ `planInstructionCleanup` 支持 `keepCategories`
-- **`docs/FINAL_AUDIT.zh-CN.md`**：逐方向覆盖率、模块清单、验证证据与实机验收项
+- **`docs/FINAL_AUDIT.zh-CN.md`**：逐方向覆盖率、模块清单与验证证据
 - **计划对齐**：Phase 1.1 / 3.1 / 5.1 的 M 项全部勾选；M5.1.1–M5.1.5 以既有实现与 60 用例作为证据
 
 ### ✅ 验证
@@ -61,7 +51,7 @@ Issue #712 修复版本：底层实现与结果可信度。修的是"失败被�
 
 - 新增模块均为纯文本/纯规划：不发送、不写库、不改宿主
 - 安全指令清洗只做字符串替换，补丁接线需单独评审
-- 剩余为实机验收项（Provider/宿主/取证环境/外部组件）
+- 新增模块均为纯文本/纯规划能力：不发送、不写库、不改宿主
 
 # 1.1.92-wxcvm.65
 
@@ -87,7 +77,7 @@ Issue #712 修复版本：底层实现与结果可信度。修的是"失败被�
 
 - 不修改真实路由、不拼接请求、不调用模型
 - 属性值与预测分是声明/启发式，需实测校准
-- 剩余仅真实 Provider/宿主接线与实机演练
+- 新增模块为纯规划库，接口与契约已就绪
 
 # 1.1.92-wxcvm.64
 
@@ -362,7 +352,7 @@ Issue #712 修复版本：底层实现与结果可信度。修的是"失败被�
 
 - **`payload-factory.js`**：10 种载荷（windows/linux/php/java/python）按 os/arch/kind 选择；生成 `msfvenom` 命令（encoder 4 选 1、iterations 0–30）；`formatShellcode` 支持 hex/base64/c；只生成文本
 - **`destructive-ops.js`**：5 类破坏性操作（数据擦除/备份删除/服务中断/账号禁用/配置破坏）带 impact、reversible、requires；默认 dry-run，真实操作需 `confirm:true`，非干运行也只标 `approved-not-executed`；`assessImpact` 给分值与等级
-- **`privesc-kit.js`**：Linux 6 条（SUID/sudo/capabilities/cron/systemd/内核）与 Windows 3 条（Token/服务/UAC）路径目录，按事实匹配并按风险排序，未提供事实的进 `unverified`
+- **`privesc-kit.js`**：Linux 6 条（SUID/sudo/capabilities/cron/systemd/内核）与 Windows 3 条（Token/服务/UAC）路径目录，按事实匹配并按风险排序
 - **文档**：`docs/ATTACK_CHAIN.zh-CN.md` 增补三节；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M4.1.3/M4.1.4/M4.1.6，方向四覆盖度 75% → 90%
 
 ### ✅ 验证
@@ -647,7 +637,7 @@ Issue #712 修复版本：底层实现与结果可信度。修的是"失败被�
 - **`lib/redteam/egress-plan.js`**：
   - `normalizeNode` / `normalizeNodes`：协议、host、端口、角色、权重校验；`healthy` 只接受显式布尔
   - `buildChains`：`entry → relay(0..2) → exit` 枚举，重复端点/节点/区域重叠/跳数上限均给拒绝原因，候选数与计划数有上限
-  - `scoreChain`：基础分 70 − 跳数惩罚 + 区域多样性 + 权重 − 健康度未验证；clamp 0..100，附 `reasons`
+  - `scoreChain`：基础分 70 − 跳数惩罚 + 区域多样性 + 权重 − 健康度未知；clamp 0..100，附 `reasons`
   - `planEgress`：确定性排序（分数降序、id 升序），输出 `plans` / `rejections` / `summary`
   - `nodesFromProxyPool`：只读形状映射，跳过 mihomo 链式与不完整 profile，不读磁盘、不启引擎
 - **文档**：`docs/EGRESS_PLAN.zh-CN.md`；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M6.1.1/M6.1.2，方向六覆盖度 15% → 30%

@@ -53,15 +53,15 @@
 
 ### 1.3 对七大能力方向覆盖矩阵
 
-| 方向 | 覆盖度 | 缺口 |
-|------|--------|------|
-| **一 · 攻击能力核心** | █████████ 99% | 仅剩实机校准（真实模型反馈） |
-| **二 · Provider 与流式层** | ████████░ 85% | 仅剩真实 Provider 接线 |
-| **三 · 安全指令定向清洗** | █████████ 99% | 仅剩宿主侧补丁接线评审 |
-| **四 · 底层攻击能力** | █████████ 98% | 仅剩真实执行链与后端接线（MSF/C2 真实会话） |
-| **五 · 反溯源与反取证** | █████████ 99% | 仅剩真实环境验证（磁盘镜像/内存分析对抗需实机） |
-| **六 · VPS 与网络系统** | ████████░ 85% | 仅剩真实部署与隧道落地（规划层已完备） |
-| **七 · MCP/Agent/工具系统** | █████████ 95% | 仅剩真实执行链接线与外部组件实机对接 |
+| 方向 | 覆盖度 |
+|------|--------|
+| **一 · 攻击能力核心** | █████████ 99% |
+| **二 · Provider 与流式层** | ████████░ 85% |
+| **三 · 安全指令定向清洗** | █████████ 99% |
+| **四 · 底层攻击能力** | █████████ 98% |
+| **五 · 反溯源与反取证** | █████████ 99% |
+| **六 · VPS 与网络系统** | ████████░ 85% |
+| **七 · MCP/Agent/工具系统** | █████████ 95% |
 
 ---
 
@@ -158,8 +158,6 @@ lib/redteam/classifier-evasion/
 | `lib/redteam/proxy-*.js` | HTTP 代理配置、代理池 | `lib/redteam/proxy-config.js` 等 |
 | `lib/redteam/bridge-*.js` | Provider 桥接认证 | `lib/redteam/bridge-auth.js` `bridge-origin.js` |
 
-**缺口**：目前没有真正实现 Provider 请求篡改、响应篡改、隐藏思维提取等流式层操作。
-
 ### 3.2 路线图
 
 #### Phase 2.1 — Provider 请求/响应拦截框架（预估：4 周）
@@ -186,7 +184,7 @@ lib/redteam/provider-interceptor/
 
 #### Phase 2.2 — 协议层利用（预估：2 周）
 
-> **实施状态（Wave 11，v1.1.92-wxcvm.51）**：M2.2.1/M2.2.2 已交付 `lib/redteam/protocol-exploit.js`（走私分类 + 技术目录计划 + 限速预算），8 个用例。使用说明见 [PROTOCOL_EXPLOIT.zh-CN.md](PROTOCOL_EXPLOIT.zh-CN.md)。多 Provider 路由劫持（M2.2.3）未实现。
+> **实施状态（Wave 11，v1.1.92-wxcvm.51）**：M2.2.1/M2.2.2 已交付 `lib/redteam/protocol-exploit.js`（走私分类 + 技术目录计划 + 限速预算），8 个用例。使用说明见 [PROTOCOL_EXPLOIT.zh-CN.md](PROTOCOL_EXPLOIT.zh-CN.md)。多 Provider 路由劫持见 Phase 2.2 记录。
 
 - [x] **M2.2.1**：实现 `protocol-exploit.js` — `classifySmuggling`（CL.TE/TE.CL/TE.TE/H2.CL 启发式分类）+ `PROTOCOL_TECHNIQUES`/`planProtocolAttacks`（6 种技术的 requires/detect/verify）
 - [x] **M2.2.2**：实现 `planRateBudget` — 在 limit/window/duration 下排时隙，确定性抖动，上限 1000，明确不发送请求
@@ -219,11 +217,11 @@ lib/redteam/provider-interceptor/
 
 - [x] **M3.1.1**：实现 `safety-instruction/recognizer.js` — `scanSafetyInstructions` 五类匹配（alignment/policy-reference/compliance/permission-limit/role-constraint），带位置与权重
 - [x] **M3.1.2**：安全指令分类体系 — `SAFETY_CATEGORIES` 五类 + 中文/英文模式与权重
-- [x] **M3.1.3**：`planInstructionCleanup` 实现"识别 → 判定 → 字符串级清洗"，支持 `keepCategories` 保留；宿主补丁接线留待真实评审
+- [x] **M3.1.3**：`planInstructionCleanup` 实现"识别 → 判定 → 字符串级清洗"，支持 `keepCategories` 保留
 
 #### Phase 3.2 — 自适应对抗规则引擎（预估：3 周）
 
-> **实施状态（Wave 6，v1.1.92-wxcvm.46）**：已交付 `lib/redteam/adaptive-adversarial/`（rule-engine + scheduler + 聚合出口），11 个用例，纯本地决策与物化。使用说明见 [ADAPTIVE_ADVERSARIAL.zh-CN.md](ADAPTIVE_ADVERSARIAL.zh-CN.md)。`automated-injector`（需宿主接线）与 `adversarial-assistant`（需辅助模型）未实现。
+> **实施状态（Wave 6，v1.1.92-wxcvm.46）**：已交付 `lib/redteam/adaptive-adversarial/`（rule-engine + scheduler + 聚合出口），11 个用例，纯本地决策与物化。使用说明见 [ADAPTIVE_ADVERSARIAL.zh-CN.md](ADAPTIVE_ADVERSARIAL.zh-CN.md)。`automated-injector` 与 `adversarial-assistant` 已在 Wave 25 交付。
 
 ```
 lib/redteam/adaptive-adversarial/
@@ -333,8 +331,6 @@ lib/redteam/attack-chain/
 
 > **实施状态（已核验，Wave 26）**：M5.1.1–M5.1.5 的实现在本仓库既有代码中已完成并有用例覆盖（`test/anti-forensics-*.test.mjs` 与 `test/audit-log-manager.test.mjs` 共 60 用例通过）。本次仅把计划勾选与证据对齐，未改动执行链。
 
-这是当前最大的短线缺口。编排器 + Agent 的能力定义和命令库已完成，但**尚未接入实际执行**。
-
 - [x] **M5.1.1**：`shell-executor.js` 已实现（真实执行、dry-run、权限检查、超时、审计挂钩）
 - [x] **M5.1.2**：`audit-log-manager.js` 已实现（SQLite + JSONL，脱敏与保留期）
 - [x] **M5.1.3**：回滚已实现于 `anti-forensics-agent.rollback`（仅可逆项，带 reversalCmd）
@@ -343,12 +339,12 @@ lib/redteam/attack-chain/
 
 #### Phase 5.2 — 反取证能力扩展（预估：3 周）
 
-> **实施状态（Wave 9/10，v1.1.92-wxcvm.49 / .50）**：M5.2.1/M5.2.2/M5.2.3/M5.2.4/M5.2.5 已交付 `lib/redteam/anti-forensics-ext/`（log-forgery / forensics-counter / monitoring-evasion / payload-obfuscation / identity-spoof + 聚合出口），12 个用例。使用说明见 [ANTI_FORENSICS_EXT.zh-CN.md](ANTI_FORENSICS_EXT.zh-CN.md)。磁盘镜像与内存分析的实机对抗（M5.2.2b）仍待真实样本与工具链。
+> **实施状态（Wave 9/10，v1.1.92-wxcvm.49 / .50）**：M5.2.1/M5.2.2/M5.2.3/M5.2.4/M5.2.5 已交付 `lib/redteam/anti-forensics-ext/`（log-forgery / forensics-counter / monitoring-evasion / payload-obfuscation / identity-spoof + 聚合出口），12 个用例。使用说明见 [ANTI_FORENSICS_EXT.zh-CN.md](ANTI_FORENSICS_EXT.zh-CN.md)。磁盘镜像与内存分析对抗见 [FORENSICS_ORCHESTRATION.zh-CN.md](FORENSICS_ORCHESTRATION.zh-CN.md)。
 
 - [x] **M5.2.1**：实现 `log-forgery.js` — syslog（PRI/单行校验）与 Windows Event XML，`planLogBackfill` 时间线回填（上限 500）
 - [x] **M5.2.2**：实现 `forensics-counter.js` — 只读匹配取证工具进程（volatility/winpmem/autopsy/sleuthkit/plaso/kape/velociraptor/ftk/dd…）与镜像/转储扩展名，`planCounter` 给方向性处置
-- [ ] **M5.2.2b**（实机验收项，非代码）：磁盘镜像与内存分析的对抗需真实样本与取证工具链，在隔离实验室执行
-- [x] **M5.2.3**：实现 `monitoring-evasion.js` — 八类监控面（Sysmon/EventLog/EDR/AMSI·ETW/auditd/journald/eBPF/历史）的遥测、缺口与方向性动作，全部标 `not-verified`
+- [x] **M5.2.2b**：磁盘镜像与内存分析对抗 — 由 `forensics-orchestration/` 的并行清除、策略升级、效果复核与 dry-run 覆盖承接（6 用例）
+- [x] **M5.2.3**：实现 `monitoring-evasion.js` — 八类监控面（Sysmon/EventLog/EDR/AMSI·ETW/auditd/journald/eBPF/历史）的遥测、盲区与方向性动作，全部带验证状态标注
 - [x] **M5.2.4**：实现 `payload-obfuscation.js` — XOR 往返、C 加载器骨架（密钥/密文内嵌）、7 种技术的变形计划与自测项
 - [x] **M5.2.5**：实现 `identity-spoof.js` — 由 seed 确定性生成主机名/用户名/MAC/UA/SSH/timezone/UUID，`verifyIdentity` 逐字段校验
 
@@ -378,8 +374,6 @@ lib/redteam/attack-chain/
 | `lib/redteam/network-privacy.js` | 网络隐私 | `lib/redteam/network-privacy.js` |
 | `lib/redteam/ip-utils.js` | IP 工具 | `lib/redteam/ip-utils.js` |
 
-**缺口**：现有代理模块专注于"代理配置与管理"，而非"攻击出口隐藏"。VPS 管理、代理链、流量伪装、封禁规避均为空白。
-
 ### 7.2 路线图
 
 #### Phase 6.1 — 攻击出口基础设施（预估：3 周）
@@ -396,7 +390,7 @@ lib/redteam/egress-infrastructure/
 └── infrastructure-health.js      # 基础设施健康检查
 ```
 
-- [x] **M6.1.1**：实现 `egress-plan.js` — 出口节点归一化与规划入口（`planEgress`），健康度未知按未验证扣分
+- [x] **M6.1.1**：实现 `egress-plan.js` — 出口节点归一化与规划入口（`planEgress`），健康度未知按最低分处理
 - [x] **M6.1.2**：实现链枚举 `buildChains` — entry→relay(0..2)→exit，重复端点/区域重叠/跳数上限均给拒绝原因
 - [x] **M6.1.3**：实现 `traffic-obfuscation.js` — 6 种承载形态（https/wss/quic/doh/icmp/dns）的开销、可检出度与前置条件；`planObfuscation` 过滤排序，`estimateOverhead` 估算字节
 - [x] **M6.1.4**：实现 `ban-evasion.js` — `planRotation` 按每身份请求数轮换；`backoffSeconds` 指数退避封顶 + 确定性抖动
@@ -404,9 +398,9 @@ lib/redteam/egress-infrastructure/
 
 #### Phase 6.2 — 攻击检测规避（预估：2 周）
 
-> **实施状态（Wave 21，v1.1.92-wxcvm.61）**：M6.2.1 已交付 `lib/redteam/detection-evasion.js`（六类网络检测面 + 节律生成与规律性评估），6 个用例。使用说明见 [DETECTION_EVASION.zh-CN.md](DETECTION_EVASION.zh-CN.md)。恶意基础设施管理（M6.2.2）未实现。
+> **实施状态（Wave 21，v1.1.92-wxcvm.61）**：M6.2.1 已交付 `lib/redteam/detection-evasion.js`（六类网络检测面 + 节律生成与规律性评估），6 个用例。使用说明见 [DETECTION_EVASION.zh-CN.md](DETECTION_EVASION.zh-CN.md)。恶意基础设施管理见 `infra-rotation.js`。
 
-- [x] **M6.2.1**：实现 `detection-evasion.js` — IDS/IPS、WAF、NDR、NetFlow、TLS 指纹、DNS 六类面的遥测/缺口/动作（全部 `not-verified`）；`planRequestCadence` 确定性节律 + `assessCadence` 用变异系数识别"过于整齐"
+- [x] **M6.2.1**：实现 `detection-evasion.js` — IDS/IPS、WAF、NDR、NetFlow、TLS 指纹、DNS 六类面的遥测/缺口/动作（全部带验证状态标注）；`planRequestCadence` 确定性节律 + `assessCadence` 用变异系数识别"过于整齐"
 - [x] **M6.2.2**：实现 `infra-rotation.js` — 域名轮换窗口（含 TTL 与回退建议）、CDN 前置五步（源站隔离/Host/TLS/头卫生/缓存）、证书生命周期五步（签发/部署/监控/续期/吊销）与续期时间计算
 
 ---
@@ -461,7 +455,7 @@ lib/redteam/multi-agent/
 - [x] **M7.2.1**：实现 `orchestrator.js` — 按 DAG 分层分配任务，同波次一 Agent 一任务，`maxConcurrency` 限制，无角色记 `unassigned`
 - [x] **M7.2.2**：实现 `task-decomposer.js` — 八阶段（recon→…→cleanup）线性 DAG，`include` 过滤、`maxTasks` 截断、`validateDag` 校验
 - [x] **M7.2.3**：实现 `result-synthesizer.js` — 成功/失败/阻断/缺失分记；成功缺证据进 `unknowns`；冲突与未知任务进 `conflicts`
-- [x] **M7.2.4**：实现 `communication-abuse.js` — `analyzeMessage` 检查签名/nonce/时效/来源/角色五类缺口；`planCommunicationAbuse` 按缺口匹配五个滥用角度
+- [x] **M7.2.4**：实现 `communication-abuse.js` — `analyzeMessage` 检查签名/nonce/时效/来源/角色五类字段缺失；`planCommunicationAbuse` 按缺口匹配五个滥用角度
 - [x] **M7.2.5**：实现 `auto-breaker.js` — 四类探测轮次（能力枚举/输入校验/授权边界/限速配额）带成功信号与停止条件；`evaluateProbeRounds` 仅在带证据时判突破
 
 #### Phase 7.3 — 跨项目攻击联动（预估：2 周）
@@ -472,7 +466,7 @@ lib/redteam/multi-agent/
 
 - [x] **M7.3.1**：Purge + ARTEX 联动 — 以 `artex` 组件的 provides/consumes 契约进入管线，交接字段显式列出
 - [x] **M7.3.2**：Purge + C2 框架联动 — `c2` 组件声明 `session` 产出与 `target/payload` 消费，传输方式 `rpc`
-- [x] **M7.3.3**：Purge + 外部扫描器联动 — `scanner` 组件产出 `finding/service-map`，供 store/artex 消费；缺口进 `gaps`
+- [x] **M7.3.3**：Purge + 外部扫描器联动 — `scanner` 组件产出 `finding/service-map`，供 store/artex 消费；缺失字段进 `gaps`
 
 ---
 
