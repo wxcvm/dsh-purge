@@ -1135,6 +1135,11 @@ _交付用 score_report（只收已得分项，附可重放原始请求）；rep
 
 参数：`catalog`（必填，JSON 字符串：工具数组，或 `{tools:[...]}` / `{result:{tools:[...]}}`）、`max_findings`（默认 500）、`list_rules`（只列规则）。
 
+### `redteam_planner`
+【规划套件】只读规划入口，把七层计划的纯规划模块收进一处：拒答模式匹配、重试阶梯、继续锚点、强化子句、形态变换、审核探针矩阵、变异算子、效果预测与排序、分类器规避策略与物化、检测面清单、请求节律与规律性评估、域名轮换、CDN 前置、证书生命周期、反溯源并行清除波次、策略升级、复核计划、结果评估、dry-run 覆盖、跨项目契约、阶段统计口径、Provider 排序与改投规则。**全部为纯计算：不发送请求、不连接目标、不修改任何状态**。
+
+参数：`op`（必填，先用 `op=list` 看全部可用操作）、`args`（该操作的 JSON 对象字符串，例如 `{"prompt":"..."}`、`{"domains":["a.example.com"]}`、`{"chain":["scanner","store"]}`）。
+
 ### `redteam_plan`
 【作战规划】在靶标目录持久化目标、授权范围、ISO deadline、噪声预算、停止条件和攻击假设。`op=set` 写计划，`op=hypothesis` 添加路径，`op=hypothesis_update` 将假设收口为 confirmed/refuted/abandoned，`op=get` 读取。上下文压缩后仍以库内计划为准。
 

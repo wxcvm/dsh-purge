@@ -2,6 +2,29 @@
 
 ## 中文
 
+七层计划新增模块的入口补齐：工具 `redteam_planner` + 作战台「计划」页签，共用 `lib/redteam/plan-suite.js`。
+
+### ✨ 新增
+
+- **`redteam_planner` 工具**：28 个只读 op，覆盖拒答模式/重试/锚点/强化/形态变换、审核探针、变异、预测、规避策略与物化、检测面、请求节律、域名轮换、CDN 前置、证书生命周期、并行清除波次、策略升级、复核计划、结果评估、dry-run 覆盖、跨项目契约、阶段统计、Provider 排序与改投
+- **作战台「计划」页签**（环境与设置 → 计划）：下拉选 op、填参数、运行后直接看 JSON；内置节律、检测面、轮换、覆盖、统计、契约、排序十项
+- **`planSuite` store-core op**：与工具同源，供 UI 调用；不依赖靶标、不写库、不联网
+- **文档**：`docs/PLANNER.zh-CN.md`；`docs/drill-tools-reference.md` 增加 `redteam_planner` 条目
+
+### ✅ 验证
+
+- 新增 `test/plan-suite.test.mjs`：9 用例（全部 op 分组 + 参数校验 + store-core 同源）
+- 新增 `test/planner-ui.test.mjs`：4 用例（页签注册、渲染分支、不发网络请求、分支顺序）
+- `tool-surface` 通过（115 个工具名与 fixture/文档一致）
+- `npm test` 全绿；`check-packlist` 与 `build-client` 一致
+
+### 边界
+
+- 入口只消费既有纯函数，不新增执行能力
+- 结果表示计划/统计，不代表目标侧状态
+
+### 📄 同期一并交付
+
 报告页滚动修复、中文靶标可用性修复，并合入三条积压分支（主题本地化、设置页紧凑呈现、资料库视图分离）。
 
 ### 🐛 修复
