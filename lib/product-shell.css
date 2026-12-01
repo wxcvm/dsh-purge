@@ -828,3 +828,16 @@
 .dshp-attn-portal .dshp-attn-capsule-go:hover,
 .dshp-attn-portal .dshp-attn-capsule-later:hover{border-color:var(--dshp-line-strong);background:var(--dshp-hover);color:var(--dshp-ink)}
 .dshp-attn-portal .dshp-attn-capsule-go:hover{background:var(--dshp-primary-hover);border-color:var(--dshp-primary-hover);color:var(--dshp-primary-ink)}
+
+/* -------------------------------------------------------------------------
+ * 提示词增强按钮（渲染在宿主输入框右侧 conversation.input.right 槽位里，
+ * 用的是外壳样式而不是演练台 CSS，所以规则必须留在这一层）。
+ * 槽位宽度有限：只放一枚 28×28 图标按钮，不要整排工具栏。
+ * ---------------------------------------------------------------------- */
+@keyframes dshp-pe-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+[data-dsh-purge-prompt-enhance]:hover:not(:disabled){
+  background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))!important}
+[data-dsh-purge-prompt-enhance]:focus-visible{
+  outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){
+  [data-dsh-purge-prompt-enhance] svg{animation:none!important}}

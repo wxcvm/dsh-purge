@@ -128,9 +128,20 @@ function buttonNamed(tree, label) {
   return nodesOf(tree).find((node) => node.type === 'button' && node.children.includes(label));
 }
 
-function statusOf(tree) {
-  return nodesOf(tree).filter((node) => node.props?.role === 'status')
-    .flatMap((node) => node.children).join('');
+/* 增强按钮现在是一枚图标按钮（对齐上游 conversation.input.right）：
+   没有文字子节点，靠 aria-label / data 属性 / title 识别。 */
+function enhanceButton(tree) {
+  return nodesOf(tree).find((node) => node.type === 'button'
+    && node.props?.['data-dsh-purge-prompt-enhance'] !== undefined);
+}
+
+function titleOf(tree) {
+  return String(enhanceButton(tree)?.props?.title || '');
+}
+
+/* 组件通过 data-state 暴露四态，状态文案并进 title（槽位太窄放不下独立状态行）。 */
+function stateOf(tree) {
+  return String(enhanceButton(tree)?.props?.['data-state'] || '');
 }
 
 function dockHarness(browserClient, fetchImpl, sessionId = 'session-42') {
@@ -138,14 +149,19 @@ function dockHarness(browserClient, fetchImpl, sessionId = 'session-42') {
   const refs = [];
   let stateCursor = 0;
   let refCursor = 0;
-  let mounted = false;
-  let cleanup;
+  let effectCursor = 0;
+  /* 组件现在有两个 effect（订阅草稿 + 卸载时中止请求），必须都执行并都收集清理函数，
+     否则 unmount 只清掉订阅、不会 abort 请求，测试会挂住。 */
+  const effectRan = new Set();
+  const cleanups = [];
   let tree;
+  /* 宿主会话通道替身：草稿在宿主侧，组件只能经 liveDraft/hostSetDraft 触碰。 */
+  let hostDraft = '整理当前计划';
   const writes = [];
   const React = {
     useState(initial) {
       const index = stateCursor++;
-      if (!(index in states)) states[index] = initial;
+      if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial;
       return [states[index], (next) => { states[index] = typeof next === 'function' ? next(states[index]) : next; }];
     },
     useRef(initial) {
@@ -153,73 +169,82 @@ function dockHarness(browserClient, fetchImpl, sessionId = 'session-42') {
       if (!(index in refs)) refs[index] = { current: initial };
       return refs[index];
     },
-    useEffect(fn) { if (!mounted) { mounted = true; cleanup = fn(); } },
-  };
-  const props = {
-    sessionId,
-    input: { draft: '整理当前计划', phase: 'plain' },
-    setDraft(text) {
-      writes.push(text);
-      props.input = { ...props.input, draft: text };
+    useEffect(fn) {
+      const index = effectCursor++;
+      if (effectRan.has(index)) return;
+      effectRan.add(index);
+      const cleanup = fn();
+      if (typeof cleanup === 'function') cleanups.push(cleanup);
     },
   };
+  const props = { sessionId };
   const context = {
     React,
-    h: (type, props, ...children) => ({ type, props: props || {}, children }),
+    h: (type, props, children) => ({ type, props: props || {}, children: children === undefined ? [] : [children] }),
     enhanceReducer: browserClient.enhanceReducer,
     requestEnhance: browserClient.requestEnhance,
     fetch: fetchImpl,
     AbortController,
+    /* 会话侧通道：与 installRewindUi 之后宿主提供的同名函数同契约。 */
+    liveDraft: () => hostDraft,
+    hostSetDraft: (_sid, text) => { writes.push(text); hostDraft = String(text ?? ''); return true; },
+    conversationInput: () => ({ state: null }),
+    rewindSessions: null,
+    currentSessionId: () => sessionId,
+    setInterval: () => 0,
+    clearInterval: () => {},
   };
   const start = clientSource.indexOf('function PurgePromptEnhanceDock(props)');
-  const end = clientSource.indexOf('function apply(ctx)', start);
+  const end = clientSource.indexOf('class PurgePromptEnhanceSafe', start);
   assert.ok(start >= 0 && end > start, 'dock component source is available');
   const component = vm.runInNewContext(clientSource.slice(start, end) + '\nPurgePromptEnhanceDock', context);
   return {
     props, writes,
-    render() { stateCursor = 0; refCursor = 0; tree = component(props); return tree; },
+    get hostDraft() { return hostDraft; },
+    render() { stateCursor = 0; refCursor = 0; effectCursor = 0; tree = component(props); return tree; },
     tree: () => tree,
-    edit(text) { props.input = { ...props.input, draft: text }; },
-    unmount() { if (typeof cleanup === 'function') cleanup(); },
+    edit(text) { hostDraft = text; },
+    unmount() { for (const fn of cleanups.splice(0)) { try { fn(); } catch { /* ignore */ } } },
   };
 }
 
-test('the composer dock sends its slot sessionId, auto mode and AbortSignal', async () => {
+test('the enhance button sends the slot sessionId, auto mode and an AbortSignal', async () => {
   const browserClient = browserEnhanceClient();
   let request;
   const harness = dockHarness(browserClient, async (url, init) => {
     request = { url, init, body: JSON.parse(init.body) };
     return { ok: true, status: 200, json: async () => ({ ok: true, changed: true, text: '目标：x\n方法：y' }) };
   });
-  await buttonNamed(harness.render(), '提示词增强').props.onClick();
+  await enhanceButton(harness.render()).props.onClick();
   assert.equal(request.url, '/dsh-purge/prompt-enhance');
   assert.deepEqual(request.body, { draft: '整理当前计划', sessionId: 'session-42', mode: 'auto' });
   assert.equal(request.init.signal.aborted, false, 'a real AbortController signal is supplied');
-  assert.deepEqual(harness.writes, ['目标：x\n方法：y']);
-  const rendered = harness.render();
-  assert.equal(statusOf(rendered), '已增强');
-  const undo = buttonNamed(rendered, '撤销增强');
-  assert.ok(undo, 'model success retains the undo state');
+  assert.deepEqual(harness.writes, ['目标：x\n方法：y'], 'the rewrite is written back through the host draft channel');
+  assert.equal(harness.hostDraft, '目标：x\n方法：y');
 
+  const rendered = harness.render();
+  assert.equal(stateOf(rendered), 'undo', 'model success retains the undo state');
+  assert.match(titleOf(rendered), /已增强/);
+
+  /* 外部改过草稿后再点撤销：不得覆盖用户的编辑。 */
   harness.edit('用户后续编辑');
   const edited = harness.render();
-  assert.equal(buttonNamed(edited, '撤销增强'), undefined, 'stale undo is no longer offered');
-  undo.props.onClick();
-  assert.deepEqual(harness.writes, ['目标：x\n方法：y'], 'a stale handler cannot overwrite the user edit');
-  assert.equal(harness.props.input.draft, '用户后续编辑');
+  await enhanceButton(edited).props.onClick();
+  assert.deepEqual(harness.writes, ['目标：x\n方法：y'], 'a stale undo cannot overwrite the user edit');
+  assert.equal(harness.hostDraft, '用户后续编辑');
 });
 
-test('the composer dock labels a 404 as local fallback rather than model success', async () => {
+test('the enhance button labels a 404 as local fallback rather than model success', async () => {
   const browserClient = browserEnhanceClient();
   const harness = dockHarness(browserClient, async () => ({ ok: false, status: 404, json: async () => ({}) }));
-  await buttonNamed(harness.render(), '提示词增强').props.onClick();
+  await enhanceButton(harness.render()).props.onClick();
   assert.equal(harness.writes.length, 1);
   assert.match(harness.writes[0], /^目标：整理当前计划/);
-  const status = statusOf(harness.render());
-  assert.match(status, /本地机械扩写/);
-  assert.match(status, /未调用模型/);
-  assert.ok(!status.includes('已增强'));
-  assert.ok(buttonNamed(harness.tree(), '撤销增强'), 'local fallback remains undoable');
+  const title = titleOf(harness.render());
+  assert.match(title, /本地机械扩写/);
+  assert.match(title, /未调用模型/);
+  assert.ok(!title.includes('已增强'));
+  assert.equal(stateOf(harness.tree()), 'undo', 'local fallback remains undoable');
 });
 
 test('unmount aborts the in-flight mocked request without changing the draft', async () => {
@@ -233,7 +258,7 @@ test('unmount aborts the in-flight mocked request without changing the draft', a
       reject(error);
     }, { once: true });
   }));
-  const pending = buttonNamed(harness.render(), '提示词增强').props.onClick();
+  const pending = enhanceButton(harness.render()).props.onClick();
   assert.ok(signal, 'fetch received the request signal');
   harness.unmount();
   await pending;
