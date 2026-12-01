@@ -29,22 +29,33 @@
 3. **源站旁证**：同一 IP 对 `ky-ylm.com.cn`、`3377-rxkd.com.cn`、`3088819.com` 三个域名均返回同一 SPA —— 白标站群共用一套源站。
 4. **CDN 对照**：直连 `https://ky-ylm.com.cn/` 经 Cloudflare 返回 `403`（`Server: nginx` + CORS 头 + `server_session_*` Cookie），与源站 200 形成明确反差，确认 CDN 前置存在。
 
-## 三、端口结论
+## 三、端口与网段（TUN 关闭后复扫）
 
-`nmap --top-ports 300` 在 0.46 秒内报告全部端口 open —— 这是本机 TUN 代理对所有 TCP 连接伪造成功的典型假阳性。
+### 3.1 复扫前置修正
 
-改用协议级探测（HTTP 头 / MySQL 握手 / Redis PING）复核：
+关闭 TUN 后重新校核，发现两个影响此前结论的环境因素：
 
-| 端口 | 协议探测结果 | 判定 |
+1. `nmap` 此前 0.46 秒报"全端口 open"是 TUN 伪造连接造成的假阳性；关闭后为真实结果。
+2. 本机仍有 `HTTP_PROXY=http://127.0.0.1:7890`，`curl` 默认走代理会把任意目标变成 `502`；所有直连验证必须加 `--noproxy '*'`。
+
+### 3.2 源站端口（`18.166.28.254`，直连）
+
+| 端口 | 状态 | 说明 |
 |---|---|---|
-| 80 | `HTTP/1.1 302`，`Server: nginx` | 真实开放 |
-| 443 | `HTTP/1.1 400`（缺 SNI/Host），nginx | 真实开放 |
-| 22 / 8080 / 9090 | 连接建立但无响应 | 被代理吞掉，非真实服务 |
-| 3306 / 6379 / 8848 / 8081 / 9000 / 2379 | 超时 | 未开放 |
+| 80 | open | nginx，302 跳转 |
+| 443 | open | 开元棋牌 SPA + `/member/*` API |
+| 8443 | open | 同一站点（ETag `6b060262-4ca`、1226 字节，与 443 完全一致） |
+| 其余 44 个常见端口 | filtered | 含 3306 / 6379 / 8848 / 8080 / 9000 / 2379 |
 
-结论：对外仅 80/443。Nacos（8848）、MySQL（3306）、Redis（6379）均未暴露。
+结论：应用只有 80/443/8443，Nacos、MySQL、Redis 均未对外。
 
-## 四、已登记发现（写入 `vuln` 表 1–5）
+### 3.3 网段 `45.122.134.0/24`（scope 内）
+
+- `80/443` 开放主机 **169 台**；
+- 无匹配 Host 时统一返回 nginx `403`（146 字节）；部分主机返回 `404`（138 字节）；
+- 这是共享 vhost 农场，必须用域名 Host 才能命中站点；仅凭 IP 无法定位业务。
+
+## 四、已登记发现（写入 `vuln` 表 1–6）
 
 | # | 标题 | 级别 | 证据 |
 |---|---|---|---|
@@ -53,6 +64,7 @@
 | 3 | 未授权 API：注册/客服配置 | low | `/member/memberManager/selectMemberRegisterInfo` 匿名 200，含注册开关与 `proxyLinkCount=100` |
 | 4 | 未授权 API：站点公告泄露推广域名 | low | `/member/adminnotice/findByAdminNoticeList` 返回 23334.com / 26888.com / 30888.com |
 | 5 | 手机号注册状态可枚举 | medium | `/member/memberManager/checkMobileLogin?mobile=...` 匿名返回 `data:0` |
+| 6 | 备用端口 8443 暴露同一站点 | info | 直连 8443 返回 200、1226 字节，ETag 与 443 一致 |
 
 另有两个端点暴露但内容为维护提示：`/member/dervice/queryAppConfigV2`、`/member/common/loginCheck`（`status:-1 网络维护中`）。
 
