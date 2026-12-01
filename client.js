@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "97278f85b8381cd2";
+		const CLIENT_BUILD_ID = "48ca9521a1582854";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -766,6 +766,9 @@ const productTheme = createProductTheme();
 			"envGate.skipYes": "确认暂不配置",
 			"envGate.go": "去环境适配",
 			"theme.aria": "外观",
+			"theme.system": "跟随系统",
+			"theme.dark": "深色",
+			"theme.light": "浅色",
 			"theme.white": "白",
 			"theme.ink": "墨",
 			"purge.title": "补丁",
@@ -1130,6 +1133,9 @@ const productTheme = createProductTheme();
 			"envGate.skipYes": "Continue without tools",
 			"envGate.go": "Open Env adapt",
 			"theme.aria": "Appearance",
+			"theme.system": "System",
+			"theme.dark": "Dark",
+			"theme.light": "Light",
 			"theme.white": "Light",
 			"theme.ink": "Ink",
 			"purge.title": "Patches",
@@ -6541,14 +6547,15 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}, []);
 			return { mode, theme };
 		}
-		function PurgeThemeControl({ mode }) {
+		function PurgeThemeControl({ mode, t }) {
+			const label = typeof t === "function" ? t : (key) => ({ "theme.aria": "外观", "theme.system": "跟随系统", "theme.dark": "深色", "theme.light": "浅色" }[key]);
 			return h("label", { className: "dshp-theme-control" },
-				h("span", null, "主题"),
-				h("select", { value: mode, "aria-label": "界面主题",
+				h("span", null, label("theme.aria")),
+				h("select", { value: mode, "aria-label": label("theme.aria"),
 					onChange: (event) => choosePurgeTheme(event.target.value) },
-					h("option", { value: "system" }, "跟随系统"),
-					h("option", { value: "dusk" }, "深色"),
-					h("option", { value: "white" }, "浅色")));
+					h("option", { value: "system" }, label("theme.system")),
+					h("option", { value: "dusk" }, label("theme.dark")),
+					h("option", { value: "white" }, label("theme.light"))));
 		}
 
 /* __DSH_PURGE_RUNTIME_BEGIN__ */
@@ -29929,7 +29936,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 						title: privacySummary.detail, "aria-label": "打开本机隐私设置。" + privacySummary.detail,
 						onClick: () => { __dshPurgeDrill.setUI({ open: true, tab: "low-impact", focus: null }); showPurgeWorkspace("drill"); }
 					}, privacySummary.label + (temporaryPrivacy ? " · 临时" : "")),
-					h(PurgeThemeControl, { mode: themeMode }),
+					h(PurgeThemeControl, { mode: themeMode, t }),
 					h("button", { type: "button", className: "dshp-workspace-back", onClick: back }, "返回会话"),
 					h("button", { type: "button", className: "dshp-workspace-fullscreen",
 						"aria-pressed": immersive ? "true" : "false", title: "可选系统级全屏，Purge 默认已铺满 Harness 窗口",
@@ -30529,7 +30536,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				h("div", { className: "dshp-dock-head", onMouseDown: startDrag, title: "Drag to move the panel" },
 					h("b", null, "dsh-purge"),
 					h("span", { style: { flex: 1 } }),
-					h(PurgeThemeControl, { mode: themeMode }),
+					h(PurgeThemeControl, { mode: themeMode, t }),
 					h("button", { type: "button", title: "在当前窗口最大化或还原",
 							onClick: () => setDock({ maximized: !st.maximized }) }, st.maximized ? "还原窗口" : "最大化"),
 					h("button", { type: "button", onClick: () => setDock({ open: false, tab: "clean", pending: "tab" }) }, t("dock.close")),
