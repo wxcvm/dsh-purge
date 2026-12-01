@@ -45,4 +45,6 @@ default-prompt-inject.md
 test-output.txt
 npm_test_output.log
 .tmp-*
+# 一次性草稿目录（IP 清单、扫描中间产物等），不进仓库
+.tmp/
 
