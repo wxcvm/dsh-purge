@@ -43,3 +43,27 @@ test('campaign plan participates in store planning snapshot and scheduler state'
   plans.updateHypothesis(id, hypothesis.id, 'confirmed', 'verified fixture evidence')
   assert.equal(store.getPlan(id).counts.open, 1)
 })
+
+test('a CJK engagement id keeps plan and score report readable', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'purge-plan-cjk-'))
+  const store = new RedteamStore(root)
+  t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }) })
+  /* slugify 保留中文：真实靶标名就是「开元棋牌-ky87-白标站群-pig4cloud-saas」这种形态。 */
+  const engagement = store.openEngagement('开元棋牌-ky87-白标站群-pig4cloud-saas', ['192.0.2.0/24'])
+  const id = engagement.id || engagement
+  assert.equal(id, '开元棋牌-ky87-白标站群-pig4cloud-saas')
+  const plans = new RedteamPlanStore(store.root)
+  plans.set(id, { objectives: ['核对中文靶标的报告'], scope: ['192.0.2.0/24'] })
+  const hypothesis = plans.hypothesis(id, { statement: '中文靶标可正常出报告', expected_evidence: 'markdown' })
+  assert.equal(store.getPlan(id).counts.total, 1)
+  assert.equal(store.planningSnapshot(id).plan.plan.goal, '核对中文靶标的报告')
+  const report = store.scoreReport(id)
+  assert.equal(typeof report.markdown, 'string')
+  assert.equal(report.delivery.blockers.length, 0)
+  plans.updateHypothesis(id, hypothesis.id, 'confirmed', '报告已生成')
+  assert.equal(store.getPlan(id).counts.confirmed, 1)
+  /* 越界与保留名仍然拒绝，放宽 Unicode 不等于放开路径穿越。 */
+  for (const bad of ['../escape', '..', '.', '', 'a/b', 'a\\b']) {
+    assert.throws(() => plans.read(bad), /invalid engagement/)
+  }
+})
