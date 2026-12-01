@@ -305,6 +305,11 @@ test("global and local editors share a full-width page with model scope outside 
   assert.deepEqual(Array.from(columns.children, n => n.props.className),
     ["dshp-prompt-global", "dshp-prompt-local"]);
   for (const editor of columns.children) {
+    const compact = ui.nodes(editor).filter(n => n.props.className === "dshp-prompt-compact-settings");
+    assert.equal(compact.length, 1);
+    assert.equal(compact[0].type, "details");
+    assert.ok(!compact[0].props.open);
+    assert.match(JSON.stringify(compact[0].children[0]), /白名单(开启|关闭).*黑名单(开启|关闭)/);
     const scopes = ui.nodes(editor).filter(n => n.props.className === "dshp-prompt-model-scope");
     assert.equal(scopes.length, 1);
     assert.ok(ui.find(scopes[0], "textarea", "白名单模型 ID"));
@@ -593,16 +598,12 @@ function recentTargetProps(ui, tree, label) {
 function addRecentTarget(ui, tree, label, id, beforeAdd = () => {}) {
   const props = recentTargetProps(ui, tree, label);
   const renderPicker = mountRecentTargetPicker();
-  let picker = renderPicker(props);
-  assert.equal(ui.find(picker, "button", "添加到" + label).props.disabled, true);
-  const select = ui.find(picker, "select", "从最近记录选择" + label);
-  assert.ok(ui.nodes(select).some(n => n.type === "option" && n.props.value === id));
-  select.props.onChange({ target: { value: id } });
+  const picker = renderPicker(props);
+  const item = ui.find(picker, "input", "选择" + label + " " + id);
+  assert.equal(item.props.checked, false);
   beforeAdd();
-  picker = renderPicker(props);
-  assert.equal(ui.find(picker, "select", "从最近记录选择" + label).props.value, id);
-  ui.find(picker, "button", "添加到" + label).props.onClick();
-  assert.equal(ui.find(renderPicker(props), "select", "从最近记录选择" + label).props.value, "");
+  item.props.onChange({ target: { checked: true } });
+  assert.equal(ui.find(renderPicker({ ...props, selected: [...props.selected, id] }), "input", "选择" + label + " " + id).props.checked, true);
 }
 
 test("model scope and advanced targets offer observed local choices while retaining manual editing", async () => {
@@ -651,22 +652,36 @@ test("model selector supports removing picks without deleting manually entered w
   assert.equal(ui.find(tree, "textarea", "白名单模型 ID").props.value, "*gpt*");
 });
 
-test("recent picker distinguishes no observations, every ID added, and a stale selection", async () => {
+test("recent picker reflects saved selection and supports one-click removal", async () => {
+  const ui = mount();
+  let tree = await ui.initialize();
+  const label = "白名单模型 ID";
+  const props = recentTargetProps(ui, tree, label);
+  const renderPicker = mountRecentTargetPicker();
+  assert.match(renderPicker({ ...props, options: [] }).children[0], /暂无本机观测/);
+  addRecentTarget(ui, tree, label, "deepseek-flash");
+  tree = ui.render();
+  const updated = recentTargetProps(ui, tree, label);
+  const item = ui.find(renderPicker(updated), "input", "选择" + label + " deepseek-flash");
+  assert.equal(item.props.checked, true);
+  item.props.onChange({ target: { checked: false } });
+  assert.equal(ui.find(ui.render(), "textarea", label).props.value, "");
+});
+
+test("recent picker filters long lists without editing selected values", async () => {
   const ui = mount();
   const tree = await ui.initialize();
   const props = recentTargetProps(ui, tree, "白名单模型 ID");
-  const renderPicker = mountRecentTargetPicker();
-  assert.match(renderPicker({ ...props, options: [] }).children[0], /暂无本机观测/);
-  assert.match(renderPicker({ ...props, selected: ["deepseek-flash"] }).children[0], /均已加入/);
-  const options = [...props.options, { id: "other-model", label: "另一模型" }];
-  let picker = renderPicker({ ...props, options });
-  ui.find(picker, "select", "从最近记录选择白名单模型 ID").props.onChange({ target: { value: "deepseek-flash" } });
-  picker = renderPicker({ ...props, options, selected: ["deepseek-flash"] });
-  assert.equal(ui.find(picker, "select", "从最近记录选择白名单模型 ID").props.value, "");
-  const add = ui.find(picker, "button", "添加到白名单模型 ID");
-  assert.equal(add.props.disabled, true);
-  add.props.onClick();
-  assert.equal(ui.find(ui.render(), "textarea", "白名单模型 ID").props.value, "");
+  const options = Array.from({ length: 8 }, (_, index) => ({ id: "item-" + index, label: "Item " + index }));
+  const render = mountRecentTargetPicker();
+  const config = { ...props, options, selected: ["item-0"] };
+  ui.find(render(config), "input", "搜索" + props.label).props.onChange({ target: { value: "Item 7" } });
+  const picker = render(config);
+  const choices = ui.nodes(picker).filter(n => n.type === "input" && n.props.type === "checkbox");
+  assert.equal(choices.length, 1);
+  assert.equal(choices[0].props["aria-label"], "选择" + props.label + " item-7");
+  assert.deepEqual(config.selected, ["item-0"]);
+  assert.equal(ui.actions.length, 0);
 });
 
 test("ordinary editor reads back a stale-save conflict without overwriting or losing its draft", async () => {
