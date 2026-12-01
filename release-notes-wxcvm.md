@@ -1,3 +1,36 @@
+# 1.1.92-wxcvm.67
+
+## 中文
+
+Issue #712 修复版本：底层实现与结果可信度。修的是"失败被洗成成功、计划被当成战果、未执行被当成零"这几类会直接污染报告的问题。
+
+### 🐛 修复
+
+- **C2 成功判定**：`injectShellcode` 的 `result.success || true` 改为 `=== true`；pid 不再用 `||` 兜底
+- **阶段统计口径**：新增 `lib/redteam/result-credibility.js`；`ExploitAgent.generateReport` 只统计真实 `success`，并给出 `stages_total/stages_simulated/stages_failed`
+- **InternalAgent 工具输出**：`stages_completed` 改用 `realCompleted`；`assets_discovered/hosts_compromised/data_sources` 缺省返回 `null` 而非 `0`
+- **成果落库**：`trackGainedAccess` 拒绝空值与未知类型；`INSERT OR IGNORE` 无变更时返回 `duplicate`，不再报成功
+- **总体状态**：Exploit/Internal 成功结果新增 `partial` 与 `stage_stats`，工具输出同步
+- **证据台账**：读取时新增 `provenance`（声明来源、记录者、authority、`trust: 'unverified'`、说明），明确哈希只保证记录一致
+
+### 📄 文档
+
+- 新增 `docs/CREDIBILITY_FIXES.zh-CN.md`：20 条逐项映射、修复原则、未解决的实机验收项
+
+### ✅ 验证
+
+- 新增 `test/result-credibility.test.mjs`：6 用例
+- 更新 `test/exploit-agent.test.mjs`：完成数改按真实成功统计，并新增计划条目为 0 的断言
+- 相关既有用例（exploit/internal/c2/battle/tools-smoke/evidence-ledger）63 例全部通过
+- `npm test`：2660 tests / 2631 pass / 0 fail / 29 skipped
+- `node scripts/check-packlist.mjs`：735 文件打包契约通过
+- `node scripts/build-client.mjs --check`：客户端嵌入段一致
+
+### 边界
+
+- 只改统计口径与失败传播，不新增真实执行能力
+- 实机验收项（真实 MSF/C2/会话/多 Agent 端到端）仍标注为未验证
+
 # 1.1.92-wxcvm.66
 
 ## 中文
