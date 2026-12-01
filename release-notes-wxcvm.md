@@ -1,3 +1,32 @@
+# 1.1.92-wxcvm.68
+
+## 中文
+
+报告页滚动修复、中文靶标可用性修复，并合入三条积压分支（主题本地化、设置页紧凑呈现、资料库视图分离）。
+
+### 🐛 修复
+
+- **报告页无法滑动**：报告正文容器误挂 `rt-body` 类，撞上外壳两条 `!important` 后代选择器（`.dshp-dock-body .rt-body`），`overflow` 被压成 `hidden`。该状态下脚本仍能改 `scrollTop`、用户滚轮却无效
+  - 正文只保留 `rt-reading-content`，不再挂 `rt-body`
+  - 外壳三条 `rt-body` 规则收紧到直接子级 `.dshp-dock-body>.rt-dock>.rt-body`（含 `@media(max-width:1120px)` 内那条），不再误伤页面内部容器
+  - 阅读页正文改为可收缩滚动容器（`flex:1 1 auto` / `min-height:0`），列表不参与收缩；去掉外壳网格 320px 硬下限
+- **中文靶标 id 被判非法**：`lib/redteam/plan-store.js` 的靶标 id 校验只认 ASCII `\w`，而 `slugify` 保留中文，`开元棋牌-ky87-白标站群-pig4cloud-saas` 这类靶标在 `scoreReport → getPlan` 处报 `invalid engagement id`，报告页与 `redteam_plan` 工具整页失效
+  - 改用与 `store-core` 一致的 Unicode 口径，保留越界与保留名拒绝
+
+### ✨ 新增（合并积压分支）
+
+- **主题本地化**（`fix/clean-theme-localization`）：工作区与旧版 dock 的主题选择器改用可本地化文案，模式值不变
+- **设置页紧凑呈现**（`fix/compact-settings-presentation`）：设置页改为折叠式布局，已存在列表改用紧凑复选框，补充直接勾选、移除与列表搜索的覆盖
+- **资料库视图分离**（`ui/clean-library-simplify`）：规则与技能列表视图分离、只读预览简化、编辑器草稿保护、服务端列表加载与陈旧响应防护、无障碍与响应式布局改进
+
+### ✅ 验证
+
+- 报告页滚动以 CDP 真实滚轮事件验证：修复前 `overflowY=hidden`、滚轮后 `scrollTop` 恒为 0；修复后 `overflowY=auto`、滚轮后 `scrollTop=1200`
+- 新增回归：`test/ui-regressions.test.mjs` 钉住正文不挂 `rt-body`、外壳规则锁定直接子级；`test/redteam-plan.test.mjs` 覆盖 CJK 靶标全链路
+- 更新 `test/dock-interaction.test.mjs` 的滚动断言到新的直接子级选择器
+- `npm test`：2673 tests / 2644 pass / 0 fail / 29 skipped
+- `node scripts/build-client.mjs --check`：客户端嵌入段与皮肤一致
+
 # 1.1.92-wxcvm.67
 
 ## 中文
