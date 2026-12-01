@@ -616,9 +616,9 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "52f944a0fc1a6bc3";
+		const CLIENT_BUILD_ID = "af643de15db56a8d";
 		const name = "dsh-purge";
-		const inject = ["slots", "locale", "uiConversation"];
+		const inject = ["slots", "locale", "uiConversation", "sessions"];
 		const NS = "settings.dsh-purge";
 		let translate = (key) => key;
 		function useT() {
@@ -3102,6 +3102,18 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-attn-portal .dshp-attn-capsule-later:hover{border-color:var(--dshp-line-strong);background:var(--dshp-hover);color:var(--dshp-ink)}
 .dshp-attn-portal .dshp-attn-capsule-go:hover{background:var(--dshp-primary-hover);border-color:var(--dshp-primary-hover);color:var(--dshp-primary-ink)}
 
+/* -------------------------------------------------------------------------
+ * 提示词增强按钮（渲染在宿主输入框右侧 conversation.input.right 槽位里，
+ * 用的是外壳样式而不是演练台 CSS，所以规则必须留在这一层）。
+ * 槽位宽度有限：只放一枚 28×28 图标按钮，不要整排工具栏。
+ * ---------------------------------------------------------------------- */
+@keyframes dshp-pe-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+[data-dsh-purge-prompt-enhance]:hover:not(:disabled){
+  background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))!important}
+[data-dsh-purge-prompt-enhance]:focus-visible{
+  outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){
+  [data-dsh-purge-prompt-enhance] svg{animation:none!important}}
 
 /* Glass is a material layer; layout, semantic colours and interactions stay
  * owned by the existing components. No host content is used as a backdrop. */
@@ -24572,6 +24584,128 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           '导出只生成 ARTEX 私有 Mihomo 配置，不启动 ARTEX、不修改 Docker/Windows 网络；ARTEX 的隔离执行器仍需单独启动并完成出口验证。导出文件含凭据，绝不可提交仓库。'),
         h('p', { className: 'rt-foot' },
           '范围提示：不能据此认定 Harness 模型、外部 MCP、Windows TUN 或整机 DNS/IPv6 已受到保护。'))
+
+      /* ── 出口层（egress guardian）──────────────────────────────────────────
+         purge 自控的本地 HTTP 代理，可选择把 harness 的模型出口也纳管。
+         关键性质：上游故障时请求自动回落直连——接管不会造成断网。 */
+      const [egressState, setEgressState] = React.useState(null)
+      const [egressBusy, setEgressBusy] = React.useState('')
+      const [egressError, setEgressError] = React.useState('')
+      const [egressUpstreamPort, setEgressUpstreamPort] = React.useState('7890')
+      const loadEgress = async () => {
+        try {
+          const result = await api({ op: 'egressGet' })
+          if (result && result.ok) {
+            setEgressState(result)
+            setEgressError('')
+            const port = result.config && result.config.upstream && result.config.upstream.port
+            if (port) setEgressUpstreamPort(String(port))
+          } else {
+            setEgressError((result && result.error) || '出口层状态读取失败')
+          }
+        } catch {
+          setEgressError('出口层状态读取失败')
+        }
+      }
+      const applyEgress = async (patch) => {
+        if (egressBusy) return
+        setEgressBusy('apply')
+        try {
+          const result = await api({ op: 'egressSet', action: 'apply', patch })
+          if (!result || !result.ok) throw new Error((result && result.error) || '保存失败')
+          setEgressState(result)
+          setEgressError('')
+        } catch (error) {
+          setEgressError(String((error && error.message) || '保存失败'))
+        } finally { setEgressBusy('') }
+      }
+      const runEgressAction = async (action, extra) => {
+        if (egressBusy) return
+        setEgressBusy(action)
+        try {
+          const result = await api({ op: 'egressSet', action, ...(extra || {}) })
+          if (!result || !result.ok) throw new Error((result && result.error) || '操作失败')
+          await loadEgress()
+        } catch (error) {
+          setEgressError(String((error && error.message) || '操作失败'))
+        } finally { setEgressBusy('') }
+      }
+      /* 进入网络页签时自动拉一次出口层状态，不必先点刷新 */
+      React.useEffect(() => {
+        if (section === 'network') void loadEgress()
+      }, [section])
+      const egressCard = () => {
+        const config = (egressState && egressState.config) || {}
+        const runtime = (egressState && egressState.runtime) || {}
+        const guardian = runtime.guardian || null
+        const attached = !!(runtime.harness && runtime.harness.attached)
+        const healthy = guardian ? guardian.upstreamHealthy : null
+        const listening = !!(guardian && guardian.listening)
+        const label = !config.enabled ? '未启用'
+          : !listening ? '已启用但未监听'
+          : healthy === false ? '上游不可用 · 请求走直连'
+          : healthy === true ? '上游正常'
+          : '上游未探测'
+        const dot = !config.enabled || !listening ? '#6b7280'
+          : healthy === false ? '#f59e0b'
+          : healthy === true ? '#10b981' : '#9ca3af'
+        const audits = Array.isArray(runtime.audits) ? runtime.audits.slice(-4).reverse() : []
+        return h('div', { className: 'rt-card' },
+          h('h4', null, '出口层 · egress guardian'),
+          h('p', { className: 'rt-foot' },
+            'purge 自控的本地 HTTP 代理。只监听 127.0.0.1；不修改系统代理、不碰 TUN、不改 dsh 的环境变量。'
+            + '上游故障时请求自动回落直连——所以接管 harness 不会造成断网。'),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 9, marginTop: 9 } },
+            h('span', { style: { width: 9, height: 9, borderRadius: '50%', background: dot, display: 'inline-block' } }),
+            h('b', null, label),
+            listening ? h('span', { className: 'rt-mono', style: { fontSize: 12 } },
+              '127.0.0.1:' + guardian.port) : null),
+          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 8, marginTop: 10 } },
+            h('label', { style: { fontSize: 12 } }, '上游 HTTP 代理端口（FlClash mixed-port）',
+              h('input', { className: 'rt-input', style: { width: '100%', marginTop: 4 }, type: 'text',
+                value: egressUpstreamPort, autoComplete: 'off',
+                placeholder: '7890', onChange: e => setEgressUpstreamPort(e.target.value) })),
+            h('label', { style: { fontSize: 12 } }, '路由档位',
+              h('select', { className: 'rt-input', style: { width: '100%', marginTop: 4 },
+                value: config.mode || 'auto',
+                disabled: !!egressBusy,
+                onChange: e => runEgressAction('mode', { mode: e.target.value }) },
+                h('option', { value: 'auto' }, 'auto · 上游健康则走，否则直连'),
+                h('option', { value: 'upstream' }, 'upstream · 强制走上游'),
+                h('option', { value: 'direct' }, 'direct · 一律直连')))),
+          h('label', { style: { display: 'block', marginTop: 9, fontSize: 12 } },
+            h('input', { type: 'checkbox', checked: !!config.attachHarness,
+              disabled: !!egressBusy,
+              onChange: e => applyEgress({ attachHarness: e.target.checked }) }),
+            ' 同时纳管 harness 模型出口（接管 dsh 的 undici dispatcher）'),
+          h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 11 } },
+            h('button', { className: 'rt-btn rt-btn-primary', disabled: !!egressBusy,
+              onClick: () => applyEgress({
+                enabled: true,
+                attachHarness: !!config.attachHarness,
+                upstream: { host: '127.0.0.1', port: Number(egressUpstreamPort) || 0 },
+              }) }, egressBusy === 'apply' ? '正在应用…' : '启用并按此配置启动'),
+            h('button', { className: 'rt-btn', disabled: !!egressBusy,
+              onClick: () => applyEgress({ enabled: false, attachHarness: false }) }, '停用'),
+            h('button', { className: 'rt-btn', disabled: !!egressBusy,
+              onClick: () => runEgressAction('attach') }, attached ? '重新接管' : '接管 harness 出口'),
+            h('button', { className: 'rt-btn', disabled: !!egressBusy || !attached,
+              onClick: () => runEgressAction('detach') }, '解除接管'),
+            h('button', { className: 'rt-btn', disabled: !!egressBusy, onClick: loadEgress },
+              egressBusy ? '…' : '刷新状态')),
+          h('p', { className: 'rt-foot' },
+            '接管状态：' + (attached ? '已接管（dsh 的模型请求经 guardian 出站）' : '未接管（dsh 走它自己的出口）')
+            + '；purge 自身请求：' + (config.enabled && listening ? '经 guardian' : '直连')),
+          h('p', { className: 'rt-foot' },
+            '守护端口只写配置文件，不写入系统代理与进程环境；dsh 重启后如需继续接管，请重新点一次。'),
+          egressError ? h('p', { className: 'rt-note' }, egressError) : null,
+          audits.length ? h('div', { style: { marginTop: 9 } },
+            h('b', { style: { fontSize: 12 } }, '最近切换'),
+            audits.map((entry, index) => h('div', { key: index, className: 'rt-mono', style: { fontSize: 11 } },
+              String(entry.at || '').replace('T', ' ').slice(0, 19) + '  ' + String(entry.type || '')
+              + (entry.to ? ' → ' + entry.to : '')
+              + (entry.error ? '  ' + entry.error : '')))) : null)
+      }
       const [folderPath, setFolderPath] = React.useState('')
       const [toolSearch, setToolSearch] = React.useState('')
       const [toolGroup, setToolGroup] = React.useState('all')
@@ -25444,6 +25578,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           })),
 
         section === 'network' ? modeBNetworkCard() : null,
+        section === 'network' ? egressCard() : null,
         data && data.egress ? sectionCard('network', { className: 'rt-card', style: { margin: '0 0 8px', fontSize: 12, lineHeight: 1.55 } },
           h('div', { style: { fontWeight: 600, marginBottom: 6 } }, '出网状态（借鉴 Z3r0 egress，只读）'),
           h('div', { className: 'rt-mono', style: { fontSize: 11 } }, 'HTTP_PROXY=' + (data.egress.http_proxy || '(空)')),
@@ -31238,17 +31373,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			install("purge-bind");
 		}
 
-		/* 输入框提示词增强：宿主 conversation.input.dock 槽位。
-		   草稿从槽位 props.input.draft 读，写回走 conversation.input.for(actx).actions.setDraft，
-		   与宿主自己的编辑器同一条路径（保留撤销栈）。 */
+		/* 提示词增强按钮：对齐上游用 conversation.input.right（提交按钮前的紧凑控件位）。
+		   宿主给该槽位传的 props 只有 sessionId，草稿读取与写回都必须走会话侧通道：
+		     · 读：liveDraft(sessionId) —— 宿主输入框快照，与撤销功能同一条路径
+		     · 写：hostSetDraft(sessionId, text) —— conversation.input.shell().setDraft
+		   早先版本读 props.input.draft / props.setDraft，宿主两者都不提供，
+		   于是草稿恒为空、按钮恒禁用，实际表现就是"根本没有这个按钮"。 */
 		function PurgePromptEnhanceDock(props) {
-			const input = props && props.input;
-			const draft = typeof input?.draft === "string" ? input.draft : "";
-			const inputPhase = input?.phase || "plain";
-			const setDraft = typeof props?.setDraft === "function" ? props.setDraft : null;
-			const sessionId = String(props?.sessionId || props?.zone?.sessionId
-				|| props?.zone?.session?.sessionId || props?.session?.sessionId || "");
+			const sessionId = String(props?.sessionId || currentSessionId(rewindSessions) || "");
 
+			const [draft, setDraft] = React.useState(() => liveDraft(sessionId));
 			const [enhanceState, setEnhanceState] = React.useState("idle");
 			const [mode, setMode] = React.useState("");
 			const [undoDraft, setUndoDraft] = React.useState(null);
@@ -31261,6 +31395,29 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			const busy = enhanceState === "busy";
 			const transition = (action) => setEnhanceState((current) => enhanceReducer(current, action));
 
+			/* 槽位 props 不含草稿，只能订阅输入框快照与当前会话。 */
+			React.useEffect(() => {
+				setDraft(liveDraft(sessionId));
+				const offs = [];
+				const watch = (store) => {
+					try {
+						if (store && typeof store.subscribe === "function") {
+							offs.push(store.subscribe(() => setDraft(liveDraft(sessionId))));
+						}
+					} catch { /* ignore */ }
+				};
+				try {
+					const shell = conversationInput(sessionId);
+					watch(shell && shell.state);
+				} catch { /* ignore */ }
+				watch(rewindSessions && rewindSessions.list);
+				const iv = setInterval(() => setDraft(liveDraft(sessionId)), 700);
+				return () => {
+					for (const off of offs) { try { off(); } catch { /* ignore */ } }
+					clearInterval(iv);
+				};
+			}, [sessionId]);
+
 			React.useEffect(() => {
 				setEnhanceState("idle");
 				setUndoDraft(null);
@@ -31272,9 +31429,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				};
 			}, [sessionId]);
 
-			if (!setDraft) return null;
+			if (!sessionId) return null;
 
-			const canEnhance = !busy && inputPhase === "plain" && draft.trim().length > 0;
+			/* 写回一律走宿主会话通道；失败如实提示，不假装成功。 */
+			const writeDraft = (text) => {
+				const ok = hostSetDraft(sessionId, text);
+				if (ok) setDraft(String(text ?? ""));
+				return ok;
+			};
+
+			const canEnhance = !busy && draft.trim().length > 0;
 			const undoAvailable = !busy && enhanceState === "undo" && undoDraft
 				&& draft === undoDraft.after;
 
@@ -31292,7 +31456,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 						sessionId, mode: mode || "auto", signal: ctrl.signal,
 					});
 					if (abortRef.current !== ctrl || sessionRef.current !== sessionId) return;
-					if (draftRef.current !== snapshot) {
+					if (liveDraft(sessionId) !== snapshot) {
 						setStatusText("草稿已变化，未覆盖当前编辑");
 						transition({ type: "reset" });
 						return;
@@ -31314,7 +31478,12 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					}
 					const enhanced = String(result.text || "");
 					setUndoDraft({ before: snapshot, after: enhanced });
-					setDraft(enhanced);
+					if (!writeDraft(enhanced)) {
+						setUndoDraft(null);
+						setStatusText("已改写但写回输入框失败（宿主未暴露 setDraft）");
+						transition({ type: "failure" });
+						return;
+					}
 					setStatusText(result.degraded
 						? "路由不可用：已本地机械扩写（未调用模型）" : "已增强");
 					transition({ type: "success" });
@@ -31334,7 +31503,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
 			const handleUndo = () => {
 				if (busy || !undoDraft) return;
-				if (draftRef.current !== undoDraft.after) {
+				if (liveDraft(sessionId) !== undoDraft.after) {
 					setUndoDraft(null);
 					setStatusText("草稿已修改，撤销增强已失效");
 					transition({ type: "reset" });
@@ -31342,53 +31511,68 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				}
 				const restore = undoDraft.before;
 				setUndoDraft(null);
-				setDraft(restore);
+				if (!writeDraft(restore)) {
+					setStatusText("撤销失败：宿主未暴露 setDraft");
+					transition({ type: "failure" });
+					return;
+				}
 				setStatusText("已撤销增强");
 				transition({ type: "undo" });
 			};
 
-			const btnStyle = {
-				height: 24, borderRadius: 6, padding: "0 9px", fontSize: 11.5,
-				background: "var(--dsw-alias-bg-layer-2, #1e293b)",
-				color: "var(--dsw-alias-label-primary, #e2e8f0)",
-				border: "1px solid var(--dsw-alias-border-l1, rgba(148,163,184,0.28))",
-			};
+			/* conversation.input.right 是"提交按钮前的紧凑控件位"，放不下整排工具栏：
+			   只保留一枚 28×28 图标按钮，模式收进 title 与右键切换。 */
+			const MODES = ["", "official", "redteam"];
+			const MODE_LABEL = { "": "自动", official: "官方", redteam: "红队" };
+			const title = [
+				"提示词增强 · 模式：" + (MODE_LABEL[mode] || "自动"),
+				statusText || (canEnhance ? "点击增强当前草稿" : "先在输入框写点内容"),
+				"右键切换模式",
+			].join("\n");
 
-			return h("div", {
-				role: "region",
-				"aria-label": "提示词增强工具栏",
+			const iconPath = enhanceState === "undo"
+				? "M4 5h3v14H4zM14.5 4.5 9 8.6V4.5zM9 15.4l5.5 4.1V15.4z"
+				: "M9.5 3 11 7.5 15.5 9 11 10.5 9.5 15 8 10.5 3.5 9 8 7.5zM4 13.5 4.8 15.7 7 16.5 4.8 17.3 4 19.5 3.2 17.3 1 16.5 3.2 15.7z";
+
+			return h("button", {
+				type: "button",
 				"data-dsh-purge-prompt-enhance": "",
+				"data-state": enhanceState,
+				"aria-label": "提示词增强",
+				title,
+				disabled: !canEnhance && !undoAvailable,
+				onClick: undoAvailable ? handleUndo : handleEnhance,
+				onContextMenu: (e) => {
+					if (busy) return;
+					e.preventDefault();
+					setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
+				},
 				style: {
-					display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
-					padding: "4px 10px", fontSize: 12,
-					color: "var(--dsw-alias-label-secondary, #94a3b8)",
+					appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
+					width: 28, height: 28, padding: 0, border: 0, borderRadius: 8,
+					background: "transparent", cursor: canEnhance || undoAvailable ? "pointer" : "default",
+					opacity: canEnhance || undoAvailable ? 1 : 0.45,
+					color: enhanceState === "error" ? "var(--dsw-alias-state-error, #d93025)"
+						: enhanceState === "undo" ? "var(--dsw-alias-brand-primary, #4d6bfe)"
+							: "var(--dsw-alias-label-secondary, currentColor)",
 				},
-			},
-				h("select", {
-					"aria-label": "增强模式",
-					value: mode,
-					disabled: busy,
-					onChange: (e) => setMode(e.target.value),
-					style: Object.assign({}, btnStyle, { padding: "0 6px" }),
-				},
-					h("option", { value: "" }, "增强：自动"),
-					h("option", { value: "official" }, "增强：官方"),
-					h("option", { value: "redteam" }, "增强：红队")),
-				h("button", {
-					type: "button",
-					disabled: !canEnhance,
-					onClick: handleEnhance,
-					style: Object.assign({}, btnStyle, { cursor: canEnhance ? "pointer" : "not-allowed", opacity: canEnhance ? 1 : 0.55 }),
-				}, busy ? "增强中…" : "提示词增强"),
-				undoAvailable
-					? h("button", {
-						type: "button",
-						disabled: busy,
-						onClick: handleUndo,
-						style: Object.assign({}, btnStyle, { background: "transparent", cursor: "pointer" }),
-					}, "撤销增强")
-					: null,
-				statusText ? h("span", { role: "status", style: { fontSize: 11.5 } }, statusText) : null);
+			}, h("svg", {
+				viewBox: "0 0 20 20", width: 18, height: 18, "aria-hidden": "true",
+				style: busy ? { animation: "dshp-pe-pulse 1.1s ease-in-out infinite" } : null,
+			}, h("path", { d: iconPath, fill: "currentColor" })));
+		}
+
+		/* 槽位内渲染出错时整块不渲染：这不是必需品，别在输入框旁留死按钮。 */
+		class PurgePromptEnhanceSafe extends Component {
+			constructor(p) { super(p); this.state = { failed: false }; }
+			static getDerivedStateFromError() { return { failed: true }; }
+			componentDidCatch(error) {
+				try { console.error("[dsh-purge] prompt enhance slot:", error); } catch { /* ignore */ }
+			}
+			render() {
+				if (this.state.failed) return null;
+				return h(PurgePromptEnhanceDock, this.props);
+			}
 		}
 
 		function apply(ctx) {
@@ -31403,35 +31587,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
 				name: "sidebar.panellist", id: PURGE_PANEL_ID, order: 6, label: "Purge 作战台",
 			}, PurgeWorkspaceIcon));
-			/* 输入框增强按钮：宿主把 zone={session,input} 传给 dock 槽位；
-			   写回走 conversation.input.for(actx).actions.setDraft，与宿主编辑器同一条路径。 */
+			/* 输入框增强按钮：对齐上游用 conversation.input.right（提交按钮前的紧凑控件位，
+			   kind:list / scope:session），order 30 与上游一致：排在撤销（20）之后。
+			   宿主给该槽位传的 props 只有 sessionId，草稿读写都在组件内走会话侧通道。 */
 			try {
-				ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
-					name: "conversation.input.dock",
+				ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
+					name: "conversation.input.right",
 					id: "dsh-purge-prompt-enhance",
 					order: 30,
-					inject: (sessionId) => {
-						const actx = ctx.sessions && typeof ctx.sessions.scope === "function"
-							? ctx.sessions.scope(sessionId) : undefined;
-						const conversation = actx && typeof actx.get === "function" ? actx.get("conversation") : undefined;
-						return {
-							sessionId: String(sessionId || ""),
-							setDraft: (text) => {
-								try {
-									const shell = conversation && conversation.input && typeof conversation.input.for === "function"
-										? conversation.input.for(actx) : undefined;
-									if (shell && shell.actions && typeof shell.actions.setDraft === "function") {
-										shell.actions.setDraft(String(text ?? ""));
-										return true;
-									}
-								} catch { /* 宿主版本差异：静默降级为不可用 */ }
-								return false;
-							},
-						};
-					},
-				}, PurgePromptEnhanceDock));
+					inject: (sessionId) => ({ sessionId: String(sessionId || "") }),
+				}, PurgePromptEnhanceSafe));
 			} catch (error) {
-				try { console.warn("[dsh-purge] prompt enhance dock skipped:", error); } catch { /* ignore */ }
+				try { console.warn("[dsh-purge] prompt enhance slot skipped:", error); } catch { /* ignore */ }
 			}
 			if (ctx.uiConversation && ctx.uiConversation.events && typeof ctx.uiConversation.events.register === "function") {
 				ctx.uiConversation.events.register(purgeCommandInputDefinition);

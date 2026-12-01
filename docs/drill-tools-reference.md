@@ -1097,6 +1097,27 @@ _交付用 score_report（只收已得分项，附可重放原始请求）；rep
 
 参数：`engagement`、`host`（必填，单个 IP 或域名）、`ports`（数组，不传则用内置高价值端口清单）、`proxy`（可选 `socks5://127.0.0.1:7890`，不传则直连）、`concurrency`（默认 4，上限 16）、`confirm`。
 
+### `redteam_egress_status`
+【出口层状态】只读查看 purge 自控的 egress 守护代理与 harness 接管状态，不建连、不探测、不改任何状态。
+
+返回 `guardian`（是否监听、端口、上游健康度、计数器）、`harness.attached`（是否已接管 dsh 的 undici global dispatcher）、`config_on_disk` 与最近事件。
+
+**为什么要有这一层**：dsh 的 `@deepseek-ai/dsh-http-proxy` 在启动时把 launch environment 解析成 undici 的 **global dispatcher**，且只接受 `http:`/`https:` 代理（SOCKS 值会被拒绝并回落直连）。一旦它指向的上游挂掉，整个进程的 `fetch` 全部失败——包括模型 API。egress guardian 在 dsh 与上游之间插一层本地 HTTP 代理，上游探测失败或拒绝 CONNECT 时本次请求自动回落直连，所以**上游故障的后果是失去匿名性，而不是失去连通性**。
+
+参数：无。
+
+### `redteam_egress_set`
+【出口层控制】配置并启停 egress 守护代理，可选择把 harness 的模型出口一并纳管。
+
+- `action=apply`：写入 `$DSH_HOME/redteam/egress.json` 并按配置启动（`enabled: true` 才真正起服务，默认 `false`）
+- `action=start` / `stop`：控制生命周期；`stop` 会**先解除 harness 接管**，不留悬空端口
+- `action=attach` / `detach`：单独接管或解除 dsh 的 undici global dispatcher（`attach` 可逆，`detach` 精确恢复原 dispatcher）
+- `action=mode`：只改路由档位 —— `auto`（上游健康则走，否则直连）/ `upstream`（强制走上游）/ `direct`（一律直连）
+
+**安全边界**：guardian 只监听 `127.0.0.1`；不改系统代理、不碰 TUN、不改 dsh 的进程环境变量。接管期间回环地址始终直连，不会把本地 GUI / 连接绕成环。dsh 重启后接管不会自动恢复（launch environment 只解析一次），需重新点一次。
+
+参数：`action`（必填）、`enabled`、`mode`、`upstreamHost`（默认 `127.0.0.1`）、`upstreamPort`（FlClash mixed-port，通常 7890；`0` 表示清空上游）、`listenPort`（`0` = 随机）、`attachHarness`。
+
 ### `redteam_exploit_chain`
 【作战智能体】对一个已知漏洞执行完整利用链编排：Nday POC 利用 → 失败自动降级密码喷洒 → 权限提升 → C2 植入 → 持久化。把此前各自独立的 `exploit-executor` / `password-spray` / `privesc-engine` / `c2-manager` / `post-exploit` 串成一条链路。
 

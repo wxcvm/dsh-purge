@@ -39,6 +39,8 @@
   "redteam_data_quality",
   "redteam_delivery_audit",
   "redteam_domain_index",
+  "redteam_egress_set",
+  "redteam_egress_status",
   "redteam_engagement_open",
   "redteam_evidence_list",
   "redteam_evidence_record",
