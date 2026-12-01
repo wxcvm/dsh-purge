@@ -14,9 +14,50 @@ if (!supported.has(version)) {
 const toolRoot = version === previewHost ? 'registry' : 'executor';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(root, '.scratch', 'hosts', version + '-child-native');
-const response = await fetch(`https://registry.npmjs.org/@deepseek-ai%2Fdsh-tools/${encodeURIComponent(version)}`);
-if (!response.ok) throw new Error(`official package metadata HTTP ${response.status}`);
-const metadata = await response.json();
+// The registry call resolves exactly one thing: the pinned Cordis peer baseline.
+// It is not a dependency source — every package below is already pinned to `version`.
+// So a runner that cannot reach the registry may still proceed when an earlier run
+// left a matching manifest behind; only a cold cache is a real failure.
+const metadataUrl = `https://registry.npmjs.org/@deepseek-ai%2Fdsh-tools/${encodeURIComponent(version)}`;
+const manifestPath = path.join(directory, 'package.json');
+
+function readPinnedManifest() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (parsed?.name !== `dsh-purge-host-fixture-${version}`) return null;
+    if (parsed?.dependencies?.['@deepseek-ai/dsh-tools'] !== version) return null;
+    const pinned = String(parsed?.dependencies?.['@deepseek-ai/cordis'] || '');
+    return /^\d+\.\d+\.\d+(?:-[\w.]+)?$/.test(pinned) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchMetadata() {
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(metadataUrl, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error(`official package metadata HTTP ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+    }
+  }
+  throw lastError;
+}
+
+let metadata;
+try {
+  metadata = await fetchMetadata();
+} catch (error) {
+  const warm = readPinnedManifest();
+  if (!warm) throw error;
+  console.error(`warning: registry unreachable (${error.message}); reusing pinned fixture ${directory}`);
+  console.log(directory);
+  process.exit(0);
+}
 const cordis = String(metadata.peerDependencies?.['@deepseek-ai/cordis'] || '').replace(/^~/, '');
 if (!/^\d+\.\d+\.\d+(?:-[\w.]+)?$/.test(cordis)) throw new Error('Expected an exact Cordis fixture baseline.');
 const dependencies = {

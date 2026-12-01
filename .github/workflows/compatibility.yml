@@ -46,6 +46,11 @@ jobs:
       - name: Prepare latest official fixture, without host or model execution
         if: runner.os == 'Linux'
         shell: bash
+        env:
+          # Node 24 fetch ignores HTTP(S)_PROXY unless explicitly enabled. The
+          # self-hosted Linux runner reaches the registry only through that proxy;
+          # without this the fetch goes direct and dies on ETIMEDOUT/ENETUNREACH.
+          NODE_USE_ENV_PROXY: '1'
         run: |
           fixture="$(node scripts/prepare-host-fixture.mjs)"
           printf 'DSH_COMPAT_HOST_ROOT=%s\n' "$fixture" >> "$GITHUB_ENV"
