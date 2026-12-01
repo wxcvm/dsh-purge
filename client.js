@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "d5544ea4a3105b8a";
+		const CLIENT_BUILD_ID = "97278f85b8381cd2";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -1757,7 +1757,9 @@ html:not([data-ds-dark-theme]) body:not([data-ds-dark-theme]) .dshp-restart-mask
 .dshp-dock-body .rt-dock{position:relative;inset:auto;width:100%!important;height:100%;max-width:none!important;flex:1;min-height:0;min-width:0;display:flex!important;flex-direction:column;box-shadow:none;border:0;transform:none!important;opacity:1!important;pointer-events:auto!important;background:transparent!important}
 .dshp-dock-body .rt-grip{display:none!important}
 .dshp-dock-body .rt-embedded>.rt-head,.dshp-dock-body .rt-tabs,.dshp-dock-body .rt-foot{flex:none}
-.dshp-dock-body .rt-body{flex:1;min-height:0;min-width:0;overflow:auto!important;overscroll-behavior:contain;background:transparent!important}
+/* 只作用于外壳自己的 body（.dshp-dock-body > .rt-dock > .rt-body）。写成后代选择器会连
+   页面内部的 .rt-body 一起命中，把报告/漏洞等页面的滚动容器强制改成 overflow:hidden。 */
+.dshp-dock-body>.rt-dock>.rt-body{flex:1;min-height:0;min-width:0;overflow:auto!important;overscroll-behavior:contain;background:transparent!important}
 .dshp-dock-body .rt-main{min-height:0;flex:1;overflow:auto}
 .dshp-dock-body .rt-pane{min-height:0;overflow:auto!important}
 .dshp-dock-body .rt-embedded>.rt-head{padding:8px 12px}
@@ -1905,7 +1907,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   border-color:var(--dshp-full-selection-line,#325782);border-bottom-color:var(--dshp-full-selection-line,#325782);
   color:var(--dshp-full-ink,#eaf4ff)!important;background:var(--dshp-full-selected,#213a58)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-tab-dot{margin-left:auto}
-.dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-body{
+/* 同上：只锁外壳自己的 body，别把页面内部的 .rt-body 一起改成 overflow:hidden。 */
+.dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body>.rt-dock>.rt-body{
   grid-column:2;grid-row:2;min-height:0;min-width:0;
   overflow:hidden!important;background:var(--dshp-full-bg,#0c1422)!important}
 .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-foot{
@@ -1941,7 +1944,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
     display:none!important}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-compact-nav{
     display:flex!important;background:var(--dshp-full-paper,#15243a);color:var(--dshp-full-mute,#a2b5cf)}
-  .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body .rt-body{
+  .dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body>.rt-dock>.rt-body{
     overflow:auto!important}
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-privacy-pane,
   .dshp-dock[data-workspace="redteam"][data-maximized="1"] .rt-survey-pane{
@@ -10699,17 +10702,24 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 }
 
 /* Shared page surfaces for reviewing saved records. */
-.rt-main.rt-reading-page{container:rt-reading / inline-size;overflow-x:hidden;overflow-y:auto}
+/* 阅读页只留一个滚动容器：外层 .rt-main 自己可滚，正文区在面板够高时填满并内部滚动。
+   正文区不能写死 flex-basis（此前的 flex:1 0 140px）：面板一矮，140px 的固定基准
+   会把页头挤出可视区、正文只剩一条窄缝，滚轮看着就像"滑不动"。 */
+.rt-main.rt-reading-page{container:rt-reading / inline-size;display:flex;flex-direction:column;
+  min-height:0;overflow-x:hidden;overflow-y:auto}
 .rt-reading-header{display:grid;gap:10px;flex:none;min-width:0;padding:14px 18px;
   background:var(--rt-paper);border-bottom:1px solid var(--rt-line)}
 .rt-reading-title{margin:0;color:var(--rt-ink);font-size:18px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
 .rt-reading-actions,.rt-report-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .rt-reading-actions .rt-btn,.rt-report-summary .rt-tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.rt-reading-page>.rt-reading-content{min-width:0;min-height:140px;overflow:auto;overscroll-behavior:contain}
+.rt-reading-page>.rt-reading-content{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;
+  overscroll-behavior:contain;scrollbar-gutter:stable}
 .rt-reading-content:focus-visible{outline:2px solid var(--rt-accent);outline-offset:-2px}
 .rt-reading-page .rt-note,.rt-reading-page .rt-err{overflow-wrap:anywhere}
 .rt-reading-page>.rt-reading-message{margin:8px 14px 0;padding:8px 10px}
-.rt-report-page>.rt-reading-content{flex:1 0 140px}
+.rt-report-page>.rt-reading-content{flex:1 1 auto;min-height:0}
+/* 正文里再长的列表也不许把滚动基准顶走：列表本身不参与收缩。 */
+.rt-report-page>.rt-reading-content>.rt-rep-list{flex:0 0 auto}
 
 .rt-findings-tools .rt-concl{flex-wrap:wrap;border-bottom:0;padding:0}
 .rt-findings-tools .rt-toolbar{padding:8px 0 0;min-width:0;border-bottom:0}
@@ -21726,7 +21736,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         msg ? h('div', { className: (msg.err ? 'rt-err' : 'rt-note') + ' rt-reading-message',
           role: msg.err ? 'alert' : 'status' }, msg.err || msg.ok) : null,
         err ? h('div', { className: 'rt-err rt-reading-message', role: 'alert' }, err) : null,
-        h('div', { className: 'rt-body rt-reading-content', role: 'region',
+        /* 不要在这里挂 rt-body：最大化外壳里有一条后代选择器规则（dshp-dock-body 下的 rt-body）
+           会把这一层的滚动整个关成 hidden，报告页就"滑不动"了。它是正文容器，不是外壳的 body。 */
+        h('div', { className: 'rt-reading-content', role: 'region',
           'aria-label': '报告正文', tabIndex: 0, 'aria-busy': busy },
           stages.length
             ? h('div', { className: 'rt-rep-list' },
