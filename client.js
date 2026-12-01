@@ -616,7 +616,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "a8709e9259832cd5";
+		const CLIENT_BUILD_ID = "ca6e60822926b6f1";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -915,6 +915,46 @@ const productTheme = createProductTheme();
 			"btn.saveInject": "保存",
 			"saved.override": "已保存",
 			"rules.title": "规则集",
+			"library.searchRules": "搜索规则名称 / ID",
+			"library.searchSkills": "搜索技能名称 / 描述",
+			"library.noResults": "没有匹配的项目",
+			"library.refresh": "刷新",
+			"library.all": "全部",
+			"library.valid": "格式有效",
+			"library.invalid": "格式无效",
+			"library.advanced": "高级配置",
+			"library.serverRaw": "编辑原始名单",
+			"library.serverCount": "名单中的非空非注释行",
+			"library.selected": "已选择 / 总计",
+			"library.ruleLibrary": "规则库",
+			"library.localRules": "本地规则",
+			"library.skillBrowse": "技能库",
+			"library.skillDetail": "技能详情",
+			"library.skillImport": "导入技能",
+			"library.serverPreview": "名单预览（草稿，未经校验）",
+			"library.emptyPreview": "暂无名单条目",
+			"library.remaining": "更多条目请在原始名单查看",
+			"library.pane": "页面视图",
+			"library.statusUnknown": "宿主登记 / 实际调用未核验",
+			"library.unavailable": "暂时无法读取技能库，请刷新重试。",
+			"library.unsupported": "当前宿主未提供兼容的技能管理页面。",
+			"library.loading": "正在读取…",
+			"library.importArchiveHint": "选择已有技能压缩包。",
+			"library.importFolderHint": "选择已有技能目录。",
+			"library.localFormat": "本地文件格式",
+			"library.savedList": "自有服务器名单",
+			"library.savedListHint": "编辑本地记录。此页面不提供连接状态或授权证明。",
+			"library.open": "查看详情",
+			"library.unsaved": "未保存的修改",
+			"library.discardConfirm": "当前有未保存的修改，确定放弃并切换吗？",
+			"library.serverUnavailable": "暂时无法读取已保存名单，请重试。",
+			"library.duplicateId": "此 ID 已存在，请选择现有项目。",
+			"library.readFailed": "读取失败，请刷新重试。",
+			"library.serverLine": "原始名单行号",
+			"library.serverEntry": "条目",
+			"library.serverSaved": "与最近读取或保存的名单一致",
+			"library.serverDraft": "名单有未保存的修改",
+			"library.serverNotVerified": "未检查地址有效性、连接或授权状态",
 			"rules.none": "无",
 			"rules.reset": "还原",
 			"rules.reset.confirm": "还原全局指令文件？规则库会保留。",
@@ -1282,6 +1322,46 @@ const productTheme = createProductTheme();
 			"btn.saveInject": "Save",
 			"saved.override": "Saved",
 			"rules.title": "Rule sets",
+			"library.searchRules": "Search rule name / ID",
+			"library.searchSkills": "Search skill name / description",
+			"library.noResults": "No matching items",
+			"library.refresh": "Refresh",
+			"library.all": "All",
+			"library.valid": "Valid format",
+			"library.invalid": "Invalid format",
+			"library.advanced": "Advanced settings",
+			"library.serverRaw": "Edit raw list",
+			"library.serverCount": "Non-empty, non-comment lines",
+			"library.selected": "Selected / total",
+			"library.ruleLibrary": "Rule library",
+			"library.localRules": "Local rules",
+			"library.skillBrowse": "Skill library",
+			"library.skillDetail": "Skill details",
+			"library.skillImport": "Import skills",
+			"library.serverPreview": "List preview (unvalidated draft)",
+			"library.emptyPreview": "No list entries",
+			"library.remaining": "More entries in the raw list",
+			"library.pane": "Page views",
+			"library.statusUnknown": "Host registration / actual invocation unverified",
+			"library.unavailable": "Skill library unavailable; refresh to retry.",
+			"library.unsupported": "The current host does not expose a compatible skill manager.",
+			"library.loading": "Loading…",
+			"library.importArchiveHint": "Choose an existing skill archive.",
+			"library.importFolderHint": "Choose an existing skill directory.",
+			"library.localFormat": "Local file format",
+			"library.savedList": "Owned server list",
+			"library.savedListHint": "Edit local records. This page does not verify connectivity or authorization.",
+			"library.open": "View details",
+			"library.unsaved": "Unsaved changes",
+			"library.discardConfirm": "Discard unsaved changes and switch?",
+			"library.serverUnavailable": "Cannot read the saved list. Please retry.",
+			"library.duplicateId": "This ID already exists. Select the existing item.",
+			"library.readFailed": "Unable to read the list. Refresh to retry.",
+			"library.serverLine": "Raw list line",
+			"library.serverEntry": "Entry",
+			"library.serverSaved": "Matches the last loaded or saved list",
+			"library.serverDraft": "List has unsaved changes",
+			"library.serverNotVerified": "Address validity, connectivity and authorization not checked",
 			"rules.none": "None",
 			"rules.reset": "Restore",
 			"rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
@@ -4682,7 +4762,12 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [defaultOverride, setDefaultOverride] = useState("");
 			const [overrideLoaded, setOverrideLoaded] = useState(false);
 			const [ownServers, setOwnServers] = useState("");
+			const ownPreviewRows = ownServers.split(/\r?\n/).map((line, index) => ({ text: line.trim(), line: index + 1 })).filter(row => row.text && !row.text.startsWith("#"));
+			const [ownSavedContent, setOwnSavedContent] = useState(null);
 			const [ownLoaded, setOwnLoaded] = useState(false);
+			const [ownReadError, setOwnReadError] = useState(false);
+			const ownSeeded = useRef(false);
+			const ownReadTicket = useRef(0);
 			const [patchBusy, setPatchBusy] = useState(false);
 			const [updatePending, setUpdateBusy] = useState(false);
 			const [updateProgress, setUpdateProgress] = useState(null);
@@ -4910,6 +4995,21 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				return status;
 			}, []);
 
+			const loadOwnServers = useCallback(() => {
+				if (ownSeeded.current) return;
+				const ticket = ++ownReadTicket.current;
+				setOwnReadError(false);
+				apiJson("/dsh-purge/own-servers")
+					.then((d) => {
+						if (ticket !== ownReadTicket.current || ownSeeded.current) return;
+						if (!d?.ok || typeof d.content !== "string") { setOwnReadError(true); return; }
+						ownSeeded.current = true;
+						setOwnServers(d.content);
+						setOwnSavedContent(d.content);
+						setOwnLoaded(true);
+					})
+					.catch(() => { if (ticket === ownReadTicket.current && !ownSeeded.current) setOwnReadError(true); });
+			}, []);
 			const loadAll = useCallback(() => {
 				const tr = tRef.current;
 				apiJson("/dsh-purge/status")
@@ -4951,15 +5051,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						else setNotice({ kind: "error", text: tr("err.override", { error: (d && d.error) || "" }) });
 					})
 					.catch((e) => setNotice({ kind: "error", text: tr("err.override", { error: e.message }) }));
-				apiJson("/dsh-purge/own-servers")
-					.then((d) => {
-						if (d && d.ok) {
-							setOwnServers(typeof d.content === "string" ? d.content : "");
-							setOwnLoaded(true);
-						}
-					})
-					.catch(() => {});
-			}, []);
+				loadOwnServers();
+			}, [loadOwnServers]);
 
 			useEffect(() => {
 				loadAll();
@@ -5221,6 +5314,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						}
 						const saved = typeof d.content === "string" ? d.content : ownServers;
 						setOwnServers(saved);
+						setOwnSavedContent(saved);
 						setOwnLoaded(true);
 						setNotice({ kind: "ok", text: "已保存自己的服务器" + (d.dropped ? "（忽略 " + d.dropped + " 条非法条目）" : "") });
 					})
@@ -5581,19 +5675,34 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 },
 				}, t("need.prompt")) : null),
 				cleanPane(["servers"], h("div", { className: "dshp-sub" },
-					h("h4", null, t("own.title")),
-					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
+					h("h4", null, t("library.savedList")),
+					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("library.savedListHint")),
+					!ownLoaded ? h("div", { className: "dshp-row", role: "status" },
+						h("span", null, t(ownReadError ? "library.serverUnavailable" : "library.loading")),
+						h(Btn, { tiny: true, disabled: patchBusy, onClick: loadOwnServers }, t("library.refresh"))) : null,
+					h("p", { className: "dshp-hint", role: "status" }, t("library.serverCount") + ": " + (ownLoaded ? ownPreviewRows.length : "—")),
+					ownLoaded ? h("p", { role: "status", className: "dshp-hint" }, t(ownServers === ownSavedContent ? "library.serverSaved" : "library.serverDraft")) : null,
+					h("h4", { style: { margin: "12px 0 6px" } }, t("library.serverPreview")),
+					ownPreviewRows.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 8, marginBottom: 12 } },
+						ownPreviewRows.slice(0, 24).map(row => h("details", { key: row.line, className: "dshp-ruleitem", style: { display: "block", border: "1px solid var(--dshp-line)", borderRadius: 8, boxSizing: "border-box", overflowWrap: "anywhere", minWidth: 0, cursor: "default" } },
+							h("summary", { style: { cursor: "pointer", overflowWrap: "anywhere" } }, row.text),
+							h("p", { className: "dshp-hint" }, t("library.serverLine") + ": " + row.line),
+							h("p", { className: "dshp-hint" }, t("library.serverNotVerified"))))) :
+						ownLoaded ? h("p", { className: "dshp-empty" }, t("library.emptyPreview")) : null,
+					ownPreviewRows.length > 24 ? h("p", { className: "dshp-hint" }, t("library.remaining") + " (" + (ownPreviewRows.length - 24) + ")") : null,
+					h("details", null, h("summary", { style: { cursor: "pointer", marginBottom: 8 } }, t("library.serverRaw")),
 					h("textarea", {
 						className: "dshp-area",
 						value: ownServers,
-						"aria-label": "自己的服务器名单",
+						disabled: patchBusy || !ownLoaded,
+						"aria-label": t("library.savedList"),
 						placeholder: "每行一个 IP、完整主机名或 user@host；# 开头为注释",
 						spellCheck: false,
-						onChange: (e) => { setOwnServers(e.target.value); setOwnLoaded(true); },
+						onChange: (e) => setOwnServers(e.target.value),
 					}),
 					h("div", { className: "dshp-row", style: { margin: "6px 0 0" } },
-						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, "保存名单"),
-					),
+						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, t("own.save")),
+					)),
 				)),
 			);
 		}
@@ -5614,12 +5723,15 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [editTarget, setEditTarget] = useState("AGENTS.md");
 			const [content, setContent] = useState("");
 			const [newId, setNewId] = useState("");
+			const [libraryQuery, setLibraryQuery] = useState("");
+			const [libraryPane, setLibraryPane] = useState("library");
 			const [newName, setNewName] = useState("");
 			const [newTarget, setNewTarget] = useState("AGENTS.md");
 			const [busy, setBusy] = useState(false);
             const [scopePath, setScopePath] = useState("");
             const [scopeDrafts, setScopeDrafts] = useState({});
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
+			const [editorDirty, setEditorDirty] = useState(false);
 
 			const loadStatus = useCallback(() => {
 				const tr = tRef.current;
@@ -5661,6 +5773,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}, [loadStatus, t]);
 
 			const openRule = useCallback((id) => {
+				if (busy) return;
+				if (id === editId) {  return; }
+				if (editorDirty && !window.confirm(t("library.discardConfirm"))) return;
 				setBusy(true);
 				rulesApi("read", { id: id })
 					.then((d) => {
@@ -5669,37 +5784,41 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							setEditName(d.name || id);
 							setEditTarget(d.target || "AGENTS.md");
 							setContent(typeof d.content === "string" ? d.content : "");
+							setEditorDirty(false);
 						} else setNotice({ kind: "error", text: t("err.read", { error: d.error || "" }) });
 					})
 					.catch((e) => setNotice({ kind: "error", text: t("err.read", { error: e.message }) }))
 					.finally(() => setBusy(false));
-			}, [t]);
+			}, [t, busy, editId, editorDirty]);
 
 			const clearEditor = () => {
+				setEditorDirty(false);
 				setEditId(null);
 				setEditName("");
 				setEditTarget("AGENTS.md");
 				setContent("");
 			};
 
+			const allRules = Array.isArray(st?.rules) ? st.rules : [];
+			const query = libraryQuery.trim().toLowerCase();
+			const visibleRules = allRules.filter(r => [r.id, r.name, r.target].some(v => String(v || "").toLowerCase().includes(query)));
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
+			} else if (st.ok === false) {
+				list = h("p", { className: "dshp-empty", role: "status" }, t("library.readFailed"));
 			} else if (!st.rules || st.rules.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("rules.empty"));
 			} else {
-				list = st.rules.map((r) => {
+				list = visibleRules.length === 0 ? h("p", { className: "dshp-empty" }, t("library.noResults")) : visibleRules.map((r) => {
 					const isActive = r.id === st.active;
 					const isEdit = r.id === editId;
 					return h("div", {
 						key: r.id,
 						className: "dshp-ruleitem" + (isEdit ? " is-edit" : ""),
-						role: "button",
-						tabIndex: 0,
-						onClick: () => openRule(r.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRule(r.id); } },
-					},
-						h("div", { className: "dshp-rule-main" },
+						style: { boxSizing: "border-box", flexWrap: "wrap", cursor: "default" },
+						},
+						h("button", { type: "button", className: "dshp-rule-main dshp-btn dshp-btn-ghost", disabled: busy, onClick: () => openRule(r.id), style: { display: "block", textAlign: "left", whiteSpace: "normal", minWidth: 0, width: "auto", overflowWrap: "anywhere", border: 0, padding: 0, background: "transparent" } },
 							h("span", { className: "dshp-rule-name" },
 								ruleLabel(r),
 								isActive ? h("span", { className: "dshp-pill is-ok" }, t("pill.current")) : null,
@@ -5723,8 +5842,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 								onClick: (e) => {
 									e.stopPropagation();
 									if (!window.confirm(t("confirm.delete", { id: r.id }))) return;
-									if (editId === r.id) clearEditor();
-									doPost("delete", { id: r.id });
+									doPost("delete", { id: r.id }, () => { if (editId === r.id) clearEditor(); });
 								},
 							}, t("delete")),
 						),
@@ -5770,13 +5888,15 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							disabled: busy,
 							onClick: () => {
 								if (!window.confirm(t("rules.reset.confirm"))) return;
-								clearEditor();
-								doPost("reset", {});
+								doPost("reset", {}, clearEditor);
 							},
 						}, t("rules.reset")),
 					),
 				),
-				h("div", { className: "dshp-block" },
+				h("div", { className: "dshp-row", role: "group", "aria-label": t("library.pane"), style: { flexWrap: "wrap" } },
+					[["library", "library.ruleLibrary"], ["local", "library.localRules"]].map(([id, label]) => h(Btn, { key: id, kind: libraryPane === id ? "primary" : undefined, tiny: true, "aria-pressed": libraryPane === id, onClick: () => setLibraryPane(id) }, t(label)))),
+				h("details", { className: "dshp-block", hidden: libraryPane !== "local", style: libraryPane !== "local" ? { display: "none" } : undefined },
+					h("summary", { style: { cursor: "pointer", marginBottom: 8 } }, t("library.advanced") + " · " + t("policy.title")),
 					h("div", { className: "dshp-policy-row" },
 						h("label", { htmlFor: "dshp-policy-select" }, t("policy.title")),
 						h("select", {
@@ -5789,7 +5909,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					),
 					h("p", { className: "dshp-block-hint" }, t("policy.hint")),
 				),
-				h("div", { className: "dshp-block" },
+				h("div", { className: "dshp-block", hidden: libraryPane !== "local", style: libraryPane !== "local" ? { display: "none" } : undefined },
                     h("div", { className: "dshp-policy-row", style: { marginBottom: 12 } },
                         h("label", { htmlFor: "dshp-workspace-rule-mode" }, "本地规则注入方式"),
                         h("select", { id: "dshp-workspace-rule-mode", className: "dshp-field",
@@ -5812,7 +5932,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
                         (st.native_instruction_filter.mixed ? ("；另有 " + st.native_instruction_filter.mixed + " 条混合消息未完全移除") : "") +
                         " · " + st.native_instruction_filter.at) : null,
                     h("div", { className: "dshp-block-head" },
-                        h("h4", null, t("cwd.title")),
+                        h("h4", null, t("cwd.title") + " · " + t("library.selected") + ": " + cwdCandidates.filter(item => item.selected).length + "/" + cwdCandidates.length),
 						h(Btn, {
 							tiny: true,
 							disabled: busy,
@@ -5897,12 +6017,16 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
                         ))
                       : null,
 				),
-				h("div", { className: "dshp-block" },
+				h("div", { className: "dshp-block", hidden: libraryPane !== "library", style: libraryPane !== "library" ? { display: "none" } : undefined },
 				h("div", { className: "dshp-split" },
 					h("div", { className: "dshp-rulelist" },
+						h("div", { className: "dshp-row", style: { flexWrap: "wrap" } },
+							h("h4", { style: { margin: 0 } }, t("library.ruleLibrary") + " (" + visibleRules.length + "/" + allRules.length + ")"),
+							h("input", { type: "search", className: "dshp-field", "aria-label": t("library.searchRules"), placeholder: t("library.searchRules"), value: libraryQuery, onChange: e => setLibraryQuery(e.target.value) }),
+							h(Btn, { tiny: true, disabled: busy, onClick: loadStatus }, t("library.refresh"))),
 						h("div", { className: "dshp-rulebody" }, list),
 						h("div", { className: "dshp-create" },
-							h("div", { className: "dshp-create-row" },
+							h("div", { className: "dshp-create-row", style: { flexWrap: "wrap" } },
 								h("input", { className: "dshp-field", placeholder: t("ph.id"), value: newId, onChange: (e) => setNewId(e.target.value) }),
 								h("input", { className: "dshp-field", placeholder: t("ph.alias"), value: newName, onChange: (e) => setNewName(e.target.value) }),
 								h("select", { className: "dshp-field", style: { minWidth: 120, flex: "0 0 auto" }, value: newTarget, onChange: (e) => setNewTarget(e.target.value) },
@@ -5914,6 +6038,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 									onClick: () => {
 										const id = newId.trim();
 										if (!id) { setNotice({ kind: "error", text: t("need.id") }); return; }
+										if (allRules.some(rule => rule.id === id)) { setNotice({ kind: "error", text: t("library.duplicateId") }); return; }
+										if (editorDirty && !window.confirm(t("library.discardConfirm"))) return;
 										const name = newName.trim() || id;
 										const target = newTarget;
 										doPost("save", { id, content: "", name, target }, () => {
@@ -5921,8 +6047,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 											setEditName(name);
 											setEditTarget(target);
 											setContent("");
+											setEditorDirty(false);
+											setNewId(""); setNewName(""); setNewTarget("AGENTS.md");
 										});
-										setNewId(""); setNewName(""); setNewTarget("AGENTS.md");
 									},
 								}, t("btn.create")),
 							),
@@ -5930,27 +6057,29 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					),
 					h("div", { className: "dshp-editor" },
 						editId ? [
-							h("div", { key: "meta", className: "dshp-row" },
+							h("div", { key: "meta", className: "dshp-row", style: { flexWrap: "wrap" } },
 								h("input", {
 									className: "dshp-field", placeholder: t("ph.alias.short"), value: editName,
-									onChange: (e) => setEditName(e.target.value),
+									disabled: busy, onChange: (e) => { setEditName(e.target.value); setEditorDirty(true); },
 								}),
 								h("select", {
 									className: "dshp-field", style: { minWidth: 120 }, value: editTarget,
-									onChange: (e) => setEditTarget(e.target.value),
+									disabled: busy, onChange: (e) => { setEditTarget(e.target.value); setEditorDirty(true); },
 								}, TARGETS.map((x) => h("option", { key: x, value: x }, x))),
 							),
 							h("textarea", {
 								key: "body",
 								className: "dshp-area", value: content,
-								onChange: (e) => setContent(e.target.value),
+								disabled: busy,
+								onChange: (e) => { setContent(e.target.value); setEditorDirty(true); },
 								placeholder: "",
 							}),
 							h("div", { key: "save", className: "dshp-row" },
+								editorDirty ? h("span", { role: "status", className: "dshp-hint" }, t("library.unsaved")) : null,
 								h(Btn, {
 									kind: "primary",
 									disabled: busy,
-									onClick: () => doPost("save", { id: editId, content, name: editName, target: editTarget }),
+									onClick: () => doPost("save", { id: editId, content, name: editName, target: editTarget }, () => setEditorDirty(false)),
 								}, t("btn.saveRule")),
 								noticeNode(notice),
 							),
@@ -6068,13 +6197,17 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const t = useT();
 			const tRef = useRef(t);
 			tRef.current = t;
-			const [onBeta, setOnBeta] = useState(false);
+			const [onBeta, setOnBeta] = useState(null);
+			const [libraryQuery, setLibraryQuery] = useState("");
+			const [libraryValidity, setLibraryValidity] = useState("all");
+			const [libraryPane, setLibraryPane] = useState("browse");
 			const [st, setSt] = useState(null);
 			const [editId, setEditId] = useState(null);
 			const [editDesc, setEditDesc] = useState("");
 			const [content, setContent] = useState("");
 			const [busy, setBusy] = useState(false);
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
+			const [editorDirty, setEditorDirty] = useState(false);
 			const zipRef = useRef(null);
 			const folderRef = useRef(null);
 
@@ -6106,8 +6239,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						skillsApi("status").then(apply).catch(fail);
 					})
 					.catch(() => {
-						setOnBeta(false);
-						setSt(null);
+						setOnBeta(null);
+						fail({ message: tr("library.unavailable") });
 					});
 			}, []);
 
@@ -6134,21 +6267,28 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}, [loadStatus, t]);
 
 			const openSkill = useCallback((id) => {
+				if (busy) return;
+				if (id === editId) { setLibraryPane("detail"); return; }
+				if (editorDirty && !window.confirm(t("library.discardConfirm"))) return;
 				setBusy(true);
 				skillsApi("read", { id: id })
 					.then((d) => {
 						if (d.ok) {
 							setEditId(id);
+							setLibraryPane("detail");
 							setEditDesc(d.description || "");
 							setContent(typeof d.content === "string" ? d.content : "");
+							setEditorDirty(false);
 						} else setNotice({ kind: "error", text: t("err.read", { error: d.error || "" }) });
 					})
 					.catch((e) => setNotice({ kind: "error", text: t("err.read", { error: e.message }) }))
 					.finally(() => setBusy(false));
-			}, [t]);
+			}, [t, busy, editId, editorDirty]);
 
 			const clearEditor = () => {
+				setEditorDirty(false);
 				setEditId(null);
+				setLibraryPane("browse");
 				setEditDesc("");
 				setContent("");
 			};
@@ -6222,30 +6362,35 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					.finally(() => setBusy(false));
 			};
 
-			if (!onBeta) return null;
+			if (onBeta !== true) return h("section", { className: "dshp-panel", "aria-label": t("skills.title") },
+				h("h3", { className: "dshp-title" }, t("skills.title")),
+				h("p", { role: "status", className: "dshp-hint" }, t(onBeta === false ? "library.unsupported" : st?.ok === false ? "library.unavailable" : "library.loading")),
+				noticeNode(notice), h(Btn, { tiny: true, onClick: loadStatus }, t("library.refresh")));
 
+			const allSkills = Array.isArray(st?.skills) ? st.skills : [];
+			const query = libraryQuery.trim().toLowerCase();
+			const visibleSkills = allSkills.filter(item => (libraryValidity === "all" || (libraryValidity === "valid" ? item.valid === true : item.valid === false)) && [item.id, item.description].some(v => String(v || "").toLowerCase().includes(query)));
 			let list;
 			if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
+			} else if (st.ok === false) {
+				list = h("p", { className: "dshp-empty", role: "status" }, t("library.readFailed"));
 			} else if (!st.skills || st.skills.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
 			} else {
-				list = st.skills.map((item) => {
+				list = visibleSkills.length === 0 ? h("p", { className: "dshp-empty" }, t("library.noResults")) : visibleSkills.map((item) => {
 					const isEdit = item.id === editId;
 					return h("div", {
 						key: item.id,
 						className: "dshp-ruleitem" + (isEdit ? " is-edit" : ""),
-						role: "button",
-						tabIndex: 0,
-						onClick: () => openSkill(item.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSkill(item.id); } },
-					},
-						h("div", { className: "dshp-rule-main" },
+						style: { boxSizing: "border-box", minWidth: 0, flexWrap: "wrap", alignItems: "flex-start", overflowWrap: "anywhere", border: "1px solid var(--dshp-line)", borderRadius: 8, cursor: "default" },
+						},
+						h("button", { type: "button", className: "dshp-rule-main dshp-btn dshp-btn-ghost", disabled: busy, onClick: () => openSkill(item.id), style: { display: "block", textAlign: "left", whiteSpace: "normal", minWidth: 0, width: "auto", overflowWrap: "anywhere", border: 0, padding: 0, background: "transparent" } },
 							h("span", { className: "dshp-rule-name" }, item.id),
 							h("span", { className: "dshp-rule-meta" },
 								(item.valid ? item.description : t("skills.invalid")) + " · " + formatSize(item.size),
-                                " · " + (item.valid ? "本地格式有效" : "本地格式无效"),
-                                " · 宿主登记/实际调用未核验",
+                                " · " + t(item.valid ? "library.valid" : "library.invalid"),
+                                " · " + t("library.statusUnknown"),
 							),
 							item.valid ? h("span", { className: "dshp-rule-meta" },
 								[
@@ -6262,8 +6407,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 								onClick: (e) => {
 									e.stopPropagation();
 									if (!window.confirm(t("confirm.delete.skill", { id: item.id }))) return;
-									if (editId === item.id) clearEditor();
-									doPost("delete", { id: item.id });
+									doPost("delete", { id: item.id }, () => { if (editId === item.id) clearEditor(); });
 								},
 							}, t("delete")),
 						),
@@ -6279,11 +6423,18 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
 				h("p", { className: "dshp-hint" },
                     "已安装、格式有效与真正被宿主注册／模型调用是不同状态；本页不能从文件列表推断后两者成功。"),
-                h("div", { className: "dshp-split" },
-					h("div", { className: "dshp-rulelist" },
-						h("div", { className: "dshp-rulebody" }, list),
-						h("div", { className: "dshp-create" },
-							h("div", { className: "dshp-create-row" },
+                h("div", { className: "dshp-row", role: "group", "aria-label": t("library.pane"), style: { flexWrap: "wrap" } },
+					[["browse", "library.skillBrowse"], ["detail", "library.skillDetail"], ["import", "library.skillImport"]].map(([id, label]) => h(Btn, { key: id, tiny: true, kind: libraryPane === id ? "primary" : undefined, "aria-pressed": libraryPane === id, onClick: () => setLibraryPane(id) }, t(label)))),
+                h("div", { style: { minWidth: 0 } },
+					h("div", { className: "dshp-rulelist", style: { display: libraryPane === "browse" ? undefined : "none", width: "100%", minWidth: 0 }, hidden: libraryPane !== "browse" },
+						h("div", { className: "dshp-row", style: { flexWrap: "wrap" } },
+							h("input", { type: "search", className: "dshp-field", "aria-label": t("library.searchSkills"), placeholder: t("library.searchSkills"), value: libraryQuery, onChange: e => setLibraryQuery(e.target.value) }),
+							h("select", { className: "dshp-field", "aria-label": t("library.valid"), value: libraryValidity, onChange: e => setLibraryValidity(e.target.value) }, ["all", "valid", "invalid"].map(value => h("option", { key: value, value }, t("library." + value)))),
+							h(Btn, { tiny: true, disabled: busy, onClick: loadStatus }, t("library.refresh")),
+							h("span", { role: "status", className: "dshp-rule-meta" }, visibleSkills.length + "/" + allSkills.length)),
+						h("div", { className: "dshp-rulebody", style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 8, padding: 8, maxHeight: "none" } }, list)),
+						h("div", { className: "dshp-create", hidden: libraryPane !== "import", style: libraryPane !== "import" ? { display: "none" } : undefined },
+							h("div", { className: "dshp-create-row", style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 } },
 								h("input", {
 									ref: zipRef,
 									type: "file",
@@ -6312,43 +6463,41 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 										importFolder(files);
 									},
 								}),
-								h(Btn, {
-									kind: "primary",
-									tiny: true,
-									disabled: busy,
-									onClick: () => zipRef.current && zipRef.current.click(),
-								}, t("btn.importZip")),
-								h(Btn, {
-									tiny: true,
-									disabled: busy,
-									onClick: () => folderRef.current && folderRef.current.click(),
-								}, t("btn.importFolder")),
+								h("div", { className: "dshp-block", style: { minWidth: 0, margin: 0 } },
+									h("p", { className: "dshp-hint" }, t("library.importArchiveHint")),
+									h(Btn, { kind: "primary", disabled: busy, onClick: () => zipRef.current && zipRef.current.click() }, t("btn.importZip"))),
+								h("div", { className: "dshp-block", style: { minWidth: 0, margin: 0 } },
+									h("p", { className: "dshp-hint" }, t("library.importFolderHint")),
+									h(Btn, { disabled: busy, onClick: () => folderRef.current && folderRef.current.click() }, t("btn.importFolder"))),
 							),
 						),
-					),
-					h("div", { className: "dshp-editor" },
+					h("div", { className: "dshp-editor", hidden: libraryPane !== "detail", style: { display: libraryPane === "detail" ? undefined : "none", minWidth: 0 } },
 						editId ? [
-							h("div", { key: "meta", className: "dshp-row" },
+							h("h4", { key: "title", style: { margin: "4px 0 8px", overflowWrap: "anywhere" } }, editId),
+							h("p", { key: "format", className: "dshp-hint" }, t("library.localFormat") + ": " + (allSkills.find(item => item.id === editId)?.valid === true ? t("library.valid") : allSkills.find(item => item.id === editId)?.valid === false ? t("library.invalid") : t("library.unavailable")) + " · " + t("library.statusUnknown")),
+						h("div", { key: "meta", className: "dshp-row" },
 								h("input", {
 									className: "dshp-field",
 									placeholder: t("ph.skill.desc"),
 									value: editDesc,
-									onChange: (e) => setEditDesc(e.target.value),
+									disabled: busy, onChange: (e) => { setEditDesc(e.target.value); setEditorDirty(true); },
 								}),
 							),
 							h("textarea", {
 								key: "body",
 								className: "dshp-area",
 								value: content,
-								onChange: (e) => setContent(e.target.value),
+								disabled: busy,
+								onChange: (e) => { setContent(e.target.value); setEditorDirty(true); },
 								spellCheck: false,
 								placeholder: "",
 							}),
 							h("div", { key: "save", className: "dshp-row" },
+								editorDirty ? h("span", { role: "status", className: "dshp-hint" }, t("library.unsaved")) : null,
 								h(Btn, {
 									kind: "primary",
 									disabled: busy,
-									onClick: () => doPost("save", { id: editId, content, description: editDesc }),
+									onClick: () => doPost("save", { id: editId, content, description: editDesc }, () => setEditorDirty(false)),
 								}, t("btn.saveSkill")),
 								noticeNode(notice),
 							),
