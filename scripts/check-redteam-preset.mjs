@@ -5,6 +5,7 @@
  * 用法：
  *   node scripts/check-redteam-preset.mjs
  *   node scripts/check-redteam-preset.mjs --home "D:\\DeepSeek Harness\\.dsh"
+ *   node scripts/check-redteam-preset.mjs --install-root "D:\\dsh\\resources\\app"
  *
  * 判读：
  *   HEALTHY            → 重启宿主后模式下拉里就有「红队模式」
@@ -16,10 +17,22 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { createRequire } from 'node:module'
+import { findMissingRelativeImports } from '../lib/redteam/import-graph.js'
 
 const args = process.argv.slice(2)
-const homeFlag = args.indexOf('--home')
-const DSH_HOME = homeFlag >= 0 ? args[homeFlag + 1] : (process.env.DSH_HOME || path.join(os.homedir(), '.dsh'))
+
+/** 取 `--flag value` 形式的参数值。 */
+function flagValue(name) {
+  const at = args.indexOf(name)
+  return at >= 0 ? args[at + 1] : undefined
+}
+
+/** 宿主安装根（…/resources/app 或 …/resources）。 */
+function installRootFlag() {
+  return flagValue('--install-root')
+}
+
+const DSH_HOME = flagValue('--home') || process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
 
 function exists(p) {
   try { return fs.existsSync(p) } catch { return false }
@@ -42,12 +55,23 @@ function readJson(p) {
  */
 function installDirBase(installDir) {
   const p = installDir.replace(/\\/g, '/').replace(/\/+$/, '')
-  const candidates = [p]
-  if (p.endsWith('/package.json')) candidates.push(path.dirname(p))
+  const candidates = []
+  if (p.endsWith('/package.json')) candidates.push(p)
   const at = p.lastIndexOf('/@deepseek-ai/dsh')
-  if (at > 0) candidates.push(p.slice(0, at + '/@deepseek-ai/dsh'.length))
-  for (const dir of candidates) {
-    const pkg = dir.endsWith('/package.json') ? dir : path.join(dir, 'package.json')
+  if (at > 0) candidates.push(p.slice(0, at + '/@deepseek-ai/dsh'.length) + '/package.json')
+  // 传的是安装根（…/resources 或 …/resources/app）时，宿主挂在 app/dsh 下；
+  // 根目录自己的 package.json 不是解析基准。上一版直接取 root/package.json，
+  // 于是 base 静默失效，把 24 个 @deepseek-ai/* 条目全伪报成解析失败。
+  for (const suffix of [
+    'node_modules/@deepseek-ai/dsh/package.json',
+    'dsh/node_modules/@deepseek-ai/dsh/package.json',
+    'app/node_modules/@deepseek-ai/dsh/package.json',
+    'app/dsh/node_modules/@deepseek-ai/dsh/package.json',
+  ]) {
+    candidates.push(p + '/' + suffix)
+  }
+  candidates.push(p + '/package.json', path.dirname(p) + '/package.json')
+  for (const pkg of candidates) {
     if (exists(pkg)) return pkg
   }
   return null
@@ -59,7 +83,7 @@ function requireBases(home) {
     const pkg = path.join(home, 'profiles', profile, 'package.json')
     if (exists(pkg)) list.push(pkg)
   }
-  const installDir = process.env.DSH_INSTALL_DIR
+  const installDir = installRootFlag() || process.env.DSH_INSTALL_DIR
   if (installDir) {
     const base = installDirBase(installDir)
     if (base) list.push(base)
@@ -134,25 +158,67 @@ const bases = requireBases(DSH_HOME)
 console.log('解析基准 :', bases.length ? bases.join(', ') : '（没找到宿主 package.json）')
 
 const rows = readEntries(fs.readFileSync(presetFile, 'utf8'))
-const required = [] // 能为 null 的 name 是相对路径 / cordis 组，跳过
+// 宿主内置包（@deepseek-ai/*）只有宿主那棵树能解析，且子路径名要走宿主的
+// ESM 解析（`…/subagent-control/list-agents` 这类不在 package.json 的 exports
+// 里，require 条件解析不到，但宿主仍能装载）。所以它们解析不到时只列为提示：
+// 是否可用由宿主版本与兼容策略决定，preset-declare.json 才是权威结论。
+const hostBaseFound = bases.some((base) => {
+  try { createRequire(base).resolve('@deepseek-ai/dsh-tools'); return true } catch { return false }
+})
+const skippedHostRows = []
+const hostWarnings = []
+const required = [] // 本插件拥有的行：解析不到就是真缺口
+let skippedDisabled = 0
 for (const row of rows) {
   const name = row.name
   if (!name || name.startsWith('.') || name.startsWith('cordis:')) continue
+  // 宿主审计同样跳过 disabled 行，这里保持一致，否则会把有意停用的行报成缺包。
+  if (row.disabled === true) {
+    skippedDisabled += 1
+    continue
+  }
+  if (!hostBaseFound && name.startsWith('@deepseek-ai/')) {
+    skippedHostRows.push(row)
+    continue
+  }
   let ok = false
   for (const base of bases) {
     try { createRequire(base).resolve(name); ok = true; break } catch { /* next base */ }
   }
-  if (!ok) required.push(row)
+  if (ok) continue
+  if (name.startsWith('@deepseek-ai/')) hostWarnings.push(row)
+  else required.push(row)
 }
 
+// 包能解析 ≠ 包内导入齐全。ESM 静态导入要到求值才解析，缺文件会抛
+// ERR_MODULE_NOT_FOUND，宿主把该条目记成 `never started` 并让整份预设
+// registered-broken；只做 resolve 的自检在这里会报假 HEALTHY。
+const pluginRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..')
+const graphGaps = findMissingRelativeImports(path.join(pluginRoot, 'lib'))
+
 const active = required.filter((r) => r.disabled !== true)
-console.log('\n条目总数 :', rows.length)
+console.log('\n条目总数 :', rows.length, skippedDisabled ? `（停用 ${skippedDisabled} 行不校验）` : '')
+if (skippedHostRows.length > 0) {
+  console.log(`宿主内置包: 未找到宿主解析基准，跳过 ${skippedHostRows.length} 个 @deepseek-ai/* 条目`)
+  console.log('            （--install-root <…/resources 或 …/resources/app> 或 DSH_INSTALL_DIR 可一并校验）')
+}
 if (required.length === 0) {
   console.log('解析失败 : 无')
 } else {
   for (const r of required) {
     console.log(`解析失败 : id=${r.id}  name=${r.name}  disabled=${r.disabled === true}`)
   }
+}
+if (graphGaps.length === 0) {
+  console.log('导入图缺文件: 无')
+} else {
+  for (const gap of graphGaps) {
+    console.log(`导入图缺文件: ${gap.file} -> ${gap.specifier}  （ESM 求值期报错，宿主记 never started）`)
+  }
+}
+if (hostWarnings.length > 0) {
+  console.log(`宿主内置包未解析: ${hostWarnings.length} 个（子路径/版本由宿主裁定，不计入结论）`)
+  for (const r of hostWarnings) console.log(`  · id=${r.id}  name=${r.name}`)
 }
 
 if (exists(declareFile)) {
@@ -165,9 +231,14 @@ if (exists(declareFile)) {
 }
 
 console.log('')
-if (active.length) {
-  console.log('结果: ACTIVE BROKEN —— 上面这些条目解析不到，整份预设会被标记 registered-broken，')
-  console.log('      模式下拉里就没有「红队模式」。把 name 改成实际安装的包名，或给它加 disabled: true。')
+if (active.length || graphGaps.length) {
+  console.log('结果: ACTIVE BROKEN —— 整份预设会被标记 registered-broken，模式下拉里就没有「红队模式」。')
+  if (active.length) {
+    console.log('      解析不到的条目：把 name 改成实际安装的包名，或给它加 disabled: true。')
+  }
+  if (graphGaps.length) {
+    console.log('      包内相对导入指向不存在的文件：补回缺的文件（或改导入路径）再重启宿主。')
+  }
   process.exit(2)
 }
 console.log('结果: HEALTHY —— 没有活跃的缺失条目。托盘完全退出宿主再启动，「红队模式」会出现在模式下拉里。')
