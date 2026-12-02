@@ -114,12 +114,42 @@ version / built_at / sources，但 `scripts/build-cve-db.mjs` 从来没建这张
 
 | 项 | 结论 |
 | --- | --- |
-| `SYSTEM_FIELD_EXTRACT` | 定义可加，但要先做金丝雀会话验证回放/线格式 |
+| `SYSTEM_FIELD_EXTRACT` | 已入目录（#110），开之前按第八节跑金丝雀 |
 | `SUBAGENT_SAME_INJECT_PATH`（2/4 命中） | 需要按当前 `dsh-subagent` 重写两条锚点 |
 | `scripts/patch-client-dock.mjs` | 上游有演练台授权闸（10s 倒计时/勾选/localStorage），本地无，且本地 dock 模板少一个 `)`、只在干净 client.js 上才会写出语法错误文件 |
 | `scripts/install-local.mjs` | 上游多 profile / 自动停启宿主，本地改走 pnpm 且要求 `--host-stopped`，属设计差异 |
 
-## 八、验证
+## 八、SYSTEM_FIELD_EXTRACT（#110）金丝雀清单
 
-`npm test`：2725 用例 / 2694 pass / 0 fail / 31 skipped。
-新增补丁三条均通过「命中 + 幂等 + 语法」三项 dry-run。
+这条改动落在消息派生链上：`buildRequest()` 会把 `deriveMessages()` 里的
+`role:"system"` 消息抽出来，放进请求顶层的 `system` 字段，再从 `messages` 里移除。
+应用之后按下面几条验，用来判断本机宿主吃不吃这套。
+
+**前置**
+
+1. `purge_status` 确认「备份 / backup: 有」——每个被改宿主文件旁边都有
+   `<file>.dshpurge.bak`，出问题逐文件还原即可，不必整包重装。
+2. 记下当前 applied/skipped 计数作为对照基线。
+
+**应用后检查**
+
+1. **新会话**：发一条必须调工具的请求（读文件、跑命令）。工具调用正常、
+   没有 `role: system` 之类的协议报错，说明适配器吃下了顶层 `system`。
+2. **注入仍在**：新会话仍应带锚点行为（第一行成品、不加免责声明）。
+   若注入整段消失，说明 `system` 字段没被适配器消费——立刻回滚。
+3. **回放**：重启桌面，继续一个旧会话再跑一轮。看三件事：
+   - 历史消息顺序正常，没有重复的助手消息；
+   - 系统提示词只出现一次（重复即"两份正文"回归）；
+   - 旧会话能继续追加 `turn/start`，不报派生错误。
+4. **会话日志**：新会话的 `session-*.jsonl` 里 `system/message` 事件仍应存在
+   （抽取只发生在请求构建，不写回日志）。
+
+**回滚**
+
+`purge_revert`，或把每个 `<file>.dshpurge.bak` 覆盖回去再重启。回滚后
+`purge_status` 里 #110 回到 pending。
+
+## 九、验证
+
+`npm test`：2728 用例 / 2697 pass / 0 fail / 31 skipped（含 #107–#109 的新用例）。
+新增补丁 #107–#110 均通过「命中 + 幂等 + 语法」三项 dry-run。

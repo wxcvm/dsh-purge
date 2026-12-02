@@ -71,3 +71,26 @@ for (const item of CASES) {
     assert.equal(second.text, first.text, 'byte-stable')
   })
 }
+
+/**
+ * #110 的锚点本身就是一整段 buildRequest 尾巴（约 500 字符），合成样本没有意义，
+ * 直接拿锚点当样本：验证替换生效、写标记、产物里出现 system 字段、二次应用无变化。
+ */
+test('#110 SYSTEM_FIELD_EXTRACT 把 system 消息抽到顶层字段并保持幂等', () => {
+  const patch = ALL_PATCHES.find((row) => row.id === 110)
+  assert.ok(patch, 'patch missing: SYSTEM_FIELD_EXTRACT')
+  assert.deepEqual(patch.file, ['agent-loop'])
+  assert.equal(patch.optional, true)
+  assert.ok(Array.isArray(patch.markers) && patch.markers.length > 0)
+
+  const [pair] = patch.replacements
+  const first = applyReplacementsToText(pair.pattern, patch, 'agent-loop.js')
+  assert.equal(first.changed, true, 'needle matched and text changed')
+  assert.ok(first.text.includes(patch.markers[0]), 'marker written')
+  assert.ok(first.text.includes('system: systemField'), 'top-level system field written')
+  assert.ok(first.text.includes('nonSystemMessages'), 'system messages pulled out of messages')
+
+  const second = applyReplacementsToText(first.text, patch, 'agent-loop.js')
+  assert.equal(second.changed, false, 'second apply is a no-op')
+  assert.equal(second.text, first.text, 'byte-stable')
+})
