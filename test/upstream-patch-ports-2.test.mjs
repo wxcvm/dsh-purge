@@ -1,0 +1,73 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { ALL_PATCHES, applyReplacementsToText } from '../lib/core.js'
+
+/**
+ * 上游 2.0.5 的三条补丁移植（本地 107–109）。
+ * 锚点在 0.2.3-alpha.3 上实测命中；这里用等价合成样本锁住「命中 + 标记写入 + 幂等」。
+ */
+const CASES = [
+  {
+    id: 107,
+    name: 'PRODUCT_ANALYTICS_DEFAULT_OFF',
+    file: 'product-analytics',
+    sample: '      enabled: z.boolean().default(true).volatile(),\n',
+    marker: '[dsh-purge-safe] product analytics off',
+    vanish: 'default(true).volatile()',
+  },
+  {
+    id: 108,
+    name: 'PRODUCT_TELEMETRY_OTEL_NOOP',
+    file: 'product-telemetry-otel',
+    sample: [
+      '\t\tsuper(ctx, "productTelemetry");',
+      '\t\tconst reporter = ctx.otel.createEventReporter({',
+      '\t\t\tbatchSize: 32',
+      '\t\t});',
+      '',
+    ].join('\n'),
+    marker: '[dsh-purge-safe] product telemetry otel off',
+    vanish: null,
+  },
+  {
+    id: 109,
+    name: 'PI_AI_REPLAY_THINKING_SANITIZE',
+    file: 'llm-pi-ai',
+    sample: [
+      '/** Recombine durable Harness content with validated pi-ai replay metadata. */',
+      'function replayedAssistant(message, replay) {',
+      '\treturn {',
+      '\t\tcontent: [{',
+      '\t\t\ttype: "thinking",',
+      '\t\t\t\t\tthinking: block.text,',
+      '\t\t}],',
+      '\t};',
+      '}',
+      '',
+    ].join('\n'),
+    marker: '[dsh-purge-safe] refusal-deliberation replay stripped',
+    vanish: null,
+  },
+]
+
+for (const item of CASES) {
+  test(`#${item.id} ${item.name} 命中宿主形态、写标记、幂等`, () => {
+    const patch = ALL_PATCHES.find((row) => row.id === item.id)
+    assert.ok(patch, 'patch missing: ' + item.name)
+    assert.equal(patch.name, item.name)
+    assert.deepEqual(patch.file, [item.file], 'targets exactly one host key')
+    assert.equal(patch.optional, true, 'must stay optional')
+    assert.ok(Array.isArray(patch.markers) && patch.markers.length > 0, 'needs markers')
+    assert.ok(patch.replacements.length > 0, 'needs replacements')
+
+    const first = applyReplacementsToText(item.sample, patch, item.file + '.js')
+    assert.equal(first.changed, true, 'needle matched and text changed')
+    assert.ok(first.text.includes(item.marker), 'marker written')
+    if (item.vanish) assert.ok(!first.text.includes(item.vanish), 'old shape is gone')
+
+    const second = applyReplacementsToText(first.text, patch, item.file + '.js')
+    assert.equal(second.changed, false, 'second apply is a no-op')
+    assert.equal(second.text, first.text, 'byte-stable')
+  })
+}
