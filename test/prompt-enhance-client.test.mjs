@@ -180,6 +180,11 @@ function dockHarness(browserClient, fetchImpl, sessionId = 'session-42') {
   const props = { sessionId };
   const context = {
     React,
+    /* 组件用的是解构出来的 hooks（模块工厂顶部 `const { useState, ... } = react`），
+       不是 React.useState —— 外壳作用域里没有 React 这个绑定。 */
+    useState: React.useState,
+    useRef: React.useRef,
+    useEffect: React.useEffect,
     h: (type, props, children) => ({ type, props: props || {}, children: children === undefined ? [] : [children] }),
     enhanceReducer: browserClient.enhanceReducer,
     requestEnhance: browserClient.requestEnhance,

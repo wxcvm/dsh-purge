@@ -38,10 +38,27 @@ test('草稿读写走会话侧通道，不依赖宿主不提供的 slot props', 
   assert.ok(bundle.includes('hostSetDraft(sessionId, text)'), '写回应走 hostSetDraft')
 })
 
-test('inject 声明包含 sessions', () => {
+test('根 inject 不额外声明 sessions', () => {
+  /* 组件改用模块级 liveDraft/hostSetDraft，不再碰 ctx.sessions。
+     根 inject 多声明一个宿主服务只会增加插件激活失败的风险。 */
   const m = bundle.match(/const inject = (\[[^\]]*\]);/)
   assert.ok(m, 'inject 声明缺失')
-  assert.ok(m[1].includes('"sessions"'), 'inject 必须声明 sessions：' + m[1])
+  assert.ok(!m[1].includes('"sessions"'), '根 inject 不应声明 sessions：' + m[1])
+})
+
+test('增强组件不得引用 React.*：外壳模块作用域里没有这个标识符', () => {
+  /* 模块工厂顶部只有 `let react = require("react")` 与解构出来的
+     useState/useRef/useEffect/Component，没有 `React` 这个绑定。
+     组件里写 React.useState 会在渲染时抛 ReferenceError，
+     再被错误边界吞成 return null —— 按钮从此永不出现、且不报任何错。 */
+  const at = bundle.indexOf('function PurgePromptEnhanceDock(props) {')
+  const end = bundle.indexOf('class PurgePromptEnhanceSafe', at)
+  assert.ok(at > 0 && end > at, '增强组件源码应在打包产物里')
+  const body = bundle.slice(at, end)
+  const offenders = body.match(/React\.(useState|useRef|useEffect|Component|createElement)/g) || []
+  assert.deepEqual(offenders, [], '组件内不得出现 ' + offenders.join(', '))
+  assert.ok(/\buseState\(/.test(body), '应使用解构出来的 useState')
+  assert.ok(/extends Component\b/.test(body) === false, '错误边界在同文件后面单独定义')
 })
 
 test('槽位内套错误边界，渲染失败整块消失', () => {

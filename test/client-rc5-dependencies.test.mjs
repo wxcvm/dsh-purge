@@ -22,6 +22,6 @@ test('conversation module remains declared while the bundled UI requires uiConve
   const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   /* inject 里多声明的 sessions 是宿主服务，不是客户端模块依赖；
      uiConversation 必须仍在，且两者都不能被误删。 */
-  assert.match(client, /const inject = \["slots", "locale", "uiConversation", "sessions"\]/)
+  assert.match(client, /const inject = \["slots", "locale", "uiConversation"\]/)
   assert.ok(clientPackages.includes('@deepseek-ai/dsh-client-ui-conversation'))
 })

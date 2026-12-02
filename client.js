@@ -44,14 +44,19 @@ window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: (
 		}
 		if (response.status === 404) {
 			const text = localFallbackRewrite(draft);
-			return text ? { ok: true, state: "undo", text, degraded: true, code: "ROUTE_MISSING" }
-				: { ok: false, state: "error", text: "", code: "ROUTE_MISSING" };
+			return text ? { ok: true, state: "undo", text, degraded: true, code: "ROUTE_MISSING",
+				message: "增强路由未安装（宿主未提供模型服务），已本地机械扩写。" }
+				: { ok: false, state: "error", text: "", code: "ROUTE_MISSING", message: "增强路由未安装。" };
 		}
 		let payload = null;
 		try { payload = await response.json(); }
 		catch { return { ok: false, state: "error", text: "", code: "BAD_JSON" }; }
 		if (!response.ok || payload?.ok !== true) {
-			return { ok: false, state: "error", text: "", code: String(payload?.code ?? "HTTP_" + response.status) };
+			/* 服务端会把人类可读原因放在 message 里（未提供模型服务 / 没有可用模型 等），
+			   只回 code 的话用户在按钮上只能看到 UNAVAILABLE 这种机器码。 */
+			const message = typeof payload?.message === "string" ? payload.message
+				: typeof payload?.error === "string" ? payload.error : "";
+			return { ok: false, state: "error", text: "", code: String(payload?.code ?? "HTTP_" + response.status), message };
 		}
 		if (payload.unchanged === true) return { ok: true, state: "idle", text: "", code: "UNCHANGED" };
 		const text = String(payload.text ?? "");
@@ -616,9 +621,9 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "af643de15db56a8d";
+		const CLIENT_BUILD_ID = "1166e6220cf26715";
 		const name = "dsh-purge";
-		const inject = ["slots", "locale", "uiConversation", "sessions"];
+		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
 		let translate = (key) => key;
 		function useT() {
@@ -31382,21 +31387,21 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 		function PurgePromptEnhanceDock(props) {
 			const sessionId = String(props?.sessionId || currentSessionId(rewindSessions) || "");
 
-			const [draft, setDraft] = React.useState(() => liveDraft(sessionId));
-			const [enhanceState, setEnhanceState] = React.useState("idle");
-			const [mode, setMode] = React.useState("");
-			const [undoDraft, setUndoDraft] = React.useState(null);
-			const [statusText, setStatusText] = React.useState("");
-			const abortRef = React.useRef(null);
-			const draftRef = React.useRef(draft);
-			const sessionRef = React.useRef(sessionId);
+			const [draft, setDraft] = useState(() => liveDraft(sessionId));
+			const [enhanceState, setEnhanceState] = useState("idle");
+			const [mode, setMode] = useState("");
+			const [undoDraft, setUndoDraft] = useState(null);
+			const [statusText, setStatusText] = useState("");
+			const abortRef = useRef(null);
+			const draftRef = useRef(draft);
+			const sessionRef = useRef(sessionId);
 			draftRef.current = draft;
 			sessionRef.current = sessionId;
 			const busy = enhanceState === "busy";
 			const transition = (action) => setEnhanceState((current) => enhanceReducer(current, action));
 
 			/* 槽位 props 不含草稿，只能订阅输入框快照与当前会话。 */
-			React.useEffect(() => {
+			useEffect(() => {
 				setDraft(liveDraft(sessionId));
 				const offs = [];
 				const watch = (store) => {
@@ -31418,7 +31423,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				};
 			}, [sessionId]);
 
-			React.useEffect(() => {
+			useEffect(() => {
 				setEnhanceState("idle");
 				setUndoDraft(null);
 				setStatusText("");
@@ -31429,7 +31434,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				};
 			}, [sessionId]);
 
-			if (!sessionId) return null;
+			/* 不因解析不到会话就整块不渲染：按钮本身是发现入口，
+			   渲染成禁用态也比"什么都没有"好排查。 */
+			const sessionReady = sessionId !== "";
 
 			/* 写回一律走宿主会话通道；失败如实提示，不假装成功。 */
 			const writeDraft = (text) => {
@@ -31438,7 +31445,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				return ok;
 			};
 
-			const canEnhance = !busy && draft.trim().length > 0;
+			const canEnhance = sessionReady && !busy && draft.trim().length > 0;
 			const undoAvailable = !busy && enhanceState === "undo" && undoDraft
 				&& draft === undoDraft.after;
 
@@ -31466,7 +31473,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 							setStatusText("");
 							transition({ type: "reset" });
 						} else {
-							setStatusText("增强失败：" + String(result.code || "UNKNOWN"));
+							setStatusText("增强失败：" + String(result.message || result.code || "UNKNOWN"));
 							transition({ type: "failure" });
 						}
 						return;
@@ -31527,7 +31534,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			const title = [
 				"提示词增强 · 模式：" + (MODE_LABEL[mode] || "自动"),
 				statusText || (canEnhance ? "点击增强当前草稿" : "先在输入框写点内容"),
-				"右键切换模式",
+				"右键切换模式（自动 / 官方 / 红队）",
 			].join("\n");
 
 			const iconPath = enhanceState === "undo"
@@ -31540,21 +31547,34 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				"data-state": enhanceState,
 				"aria-label": "提示词增强",
 				title,
-				disabled: !canEnhance && !undoAvailable,
-				onClick: undoAvailable ? handleUndo : handleEnhance,
+				"aria-disabled": !(canEnhance || undoAvailable) ? "true" : undefined,
+				/* 返回 handleEnhance 的 Promise：React 会忽略返回值，
+				   但测试与外部调用方可以 await，避免误判"没反应"。 */
+				onClick: () => (undoAvailable ? handleUndo() : canEnhance ? handleEnhance() : undefined),
+				/* 右键切模式：必须在任何状态下都能触发，所以按钮不能用 disabled。 */
 				onContextMenu: (e) => {
-					if (busy) return;
 					e.preventDefault();
+					e.stopPropagation();
+					if (busy) return;
 					setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
 				},
 				style: {
 					appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
-					width: 28, height: 28, padding: 0, border: 0, borderRadius: 8,
-					background: "transparent", cursor: canEnhance || undoAvailable ? "pointer" : "default",
-					opacity: canEnhance || undoAvailable ? 1 : 0.45,
+					width: 28, height: 28, padding: 0, borderRadius: 8,
+					/* 常驻可见：透明背景 + 弱色会让用户根本找不到这枚按钮。
+					   给出底色与描边，禁用态只降低对比度、不隐藏。 */
+					border: "1px solid " + (enhanceState === "undo"
+						? "var(--dsw-alias-brand-primary, #4d6bfe)"
+						: "var(--dsw-alias-border-l1, rgba(148,163,184,0.45))"),
+					background: enhanceState === "undo"
+						? "color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 16%, transparent)"
+						: "var(--dsw-alias-bg-layer-2, rgba(148,163,184,0.10))",
+					cursor: canEnhance || undoAvailable ? "pointer" : "default",
 					color: enhanceState === "error" ? "var(--dsw-alias-state-error, #d93025)"
 						: enhanceState === "undo" ? "var(--dsw-alias-brand-primary, #4d6bfe)"
-							: "var(--dsw-alias-label-secondary, currentColor)",
+							: canEnhance ? "var(--dsw-alias-label-primary, currentColor)"
+								: "var(--dsw-alias-label-secondary, currentColor)",
+					opacity: canEnhance || undoAvailable ? 1 : 0.62,
 				},
 			}, h("svg", {
 				viewBox: "0 0 20 20", width: 18, height: 18, "aria-hidden": "true",
