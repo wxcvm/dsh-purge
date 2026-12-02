@@ -33,10 +33,19 @@ const applied = available && MARKERS.every((marker) => hostText.includes(marker)
 
 const patchedText = () => {
   let text = hostText;
+  let hits = 0;
   for (const patch of patches) {
     for (const replacement of patch.replacements) {
-      assert.ok(text.includes(replacement.pattern), `#${patch.id} pattern 没命中`);
+      // 同一个补丁可以有多条锚点（老宿主 / 新宿主各一份文本），命中的那条生效即可。
+      if (!text.includes(replacement.pattern)) continue;
+      hits += 1;
       text = text.split(replacement.pattern).join(replacement.replace);
+    }
+  }
+  assert.ok(hits > 0, "escalation pattern 一条都没命中");
+  for (const patch of patches) {
+    for (const replacement of patch.replacements) {
+      assert.ok(!text.includes(replacement.pattern), `#${patch.id} 打完还留着 pattern，替换没生效`);
     }
   }
   return text;
@@ -58,19 +67,21 @@ test("escalation 补丁：#13/#94 都已登记，且只作用于 escalation 文�
   }
 });
 
-test("escalation 补丁：pattern 必须在当前宿主文件里原样命中", { skip: available ? false : "宿主目录不在" }, () => {
+test("escalation 补丁：至少一条 pattern 必须在当前宿主文件里原样命中", { skip: available ? false : "宿主目录不在" }, () => {
   // 宿主已经打过这两条时，pattern 已经不存在了——那条路径由下面的 markers / 行为测试守。
   if (applied) {
     for (const marker of MARKERS) assert.ok(hostText.includes(marker), `缺 marker：${marker}`);
     return;
   }
   for (const patch of patches) {
-    for (const [index, replacement] of patch.replacements.entries()) {
-      assert.ok(
-        hostText.includes(replacement.pattern),
-        `#${patch.id} ${patch.name} 第 ${index + 1} 条 pattern 没命中 dsh-sandbox/lib/index.js——版本漂移，补丁会静默 skipped`,
-      );
-    }
+    // 已经打上的补丁：pattern 按定义就不在了，改由 marker 守。
+    if (patch.markers.some((marker) => hostText.includes(marker))) continue;
+    // 变体锚点：老版本的原文在升版后作废是正常的，只要有一条对得上当前宿主。
+    const hits = patch.replacements.filter((replacement) => hostText.includes(replacement.pattern));
+    assert.ok(
+      hits.length > 0,
+      `#${patch.id} ${patch.name} 全部 pattern 都没命中 dsh-sandbox/lib/index.js——版本漂移，补丁会静默 skipped`,
+    );
   }
 });
 
