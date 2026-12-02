@@ -40,7 +40,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: (
 				signal: options.signal,
 			});
 		} catch (error) {
-			return { ok: false, state: "error", text: "", code: String(error?.name === "AbortError" ? "ABORTED" : "NETWORK") };
+			if (error?.name === "AbortError") return { ok: false, state: "error", text: "", code: "ABORTED" };
+			const fallback = localFallbackRewrite(draft);
+			return fallback
+				? { ok: true, state: "undo", text: fallback, degraded: true, code: "DEGRADED",
+					message: "请求失败（" + String(error?.message || "NETWORK") + "），已本地机械扩写。" }
+				: { ok: false, state: "error", text: "", code: "NETWORK", message: String(error?.message || "NETWORK") };
 		}
 		if (response.status === 404) {
 			const text = localFallbackRewrite(draft);
@@ -50,13 +55,23 @@ window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: (
 		}
 		let payload = null;
 		try { payload = await response.json(); }
-		catch { return { ok: false, state: "error", text: "", code: "BAD_JSON" }; }
+		catch {
+			const fallback = localFallbackRewrite(draft);
+			return fallback
+				? { ok: true, state: "undo", text: fallback, degraded: true, code: "DEGRADED",
+					message: "服务端返回不是 JSON，已本地机械扩写。" }
+				: { ok: false, state: "error", text: "", code: "BAD_JSON", message: "服务端返回不是 JSON。" };
+		}
 		if (!response.ok || payload?.ok !== true) {
-			/* 服务端会把人类可读原因放在 message 里（未提供模型服务 / 没有可用模型 等），
-			   只回 code 的话用户在按钮上只能看到 UNAVAILABLE 这种机器码。 */
-			const message = typeof payload?.message === "string" ? payload.message
-				: typeof payload?.error === "string" ? payload.error : "";
-			return { ok: false, state: "error", text: "", code: String(payload?.code ?? "HTTP_" + response.status), message };
+			/* 服务端会把人类可读原因放在 message 里（未提供模型服务 / 没有可用模型 等）。
+			   模型链路不可用时降级为本地机械扩写：按钮必须按下去有结果，
+			   而不是只回一串机器码让用户无从下手。 */
+			const reason = String(payload?.message || payload?.error || payload?.code || ("HTTP_" + response.status));
+			const fallback = localFallbackRewrite(draft);
+			return fallback
+				? { ok: true, state: "undo", text: fallback, degraded: true, code: "DEGRADED",
+					message: "模型增强不可用（" + reason + "），已本地机械扩写。" }
+				: { ok: false, state: "error", text: "", code: "DEGRADED", message: reason };
 		}
 		if (payload.unchanged === true) return { ok: true, state: "idle", text: "", code: "UNCHANGED" };
 		const text = String(payload.text ?? "");
@@ -621,7 +636,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "1166e6220cf26715";
+		const CLIENT_BUILD_ID = "52a7c0fc9504ff48";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -31492,7 +31507,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 						return;
 					}
 					setStatusText(result.degraded
-						? "路由不可用：已本地机械扩写（未调用模型）" : "已增强");
+						? String(result.message || "已本地机械扩写（未调用模型）") : "已增强");
 					transition({ type: "success" });
 				} catch (err) {
 					if (abortRef.current !== ctrl) return;

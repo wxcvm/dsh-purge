@@ -287,8 +287,11 @@ test('generateRewrite assembles text from plain stream chunks', async () => {
   const llm = {
     stream() {
       return (async function* () {
-        yield { type: 'text', text: body.slice(0, 12) }
-        yield { type: 'text', text: body.slice(12) }
+        /* 先来一段推理，再出正文：推理块也叫 text，必须被丢弃。 */
+        yield { type: 'reasoning-delta', index: 0, text: '先想一想这个草稿要什么。' }
+        yield { type: 'block-start', index: 1, blockType: 'text' }
+        yield { type: 'text-delta', index: 1, text: body.slice(0, 12) }
+        yield { type: 'text-delta', index: 1, text: body.slice(12) }
         yield { type: 'finish', reason: { kind: 'stop' } }
       })()
     },
@@ -298,4 +301,5 @@ test('generateRewrite assembles text from plain stream chunks', async () => {
   })
   assert.equal(result.kind, 'enhanced')
   assert.match(result.text, /把登录流程理清/)
+  assert.ok(!result.text.includes('先想一想'), '推理增量不得混进正文')
 })

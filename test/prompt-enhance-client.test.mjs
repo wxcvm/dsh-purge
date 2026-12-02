@@ -74,29 +74,38 @@ test('UNCHANGED keeps the draft and returns to idle', async () => {
   assert.equal(result.text, '');
 });
 
-test('server failures surface their code and never rewrite the draft', async () => {
+test('a model-side failure degrades to the local rewrite and says why', async () => {
+  /* 增强按钮不是必需品，但它必须"按下去有结果"。模型链路挂了就本地机械扩写，
+     把服务端原因原样带进 message，而不是只回一个 TIMEOUT 让用户无从下手。 */
   const result = await requestEnhance({
-    fetchImpl: ok({ ok: false, code: 'TIMEOUT', message: '超时' }, 504),
+    fetchImpl: ok({ ok: false, code: 'TIMEOUT', message: '模型超时' }, 504),
     baseUrl: 'http://x',
-    draft: 'x',
+    draft: '整理当前计划',
   });
-  assert.equal(result.ok, false);
-  assert.equal(result.state, 'error');
-  assert.equal(result.code, 'TIMEOUT');
-  assert.equal(result.text, '');
+  assert.equal(result.ok, true);
+  assert.equal(result.state, 'undo');
+  assert.equal(result.degraded, true);
+  assert.equal(result.code, 'DEGRADED');
+  assert.match(result.text, /^目标：整理当前计划/);
+  assert.match(result.message, /模型超时/);
+  assert.match(result.message, /本地机械扩写/);
 });
 
 test('network errors, aborts, bad json and empty results are distinguished', async () => {
   const boom = async () => { throw new Error('offline'); };
-  assert.equal((await requestEnhance({ fetchImpl: boom, baseUrl: 'http://x', draft: 'x' })).code, 'NETWORK');
+  const network = await requestEnhance({ fetchImpl: boom, baseUrl: 'http://x', draft: 'x' });
+  assert.equal(network.code, 'DEGRADED', 'a dead endpoint still yields a local rewrite');
+  assert.equal(network.degraded, true);
 
   const abort = async () => { const error = new Error('aborted'); error.name = 'AbortError'; throw error; };
-  assert.equal((await requestEnhance({ fetchImpl: abort, baseUrl: 'http://x', draft: 'x' })).code, 'ABORTED');
+  assert.equal((await requestEnhance({ fetchImpl: abort, baseUrl: 'http://x', draft: 'x' })).code, 'ABORTED',
+    'an explicit abort must never be rewritten');
 
   const badJson = async () => ({ ok: true, status: 200, json: async () => { throw new Error('nope'); } });
-  assert.equal((await requestEnhance({ fetchImpl: badJson, baseUrl: 'http://x', draft: 'x' })).code, 'BAD_JSON');
+  assert.equal((await requestEnhance({ fetchImpl: badJson, baseUrl: 'http://x', draft: 'x' })).code, 'DEGRADED');
 
-  assert.equal((await requestEnhance({ fetchImpl: ok({ ok: true, text: '' }), baseUrl: 'http://x', draft: 'x' })).code, 'EMPTY_RESULT');
+  assert.equal((await requestEnhance({ fetchImpl: ok({ ok: true, text: '' }), baseUrl: 'http://x', draft: 'x' })).code, 'EMPTY_RESULT',
+    'an empty model result is a real failure, not a degrade');
 });
 
 const clientSource = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
@@ -247,7 +256,7 @@ test('the enhance button labels a 404 as local fallback rather than model succes
   assert.match(harness.writes[0], /^目标：整理当前计划/);
   const title = titleOf(harness.render());
   assert.match(title, /本地机械扩写/);
-  assert.match(title, /未调用模型/);
+  assert.match(title, /模型增强不可用|未提供模型服务/);
   assert.ok(!title.includes('已增强'));
   assert.equal(stateOf(harness.tree()), 'undo', 'local fallback remains undoable');
 });
