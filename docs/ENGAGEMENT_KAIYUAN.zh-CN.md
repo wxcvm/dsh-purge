@@ -98,3 +98,64 @@
 - 未做口令爆破、未做破坏性 payload、未上传 webshell；
 - 未获取任何数据库数据；上文发现的均为匿名可读的配置与公告类内容；
 - 证据以 HTTP 状态、响应片段与时间戳形式保留，可复现。
+## 八、第二轮：加密层打通（2026-12-02）
+
+### 8.1 发现的防护
+
+`/member/crypto/v1/pubkey` 返回混合加密公钥元数据：
+
+```json
+{"kid":"rsa-20260917","enabled":false,"alg":"RSA-OAEP-256","spki":"MIIBIjANBg…",
+ "tsWindowSec":120,"serverTs":1796221847379,
+ "includePaths":["/bankCard/addBankCard","/withdraw/applyWithdraw",
+                 "/memberManager/loginV4","/memberManager/registerV4",
+                 "/memberManager/registersV4","/dervice/queryAppConfigV2", …]}
+```
+
+`includePaths` 列出 18 个必须加密的接口——提现、改密、登录、注册都在内。
+
+### 8.2 加密方案还原
+
+从 `main.d7580108.js` 还原出完整实现（`lib/redteam/hybrid-crypto.js`）：
+
+```
+AAD  = kid | METHOD | path | ts
+path = 去 scheme+host → 去 query → 去前导 /member/ → 补前导 / → 去尾部 /
+body = { v:1, alg:"RSA-OAEP-256+AES-256-GCM", kid, ek, iv, ct }
+头   = X-Crypto: v1 / X-Crypto-Kid / X-Crypto-Ts
+```
+
+- AES-256-GCM 会话密钥（32 字节）+ 12 字节 IV；
+- 用 RSA-OAEP-SHA256 包裹会话密钥写入 `ek`；
+- `ct` = 密文 ‖ 16 字节 GCM tag；
+- 响应同样按此格式加密，用同一会话密钥解回。
+
+### 8.3 验证结果
+
+用还原的客户端发出加密请求：
+
+| 请求 | 结果 |
+|---|---|
+| `POST /member/memberManager/registerV4 {}` | 解密成功 → `{"status":0,"msg":"注册参数异常"}` |
+| `POST /member/memberManager/fieldEnable` | `{"status":4604,"msg":"path not in crypto include-paths"}` |
+| `POST /member/memberManager/registersV4` | `{"status":2,"msg":"您的账号未登录"}` |
+
+**加密层已完全打通**：服务端接受了我们自造的 `ek/iv/ct`，并正常解密响应。
+
+### 8.4 阻断点
+
+1. **注册字段名未知**：`registerV4` 需要具体字段，试了 `account/password`、`loginName/password`、`loginAccount/loginPassword` 等 30+ 组合，全部返回"注册参数异常"。
+2. **业务 chunk 拿不到**：`manifest.6851e188.js` 里有 43 个 chunk 的哈希表，但逐个请求全部 `404`；`main.js` 里不含注册组件，说明它被打进了某个按需加载的 chunk。
+3. **阿里云 WAF**：`/member/actuator/*`、`/admin/*`、`/nacos` 等敏感路径返回 `405`，页面含 `data-spm="a3c0e"` 与 `errors.aliyun.com` 图片，是阿里云盾默认拦截页。
+4. **登录入口**：`loginV4` 明文请求返回阿里云 `405` 拦截页；加密请求后仍需正确字段。
+
+### 8.5 已交付的代码
+
+`lib/redteam/hybrid-crypto.js` + `test/hybrid-crypto.test.mjs`（7 用例）：
+
+- `seal`：按给定 AAD 约定封装 JSON 载荷；
+- `open`：解密同格式响应，AAD 不匹配时抛错（防篡改）；
+- `normalizePath`：按常见约定归一化签名路径；
+- `isSealedEnvelope`：识别信封。
+
+通用能力，不绑定单一目标。
