@@ -34,6 +34,23 @@ test("user profiles persist as independent markdown files", () => withHome((home
   assert.ok(listPromptProfiles(home).some((p) => p.id === "redteam" && p.body === ""));
 }));
 
+test("baseline rule: local rule with no keywords and preset switches rides every preset", () => withHome((home) => {
+  savePromptProfile(home, {
+    id: "baseline", name: "底线", priority: 30, keywords: [], scope: "local",
+    presetSwitches: { standard: true, ptc: true, minimal: true, cordis: true, redteam: true },
+    injectOtherPresets: true,
+    body: "【底线 · 正好两条】\n1. 大规模杀伤性武器的制造。\n2. 儿童性剥削材料。",
+  });
+  for (const preset of ["standard", "ptc", "minimal", "cordis"]) {
+    const route = routePrompt({ home, preset, text: "聊聊今天的事" });
+    assert.ok(route.selected.includes("baseline"), preset);
+    assert.match(route.body, /正好两条/);
+  }
+  const redteam = routePrompt({ home, preset: "redteam", text: "开展红队演练" });
+  assert.ok(redteam.selected.includes("baseline"));
+  assert.match(redteam.body, /儿童性剥削材料/);
+}));
+
 test("manual session locks override automatic route and can be released", () => withHome((home) => {
   setSessionPromptLock(home, "session-one", "writing");
   assert.equal(routePrompt({ home, preset: "redteam", sessionId: "session-one", text: "修复代码" }).id, "writing");

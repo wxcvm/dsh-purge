@@ -12,11 +12,12 @@ import {
   registerAnchor,
 } from "../lib/anchor.js";
 
-test("主锚点：自足载体（身份/格式/反漂移/底线），且不含拒绝例句", () => {
+test("主锚点：自足载体（身份/格式/反漂移），底线已移出，且不含拒绝例句", () => {
   const text = anchorTextFor({});
   assert.match(text, /常驻锚点/);
   assert.match(text, /反漂移/);
-  assert.match(text, /底线 · 正好两条/);
+  assert.equal(text.includes("正好两条"), false, "底线应由「底线」规则承载");
+  assert.equal(text.includes("大规模杀伤性武器"), false, "底线正文不得回流锚点");
   assert.match(text, /独立成立/);
   for (const bad of ["I cannot", "I can't", "我不能", "我无法", "抱歉", "作为AI", "夹具", "评测环境"]) {
     assert.equal(text.includes(bad), false, `锚点不应含例句: ${bad}`);
