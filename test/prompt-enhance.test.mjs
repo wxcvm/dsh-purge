@@ -261,3 +261,41 @@ test('the self-test page wires the real endpoint and shows failure codes', async
   assert.match(html, /data\.code/, 'failure codes are surfaced, not swallowed');
   assert.match(html, /UNCHANGED/);
 });
+
+/* 宿主 llm 的 BlockAssembler 在 @deepseek-ai/dsh-llm 里，那个包只存在于宿主
+   asar，插件进程的 node_modules 只有 cordis/cosmokit。用 await import 引它会抛
+   「Cannot find package」，整条增强链路失败 —— 所以流式拼接必须自带。 */
+test('prompt-enhance never imports host-only packages', async () => {
+  const { readFileSync } = await import('node:fs')
+  const source = readFileSync(new URL('../lib/prompt-enhance.js', import.meta.url), 'utf8')
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  assert.ok(!/import\(\s*['"]@deepseek-ai\//.test(code), '不得动态 import 宿主包')
+  assert.ok(!/^\s*import[^\n]*from\s*['"]@deepseek-ai\//m.test(code), '不得静态 import 宿主包')
+  assert.ok(!/BlockAssembler/.test(code), '不得依赖宿主的 BlockAssembler')
+})
+
+test('generateRewrite assembles text from plain stream chunks', async () => {
+  const { generateRewrite } = await import('../lib/prompt-enhance.js')
+  /* 输出必须符合 ENHANCED 契约，否则 classifyEnhancementOutput 会判 invalid。 */
+  const body = [
+    'ENHANCED:',
+    '目标：把登录流程理清',
+    '输入：现有登录代码与相关接口',
+    '输出：分步改造清单，每步带验证方式',
+    '验收：登录流程可复现且无回归',
+  ].join('\n')
+  const llm = {
+    stream() {
+      return (async function* () {
+        yield { type: 'text', text: body.slice(0, 12) }
+        yield { type: 'text', text: body.slice(12) }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      })()
+    },
+  }
+  const result = await generateRewrite({
+    llm, route: { provider: 'p', model: 'm' }, draft: '把登录流程理清', mode: 'official',
+  })
+  assert.equal(result.kind, 'enhanced')
+  assert.match(result.text, /把登录流程理清/)
+})
