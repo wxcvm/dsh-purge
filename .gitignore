@@ -48,3 +48,6 @@ npm_test_output.log
 # 一次性草稿目录（IP 清单、扫描中间产物等），不进仓库
 .tmp/
 
+# 本机生成产物：图片生成输出、记忆层备份
+dsh-image-gen/
+tmp/
