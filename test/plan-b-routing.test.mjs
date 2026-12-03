@@ -66,11 +66,11 @@ test("bundledDefault=true：主链路组装 三态正确", () => {
   } finally { delete process.env.DSH_HOME; }
 });
 
-test("bundledDefault 不覆盖用户配置：coding 档命中时注入用户档而非默认稿", () => {
+test("bundledDefault 不覆盖用户配置：用户自定义档命中时注入用户档而非默认稿", () => {
   const home = mkHome();
-  savePromptProfile(home, { id: "coding", body: "CODING_UNIQUE_BODY" });
+  savePromptProfile(home, { id: "dev-rule", name: "开发", keywords: ["修复代码"], body: "CODING_UNIQUE_BODY" });
   const r = routePrompt({ home, preset: "standard", text: "帮我修复代码", bundledDefault: true });
-  assert.equal(r.id, "coding");
+  assert.equal(r.id, "dev-rule");
   assert.equal(r.reason, "task-match");
   assert.match(r.body, /CODING_UNIQUE_BODY/);
   // 无命中才走 bundled
@@ -288,7 +288,7 @@ test("modelAdaptive switch controls family guidance for matched ordinary and red
     else process.env.DSH_HOME = previous;
     fs.rmSync(home, { force: true, recursive: true });
   });
-  savePromptProfile(home, { id: "coding", body: "CODE_RULE_SENTINEL" });
+  savePromptProfile(home, { id: "dev-rule", name: "开发", keywords: ["修复代码"], body: "CODE_RULE_SENTINEL" });
   const makeContext = (preset, text) => ({ agent: { session: {
     id: "s-adapt", header: { agentPreset: preset, model: "gpt-6" },
     events: [{ seq: 1, type: "user/message", data: {

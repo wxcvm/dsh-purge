@@ -636,7 +636,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "52a7c0fc9504ff48";
+		const CLIENT_BUILD_ID = "fbc68c68060bf00d";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -7693,7 +7693,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 
 		function PromptProfilesSection({ onRedteam } = {}) {
 			const [profiles, setProfiles] = useState([]);
-			const [selectedId, setActive] = useState("coding");
+			const [selectedId, setActive] = useState("");
 			const [drafts, setDrafts] = useState({});
             const [ruleFilter, setRuleFilter] = useState("");
             const focusNewRule = useRef(null);
@@ -8364,7 +8364,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
                                 drafts[draft.id] ? h("button", { type: "button", disabled: busy,
                                     onClick: () => clearDraft(draft.id) },
                                     currentIsNew ? "放弃新规则" : "恢复已保存的规则") : null,
-                                !["coding", "writing"].includes(draft.id) && !currentIsNew
+                                !currentIsNew
                                     ? h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
                                         onClick: () => { if (window.confirm("删除提示词规则「" + draft.name + "」？"))
                                             void perform("delete", { id: draft.id, expectedRevision: draft._baseRevision }); } }, "删除规则") : null,

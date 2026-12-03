@@ -19,6 +19,8 @@ test("host section callbacks use native session messages and track profile chang
   const ctx = { systemPrompt: { section(spec) { sections.set(spec.name, spec); return () => sections.delete(spec.name); } } };
   registerPromptSections(ctx, { enabled: true, capabilityProtocol: true, postPrompt: "redteam only", postPromptOrder: 5200 });
 
+  savePromptProfile(home, { id: "dev-rule", name: "开发", keywords: ["修复代码"], body: "software engineering guidance." });
+  savePromptProfile(home, { id: "doc-rule", name: "文档", keywords: ["翻译"], body: "writing and translation rules." });
   const session = {
     id: "host-session", header: { agentPreset: "standard" },
     events: [{ seq: 1, type: "user/message",
@@ -29,10 +31,10 @@ test("host section callbacks use native session messages and track profile chang
   assert.equal(sections.get("dshpg-capabilities").text(context), "");
   assert.equal(sections.get("dsh-purge:post").text(context), "");
 
-  savePromptProfile(home, { id: "coding", body: "Updated coding profile." });
+  savePromptProfile(home, { id: "dev-rule", body: "Updated coding profile." });
   assert.equal(sections.get("dsh-purge").text(context), "Updated coding profile.");
 
-  setSessionPromptLock(home, session.id, "writing");
+  setSessionPromptLock(home, session.id, "doc-rule");
   assert.match(sections.get("dsh-purge").text(context), /writing and translation/);
   setSessionPromptLock(home, session.id, "none");
   assert.equal(sections.get("dsh-purge").text(context), "");
@@ -55,6 +57,8 @@ test("host callback child lock overrides the inherited parent task", (t) => {
   });
   const sections = [];
   registerPromptSections({ systemPrompt: { section(spec) { sections.push(spec); } } }, { enabled: true, capabilityProtocol: false });
+  savePromptProfile(home, { id: "dev-rule", name: "开发", keywords: ["修复代码"], body: "software engineering guidance." });
+  savePromptProfile(home, { id: "doc-rule", name: "文档", keywords: ["翻译"], body: "writing and translation rules." });
   const parent = {
     id: "parent", header: { agentPreset: "standard" },
     events: [{ seq: 1, type: "user/message",
@@ -64,7 +68,7 @@ test("host callback child lock overrides the inherited parent task", (t) => {
   const context = { agent: { session: child, ctx: { agents: { get: id => id === "parent" ? { session: parent } : null } } } };
   const own = sections.find(s => s.name === "dsh-purge");
   assert.match(own.text(context), /software engineering/);
-  setSessionPromptLock(home, "child", "writing");
+  setSessionPromptLock(home, "child", "doc-rule");
   assert.match(own.text(context), /writing and translation/);
   setSessionPromptLock(home, "child", "none");
   assert.equal(own.text(context), "");

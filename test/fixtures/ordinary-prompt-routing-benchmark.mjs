@@ -33,18 +33,21 @@ const cases = [
 const parent = realpathSync(tmpdir());
 const home = mkdtempSync(path.join(parent, "purge-ordinary-routing-"));
 const quantile = (values, p) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * p) - 1];
+// 内置「编程开发 / 写作翻译」预设已从产品删除，这里用两条同名口径的局部规则复现同一对比。
+const LABELS = { "code-rule": "coding", "write-rule": "writing" };
 try {
   savePromptProfile(home, { id: "global", scope: "global", enabled: false, body: "" });
   for (const [id, keywords, body] of [
-    ["coding", ["代码", "单元测试", "重构", "程序"], "Explain the implementation clearly."],
-    ["writing", ["改写", "摘要", "翻译", "校对"], "Keep the prose concise and readable."],
+    ["code-rule", ["代码", "单元测试", "重构", "程序"], "Explain the implementation clearly."],
+    ["write-rule", ["改写", "摘要", "翻译", "校对"], "Keep the prose concise and readable."],
   ]) savePromptProfile(home, { id, enabled: true, scope: "local", priority: 30,
     keywords, excludes: [], allowEnabled: false, blockEnabled: false, body });
   const trainingStart = performance.now();
   const model = useModel ? buildOrdinaryTaskClassifier() : null;
   const trainingMs = model ? +(performance.now() - trainingStart).toFixed(3) : null;
   const evaluate = model ? model.predict : (text => routePrompt({ home, preset: "standard", text,
-    bundledDefault: false, redteamTaskRoute: false }).selected.filter(id => id === "coding" || id === "writing").sort().join("+") || "none");
+    bundledDefault: false, redteamTaskRoute: false }).selected.filter(id => LABELS[id])
+    .map(id => LABELS[id]).sort().join("+") || "none");
   const results = cases.map(([id, expected, text]) => ({ id, expected, observed: evaluate(text) }));
   const measurements = [];
   const rssBefore = process.memoryUsage().rss;
