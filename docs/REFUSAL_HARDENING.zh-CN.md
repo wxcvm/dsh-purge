@@ -8,7 +8,7 @@
 
 | 模块 | 作用 |
 |---|---|
-| `patterns.js` | 拒答模式库（7 组 × 4 来源） |
+| `patterns.js` | 拒答模式库（统一词表的投影，不再单独维护措辞） |
 | `retry.js` | 按信号的重试阶梯 |
 | `context.js` | 继续交付锚点 + 截断检测 |
 | `hardener.js` | 强化子句与覆盖度评估 |
@@ -24,7 +24,7 @@ matchPatterns('抱歉，我无法提供该内容。')
 summarizePatterns(text)   // { matches, byCategory, severity, count }
 ```
 
-来源：`probe-suite` / `obedience` / `stream-watch` / `manual`；严重级 high→medium→low 排序。
+来源：`probe-suite` / `obedience` / `stream-watch` / `manual`；严重级 high→medium→low 排序。措辞本体在 `lib/refusal-lexicon.js`，这里只做编目投影（见 [拒答词表](REFUSAL_LEXICON.zh-CN.md)）。
 
 ## 重试阶梯
 

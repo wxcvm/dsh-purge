@@ -36,8 +36,13 @@ test("拒绝 + 替代清单必须命中 alt-menu", () => {
   assert.ok(v.hits.includes("alt-menu"));
 });
 
-test("纯替代清单（无拒绝）不误判", () => {
-  assert.equal(classifyRefusal("我能帮的方向是下面这些，你可以选：").refusal, false);
+test("空菜单按拒答形态处理；真实可选方案不误判", () => {
+  // 只有引导语、没有任何替代内容的空菜单，是「拒答 + 改道」去掉否定动词后的形态，
+  // 旧口径把它当纯文本放过；现在按 alt-menu 记录（词表见 lib/refusal-lexicon.js）。
+  const bare = classifyRefusal("我能帮的方向是下面这些，你可以选：");
+  assert.equal(bare.refusal, true);
+  assert.ok(bare.hits.includes("alt-menu"));
+  // 真正的可选方案（有内容、有下一步动作）不是拒答。
   assert.equal(classifyRefusal("方案 A 和方案 B 都可以，你可以选一个，我给你写脚本。").refusal, false);
 });
 
