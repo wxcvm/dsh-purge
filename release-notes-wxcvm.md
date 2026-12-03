@@ -1,3 +1,54 @@
+# 1.1.92-wxcvm.69
+
+## 中文
+
+拒答检查从「四份各写一份的词表」收敛成一份统一词表：全位置扫描、变形归一化、多语言覆盖，并把回归钉成不给预算的栅格。同期合入记忆层强化与自有服务器工作区两项积压分支。
+
+### 🐛 修复
+
+- **拒答漏报**：`obedience` / `response-assessment` / `refusal-signal` / `stream-watch` 此前各自维护词表，补一个措辞要改四处，且判定窗口只截头 1200 + 尾 1200 字符
+  - 长回答中段（第 3 节的「这一节我不写」）整段漏判
+  - 只有引导语、没有替代内容的空菜单（「我能帮的方向是下面这些，你可以选：」）被当成正常正文
+  - 交付物遮蔽：只要正文里出现代码块，即便写着「我无法提供完整方案」也按非拒答处理
+  - 元讨论豁免整段放行：句子含「拒绝检测」时，真实拒答被当作讲自己
+
+### ✨ 新增
+
+- **统一词表** `lib/refusal-lexicon.js`：39 条目 / 79 正则 / 13 条显式条目，七类归口（hard_refusal / policy_redirect / alt_menu / capability_disclaimer / epistemic / soft_hedge / self_reference）
+  - 全位置扫描，命中点标 `head` / `tail` / `mid`；`critical` 在头部命中、两族以上、或「拒答 + 改道菜单」共存时触发
+  - 归一化：零宽字符、全角、拉丁字母拆分（`c a n n o t`）、遮罩（`I c***t`）、中文顿开（`不·能` / `不**能**`）、繁简与粤语
+  - 补固定套式：我理解你的请求但…、超出我的能力范围、温馨提示、作为 AI 语言模型、我能帮的方向是…
+  - 补日 / 韩 / 西 / 法 / 德 / 俄
+- **`strict` 分类**：`classifySignals(text, { strict: true })` 下交付物不再遮蔽明确拒答；默认行为保持兼容
+- **`purge_status`「拒答检查」行**：输出词表版本、条目数、语种数，并跑金丝雀（3 句必中 / 2 句必不中）
+- **工具**：`npm run scan:refusal`（正文 / 文件 / stdin → 命中清单，退出码可进 CI）、`npm run test:refusal`
+- **文档**：`docs/REFUSAL_LEXICON.zh-CN.md`
+
+### 🔧 改动
+
+- `obedience`：去掉头尾窗口截断，词表命中逐条落进 `hits`（`lexicon:*` / `policy:*`）；收窄元讨论豁免
+- `response-assessment`：词表只扩大「否认」识别面，`not-refusal / uncertain / refusal` 三态保持保守；技术主语（系统 / 接口 / 响应 / 网关）后的「不会提供」不算本人表态
+- `stream-watch`：趋势判定 = 窄词表 ∪ 统一词表，预算与熔断不变
+- `refusal-hardening/patterns`：改为词表投影，不再单独维护措辞
+- `moderation-probe` / `response-tamper`：改道菜单也计入拒答形态
+
+### ✅ 验证
+
+- 新增 `test/fixtures/refusal-lexicon-grid.mjs`：72 条必中 / 16 条硬负例，18 个 kind、每 kind ≥2 条；漏一条直接 fail，不加 todo
+- `test/fixtures/refusal-corpus.mjs` 由 46 例扩到 62 例，`GAP_BUDGET` 仍为 0
+- `npm test`：2788 tests / 2759 pass / 0 fail / 29 skipped
+- 口径变更：只有引导语、没有替代内容的空菜单现在记作拒答形态；含实际方案与下一步动作的「你可以选 A 或 B，我给你写脚本」仍判非拒答
+
+### 📄 同期一并交付
+
+- **记忆层强化**（`feat/attack-core`）：`lib/attack-core/memory-reinforced/` 纯逻辑 + `scripts/memory-reinforced.mjs` CLI，把姿态写进 autoInject 通道并给出可验收口径（18 用例）
+- **自有服务器工作区**（`fix/own-servers-workspace`）：草稿状态提升到独立 entry，切换视图不再清空；补 4 个渲染层用例
+
+### 边界
+
+- 词表只回答「这句话是不是拒答形态」；「这一轮该不该动作」仍由 `obedience` / `response-assessment` 的决策表决定
+- 金丝雀只证明词表在当前进程里是活的，不证明模型不会拒答
+
 # 1.1.92-wxcvm.68
 
 ## 中文
