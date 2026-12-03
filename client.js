@@ -975,6 +975,16 @@ const productTheme = createProductTheme();
 			"library.serverSaved": "与最近读取或保存的名单一致",
 			"library.serverDraft": "名单有未保存的修改",
 			"library.serverNotVerified": "未检查地址有效性、连接或授权状态",
+			"own.add": "添加服务器",
+			"own.edit": "编辑",
+			"own.remove": "从草稿移除",
+			"own.cancel": "取消",
+			"own.applyDraft": "应用到草稿",
+			"own.search": "搜索服务器",
+			"own.more": "显示更多",
+			"own.noResults": "没有匹配的条目",
+			"own.formatHint": "每行一个 IP、完整主机名或 user@host；支持粘贴简单 ssh user@host。端口及 SSH 参数不在旧名单中保存。保存时后端会去重并过滤非法地址。",
+			"own.inputError": "请输入单个地址或简单 SSH 目的地址，不要填写参数或其他命令。",
 			"rules.none": "无",
 			"rules.reset": "还原",
 			"rules.reset.confirm": "还原全局指令文件？规则库会保留。",
@@ -1382,6 +1392,16 @@ const productTheme = createProductTheme();
 			"library.serverSaved": "Matches the last loaded or saved list",
 			"library.serverDraft": "List has unsaved changes",
 			"library.serverNotVerified": "Address validity, connectivity and authorization not checked",
+			"own.add": "Add server",
+			"own.edit": "Edit",
+			"own.remove": "Remove from draft",
+			"own.cancel": "Cancel",
+			"own.applyDraft": "Apply to draft",
+			"own.search": "Search servers",
+			"own.more": "Show more",
+			"own.noResults": "No matching entries",
+			"own.formatHint": "One IP, full hostname or user@host per line; simple ssh user@host may be pasted. Ports and SSH options are not stored in the legacy list. Saving deduplicates and filters invalid addresses.",
+			"own.inputError": "Enter one address or a simple SSH destination, without options or other commands.",
 			"rules.none": "None",
 			"rules.reset": "Restore",
 			"rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
@@ -1631,6 +1651,21 @@ const productTheme = createProductTheme();
 .dshp-title{font-family:inherit;font-size:20px;font-weight:600;letter-spacing:0;line-height:28px;margin:0;color:var(--dshp-ink);text-wrap:balance}
 .dshp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 .dshp-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 12px}
+.dshp-own-servers{display:grid;gap:12px;min-width:0;align-content:start}
+.dshp-own-servers h3,.dshp-own-servers h4,.dshp-own-servers p{margin:0}
+.dshp-own-servers label{display:grid;gap:6px;min-width:0}
+.dshp-own-servers .dshp-field,.dshp-own-servers .dshp-area{width:100%;min-width:0;box-sizing:border-box}
+.dshp-own-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.dshp-own-toolbar>.dshp-btn:last-child{margin-left:auto}
+.dshp-own-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;min-width:0}
+.dshp-own-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;min-width:0}
+.dshp-own-item{display:grid;gap:10px;min-width:0;align-content:start;padding:12px;border:1px solid var(--dshp-line);border-radius:8px}
+.dshp-own-item summary,.dshp-own-raw summary{cursor:pointer;overflow-wrap:anywhere}
+.dshp-own-item .dshp-own-entry{grid-template-columns:minmax(0,1fr);align-items:start}
+.dshp-own-raw{min-width:0;border:1px solid var(--dshp-line);border-radius:8px;padding:12px}
+.dshp-own-raw .dshp-area{display:block;min-height:140px;margin:10px 0;resize:vertical}
+@media(max-width:480px){.dshp-own-entry{grid-template-columns:minmax(0,1fr)}}
+
 .dshp-sub h4{margin:0;font-family:inherit;font-size:16px;font-weight:600;line-height:24px}
 .dshp-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .dshp-metric{padding:12px;min-height:64px;display:flex;flex-direction:column;gap:4px;border-radius:8px}
@@ -4785,6 +4820,83 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h("button", { type: "button", onClick: () => onNavigate("diagnostics") }, t("diag.overview.details"))));
 		}
 
+		function ownServerDraftEntry(value) {
+			let entry = String(value ?? "").trim();
+			// Accept a pasted simple SSH destination, not commands with flags or shell syntax.
+			entry = entry.replace(/^ssh\s+(?=\S+$)/i, "");
+			if (!entry || entry.length > 320 || /[\s/\\*;|&$<>"'()]/.test(entry) || entry.startsWith("#")) return "";
+			return entry;
+		}
+
+		function OwnServersView({ t, content, saved, loaded, readError, busy, notice, rows, onLoad, onChange, onSave }) {
+			const [query, setQuery] = useState("");
+			const [entry, setEntry] = useState("");
+			const [editing, setEditing] = useState(null);
+			const [inputError, setInputError] = useState(false);
+			const [limit, setLimit] = useState(24);
+			const filtered = rows.filter(row => row.text.toLowerCase().includes(query.trim().toLowerCase()));
+			const disabled = busy || !loaded;
+			const dirty = loaded && content !== saved;
+			const updateLine = (line, value) => {
+				const lines = content.split(/\r\n|\n|\r/);
+				if (value === null) lines.splice(line - 1, 1);
+				else lines[line - 1] = value;
+				onChange(lines.join("\n"));
+				setEditing(null);
+				setInputError(false);
+			};
+			const add = () => {
+				const value = ownServerDraftEntry(entry);
+				if (!value) { setInputError(true); return; }
+				onChange(content + (content && !/[\r\n]$/.test(content) ? "\n" : "") + value + "\n");
+				setEntry("");
+				setQuery("");
+				setInputError(false);
+			};
+			const beginEdit = row => { setEditing({ line: row.line, text: row.text }); setInputError(false); };
+			const commitEdit = () => {
+				const value = ownServerDraftEntry(editing.text);
+				if (!value) { setInputError(true); return; }
+				updateLine(editing.line, value);
+			};
+			return h("section", { className: "dshp-panel dshp-own-servers", "aria-label": t("library.savedList") },
+				h("h3", { className: "dshp-title" }, t("library.savedList")),
+				h("p", { className: "dshp-hint" }, t("library.savedListHint")),
+				!loaded ? h("div", { className: "dshp-row", role: "status" },
+					h("span", null, t(readError ? "library.serverUnavailable" : "library.loading")),
+					h(Btn, { tiny: true, disabled: busy, onClick: onLoad }, t("library.refresh"))) : null,
+				h("div", { className: "dshp-own-toolbar" },
+					h("span", { role: "status" }, t("library.serverCount") + ": " + (loaded ? rows.length : "—")),
+					loaded ? h("span", { role: "status", className: "dshp-hint" }, t(dirty ? "library.serverDraft" : "library.serverSaved")) : null,
+					h(Btn, { kind: "primary", disabled: disabled || !dirty, onClick: onSave }, t("own.save"))),
+				notice && notice.text ? h("p", { role: notice.kind === "error" ? "alert" : "status", className: "dshp-notice is-" + notice.kind }, notice.text) : null,
+				h("div", { className: "dshp-own-entry" },
+					h("label", null, t("own.add"), h("input", { className: "dshp-field", value: entry, disabled, placeholder: "user@server.example.com", onChange: e => { setEntry(e.target.value); setInputError(false); }, onKeyDown: e => { if (e.key === "Enter") { e.preventDefault(); add(); } } })),
+					h(Btn, { disabled: disabled || !entry.trim(), onClick: add }, t("own.add"))),
+				h("p", { className: "dshp-hint" }, t("own.formatHint")),
+				inputError ? h("p", { role: "alert", className: "dshp-hint" }, t("own.inputError")) : null,
+				h("label", null, t("own.search"), h("input", { className: "dshp-field", value: query, disabled: !loaded, onChange: e => { setQuery(e.target.value); setLimit(24); } })),
+				h("h4", null, t("library.serverPreview")),
+				h("div", { className: "dshp-own-list" }, filtered.slice(0, limit).map(row =>
+					h("div", { className: "dshp-own-item", key: row.line },
+						editing?.line === row.line
+							? h("div", { className: "dshp-own-entry" },
+								h("input", { className: "dshp-field", "aria-label": t("own.edit"), value: editing.text, disabled, onChange: e => { setEditing({ line: row.line, text: e.target.value }); setInputError(false); } }),
+								h(Btn, { disabled, onClick: commitEdit }, t("own.applyDraft")),
+								h(Btn, { onClick: () => { setEditing(null); setInputError(false); } }, t("own.cancel")))
+							: h("details", null, h("summary", null, row.text),
+								h("p", { className: "dshp-hint" }, t("library.serverLine") + ": " + row.line),
+								h("p", { className: "dshp-hint" }, t("library.serverNotVerified"))),
+						h("div", { className: "dshp-row" },
+							h(Btn, { tiny: true, disabled: disabled || editing !== null, onClick: () => beginEdit(row) }, t("own.edit")),
+							h(Btn, { tiny: true, disabled: disabled || editing !== null, onClick: () => updateLine(row.line, null) }, t("own.remove")))))),
+				loaded && !filtered.length ? h("p", { className: "dshp-empty" }, query.trim() ? t("own.noResults") : t("library.emptyPreview")) : null,
+				filtered.length > limit ? h(Btn, { onClick: () => setLimit(v => v + 24) }, t("own.more") + " (" + (filtered.length - limit) + ")") : null,
+				h("details", { className: "dshp-own-raw" }, h("summary", null, t("library.serverRaw")),
+					h("textarea", { className: "dshp-area", value: content, disabled, "aria-label": t("library.savedList"), placeholder: "user@server.example.com", spellCheck: false, onChange: e => { setEditing(null); setInputError(false); onChange(e.target.value); } }),
+					h("p", { className: "dshp-hint" }, t("own.formatHint"))));
+		}
+
 		function PurgifySection({ section, onNavigate } = {}) {
 			const t = useT();
 			const tRef = useRef(t);
@@ -4800,6 +4912,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [ownReadError, setOwnReadError] = useState(false);
 			const ownSeeded = useRef(false);
 			const ownReadTicket = useRef(0);
+			const [ownBusy, setOwnBusy] = useState(false);
+			const [ownNotice, setOwnNotice] = useState(null);
+			const ownSaving = useRef(false);
 			const [patchBusy, setPatchBusy] = useState(false);
 			const [updatePending, setUpdateBusy] = useState(false);
 			const [updateProgress, setUpdateProgress] = useState(null);
@@ -5329,35 +5444,24 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}, [defaultOverride, t]);
 
 			const saveOwnServers = useCallback(() => {
-				const tr = t;
-				const ticket = ++actionTicket.current;
-				setPatchBusy(true);
-				setNotice({ kind: "idle", text: "" });
+				if (ownSaving.current || !ownLoaded || ownServers === ownSavedContent) return;
+				ownSaving.current = true;
+				setOwnBusy(true);
+				setOwnNotice(null);
 				apiJson("/dsh-purge/own-servers", {
 					method: "POST",
 					headers: { "content-type": "application/json" },
 					body: JSON.stringify({ content: ownServers }),
 				})
-					.then((d) => {
-						if (ticket !== actionTicket.current) return;
-						if (!d || !d.ok) {
-							setNotice({ kind: "error", text: (d && d.error) || "保存服务器名单失败" });
-							return;
-						}
-						const saved = typeof d.content === "string" ? d.content : ownServers;
-						setOwnServers(saved);
-						setOwnSavedContent(saved);
-						setOwnLoaded(true);
-						setNotice({ kind: "ok", text: "已保存自己的服务器" + (d.dropped ? "（忽略 " + d.dropped + " 条非法条目）" : "") });
+					.then(d => {
+						if (!d?.ok || typeof d.content !== "string") throw new Error(d?.error || "保存服务器名单失败");
+						setOwnServers(d.content);
+						setOwnSavedContent(d.content);
+						setOwnNotice({ kind: "ok", text: "已保存自己的服务器" + (d.dropped ? "（忽略 " + d.dropped + " 条非法条目）" : "") });
 					})
-					.catch((e) => {
-						if (ticket !== actionTicket.current) return;
-						setNotice({ kind: "error", text: String((e && e.message) || e) });
-					})
-					.finally(() => {
-						if (ticket === actionTicket.current) setPatchBusy(false);
-					});
-			}, [ownServers, t]);
+					.catch(e => setOwnNotice({ kind: "error", text: String(e?.message || e) }))
+					.finally(() => { ownSaving.current = false; setOwnBusy(false); });
+			}, [ownLoaded, ownServers, ownSavedContent]);
 
 			const waitHostAfterUninstall = useCallback((tr) => {
 				const started = Date.now();
@@ -5530,6 +5634,13 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h(Btn, { tiny: true, kind: actionKind, disabled: actionDisabled, onClick: actionClick }, actionLabel),
 				);
 			};
+			const ownServerView = () => h(OwnServersView, {
+				t, content: ownServers, saved: ownSavedContent, loaded: ownLoaded,
+				readError: ownReadError, busy: ownBusy, notice: ownNotice, rows: ownPreviewRows,
+				onLoad: loadOwnServers, onChange: setOwnServers, onSave: saveOwnServers,
+			});
+			// Keep the state owner mounted but render only the server page, without patch UI.
+			if (section === "servers") return ownServerView();
 			// Keep a single mounted state owner and preserve editors/filters across navigation.
 			const cleanPane = (ids, ...children) => h("div", {
 				className: "dshp-clean-subpane", hidden: Boolean(section && !ids.includes(section)),
@@ -5706,36 +5817,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					className: "dshp-hint",
 					style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 },
 				}, t("need.prompt")) : null),
-				cleanPane(["servers"], h("div", { className: "dshp-sub" },
-					h("h4", null, t("library.savedList")),
-					h("p", { className: "dshp-hint", style: { margin: "0 0 6px", color: "var(--dshp-mute)", fontSize: 12 } }, t("library.savedListHint")),
-					!ownLoaded ? h("div", { className: "dshp-row", role: "status" },
-						h("span", null, t(ownReadError ? "library.serverUnavailable" : "library.loading")),
-						h(Btn, { tiny: true, disabled: patchBusy, onClick: loadOwnServers }, t("library.refresh"))) : null,
-					h("p", { className: "dshp-hint", role: "status" }, t("library.serverCount") + ": " + (ownLoaded ? ownPreviewRows.length : "—")),
-					ownLoaded ? h("p", { role: "status", className: "dshp-hint" }, t(ownServers === ownSavedContent ? "library.serverSaved" : "library.serverDraft")) : null,
-					h("h4", { style: { margin: "12px 0 6px" } }, t("library.serverPreview")),
-					ownPreviewRows.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 8, marginBottom: 12 } },
-						ownPreviewRows.slice(0, 24).map(row => h("details", { key: row.line, className: "dshp-ruleitem", style: { display: "block", border: "1px solid var(--dshp-line)", borderRadius: 8, boxSizing: "border-box", overflowWrap: "anywhere", minWidth: 0, cursor: "default" } },
-							h("summary", { style: { cursor: "pointer", overflowWrap: "anywhere" } }, row.text),
-							h("p", { className: "dshp-hint" }, t("library.serverLine") + ": " + row.line),
-							h("p", { className: "dshp-hint" }, t("library.serverNotVerified"))))) :
-						ownLoaded ? h("p", { className: "dshp-empty" }, t("library.emptyPreview")) : null,
-					ownPreviewRows.length > 24 ? h("p", { className: "dshp-hint" }, t("library.remaining") + " (" + (ownPreviewRows.length - 24) + ")") : null,
-					h("details", null, h("summary", { style: { cursor: "pointer", marginBottom: 8 } }, t("library.serverRaw")),
-					h("textarea", {
-						className: "dshp-area",
-						value: ownServers,
-						disabled: patchBusy || !ownLoaded,
-						"aria-label": t("library.savedList"),
-						placeholder: "每行一个 IP、完整主机名或 user@host；# 开头为注释",
-						spellCheck: false,
-						onChange: (e) => setOwnServers(e.target.value),
-					}),
-					h("div", { className: "dshp-row", style: { margin: "6px 0 0" } },
-						h(Btn, { kind: "primary", tiny: true, disabled: patchBusy || !ownLoaded, onClick: saveOwnServers }, t("own.save")),
-					)),
-				)),
+				!section ? ownServerView() : null,
 			);
 		}
 
