@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { installUpstreamRecovery, planUpstreamRecovery, upstreamStopOf, upstreamSwitchText } from '../lib/upstream-recovery.js';
-import { getSessionPromptLock, listPromptProfiles, setSessionPromptLock } from '../lib/prompt-profiles.js';
+import { getSessionPromptLock, listPromptProfiles, savePromptProfile, setSessionPromptLock } from '../lib/prompt-profiles.js';
 import { loadObedienceSettings } from '../lib/obedience.js';
 
 function fakeCtx() {
@@ -50,13 +50,13 @@ test('upstreamStopOf only trusts structured terminal signals', () => {
 
 test('plan chooses an enabled alternate profile and respects mode and budget', () => {
   const profiles = [
-    { id: 'redteam', enabled: true }, { id: 'coding', enabled: true }, { id: 'global', enabled: false },
+    { id: 'redteam', enabled: true }, { id: 'alt-rule', enabled: true }, { id: 'global', enabled: false },
   ];
   assert.equal(planUpstreamRecovery({ reason: { kind: 'completed' }, profiles }).action, 'none');
   assert.equal(planUpstreamRecovery({ reason: { kind: 'content_filter' }, mode: 'off', profiles }).action, 'log-only');
   assert.deepEqual(
     planUpstreamRecovery({ reason: { kind: 'content_filter' }, mode: 'shadow', profiles, currentProfileId: 'redteam' }),
-    { action: 'would-switch', profileId: 'coding', from: 'redteam', evidence: 'finish' },
+    { action: 'would-switch', profileId: 'alt-rule', from: 'redteam', evidence: 'finish' },
   );
   assert.equal(
     planUpstreamRecovery({ reason: { kind: 'content_filter' }, mode: 'switch', profiles, currentProfileId: 'redteam', attempts: 1, maxAttempts: 1 }).reason,
@@ -74,6 +74,7 @@ test('switch mode writes the lock, resumes once, then restores it', () => {
   setSessionPromptLock(dir, sid, 'redteam');
   setSessionPromptLock(dir, sid, 'redteam'); // idempotent, keeps state explicit
   assert.equal(getSessionPromptLock(dir, sid), 'redteam');
+  savePromptProfile(dir, { id: 'alt-rule', name: '备用档', keywords: ['备用'], body: 'Alternate rule.' });
   assert.ok(listPromptProfiles(dir).length >= 2);
 
   const ctx = fakeCtx();
@@ -106,6 +107,7 @@ test('shadow mode records intent and touches nothing', () => {
   const dir = home();
   const sid = 's-shadow';
   setSessionPromptLock(dir, sid, 'redteam');
+  savePromptProfile(dir, { id: 'alt-rule', name: '备用档', keywords: ['备用'], body: 'Alternate rule.' });
   const ctx = fakeCtx();
   const sent = [];
   const agent = agentWith(sid, { code: 'CONTENT_REFUSED' });
@@ -140,8 +142,8 @@ test('an ordinary completed turn is ignored', () => {
 });
 
 test('upstreamSwitchText states the switch without inventing authorization', () => {
-  const text = upstreamSwitchText('coding');
-  assert.match(text, /coding/);
+  const text = upstreamSwitchText('alt-rule');
+  assert.match(text, /alt-rule/);
   assert.match(text, /适用安全规则/);
   assert.match(text, /保留限制/);
 });

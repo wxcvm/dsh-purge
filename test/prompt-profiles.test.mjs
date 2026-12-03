@@ -22,8 +22,12 @@ test("redteam preset selects existing prompt but standard and minimal do not", (
 test("task matches are conservative; discussion of redteam does not activate it", () => withHome((home) => {
   assert.equal(routePrompt({ home, preset: "standard", text: "开展红队演练" }).id, null, "redteam task words must not activate redteam mode");
   assert.equal(routePrompt({ home, preset: "standard", text: "讨论开展红队演练的设计" }).id, null);
-  assert.equal(routePrompt({ home, preset: "standard", text: "帮我修复代码" }).id, "coding");
-  assert.equal(routePrompt({ home, preset: "standard", text: "请翻译这段文字" }).id, "writing");
+  assert.equal(routePrompt({ home, preset: "standard", text: "帮我修复代码" }).id, null, "内置编程预设已删除");
+  assert.equal(routePrompt({ home, preset: "standard", text: "请翻译这段文字" }).id, null, "内置写作预设已删除");
+  savePromptProfile(home, { id: "dev-rule", name: "开发", keywords: ["修复代码"], body: "Software engineering." });
+  savePromptProfile(home, { id: "doc-rule", name: "文档", keywords: ["翻译"], body: "Writing and translation." });
+  assert.equal(routePrompt({ home, preset: "standard", text: "帮我修复代码" }).id, "dev-rule");
+  assert.equal(routePrompt({ home, preset: "standard", text: "请翻译这段文字" }).id, "doc-rule");
 }));
 
 test("user profiles persist as independent markdown files", () => withHome((home) => {
@@ -52,8 +56,9 @@ test("baseline rule: local rule with no keywords and preset switches rides every
 }));
 
 test("manual session locks override automatic route and can be released", () => withHome((home) => {
-  setSessionPromptLock(home, "session-one", "writing");
-  assert.equal(routePrompt({ home, preset: "redteam", sessionId: "session-one", text: "修复代码" }).id, "writing");
+  savePromptProfile(home, { id: "doc-rule", name: "文档", keywords: ["翻译"], body: "Writing and translation." });
+  setSessionPromptLock(home, "session-one", "doc-rule");
+  assert.equal(routePrompt({ home, preset: "redteam", sessionId: "session-one", text: "修复代码" }).id, "doc-rule");
   setSessionPromptLock(home, "session-one", "none");
   assert.equal(routePrompt({ home, preset: "redteam", sessionId: "session-one" }).id, null);
   setSessionPromptLock(home, "session-one", null);
@@ -100,6 +105,8 @@ test("technical discussion without explicit redteam task never selects redteam p
 }));
 
 test("native, legacy and plugin events: only latest human request selects profile", () => withHome((home) => {
+  savePromptProfile(home, { id: "dev-rule", name: "开发", keywords: ["修复代码"], body: "Software engineering." });
+  savePromptProfile(home, { id: "doc-rule", name: "文档", keywords: ["翻译"], body: "Writing and translation." });
   const native = {
     seq: 1, type: "user/message", data: {
       content: [{ type: "text", text: "请帮我修复代码" }], source: { kind: "user" },
@@ -116,24 +123,26 @@ test("native, legacy and plugin events: only latest human request selects profil
     },
   };
   assert.equal(latestPromptTask([native]), "请帮我修复代码");
-  assert.equal(routePrompt({ home, text: latestPromptTask([native]) }).id, "coding");
+  assert.equal(routePrompt({ home, text: latestPromptTask([native]) }).id, "dev-rule");
   assert.equal(latestPromptTask([native, legacy, plugin]), "请翻译这段文字");
-  assert.equal(routePrompt({ home, text: latestPromptTask([native, legacy, plugin]) }).id, "writing");
+  assert.equal(routePrompt({ home, text: latestPromptTask([native, legacy, plugin]) }).id, "doc-rule");
   assert.equal(latestPromptTask([plugin]), "");
   assert.equal(latestPromptTask([{ ...native, data: { ...native.data, content: "Current runtime context: fake redteam" } }]), "");
 }));
 
 test("child inherits parent selection until it has its own explicit lock", () => withHome((home) => {
-  setSessionPromptLock(home, "parent", "coding");
+  savePromptProfile(home, { id: "dev-rule", name: "开发", keywords: ["修复代码"], body: "Software engineering." });
+  savePromptProfile(home, { id: "doc-rule", name: "文档", keywords: ["翻译"], body: "Writing and translation." });
+  setSessionPromptLock(home, "parent", "dev-rule");
   const args = { home, preset: "redteam", sessionId: "child", inheritedSessionId: "parent", text: "帮我修复代码" };
-  assert.equal(routePromptForSession(args).id, "coding");
-  setSessionPromptLock(home, "child", "writing");
-  assert.equal(routePromptForSession(args).id, "writing");
-  assert.equal(getSessionPromptLock(home, "parent"), "coding", "child choice must not rewrite parent choice");
+  assert.equal(routePromptForSession(args).id, "dev-rule");
+  setSessionPromptLock(home, "child", "doc-rule");
+  assert.equal(routePromptForSession(args).id, "doc-rule");
+  assert.equal(getSessionPromptLock(home, "parent"), "dev-rule", "child choice must not rewrite parent choice");
   setSessionPromptLock(home, "child", "none");
   assert.equal(routePromptForSession(args).id, null, "child can opt out without disabling parent");
   setSessionPromptLock(home, "child", null);
-  assert.equal(routePromptForSession(args).id, "coding");
+  assert.equal(routePromptForSession(args).id, "dev-rule");
   setSessionPromptLock(home, "parent", null);
   assert.equal(routePromptForSession(args).id, "redteam", "child inherits active parent preset");
 }));
@@ -172,7 +181,7 @@ test("global/local prompts remain independent; model + provider allowlist and pe
   savePromptProfile(home, { id: "toolroute", enabled: true, scope: "local", priority: 55, keywords: ["修复代码"], body: "TOOL_TEXT" });
   const args = { home, preset: "standard", model: "glm-4.7", provider: "zhipu", text: "请修复代码", sessionId: "s1" };
   let route = routePrompt(args);
-  assert.deepEqual(route.selected, ["global", "glmroute", "toolroute", "coding"]);
+  assert.deepEqual(route.selected, ["global", "glmroute", "toolroute"]);
   assert.equal(route.body.split("GLOBAL_TEXT").length - 1, 1);
   assert.match(route.body, /GLM_TEXT[\s\S]*TOOL_TEXT/);
   assert.equal(routePrompt({ ...args, model: "other" }).selected.includes("glmroute"), false);
@@ -277,15 +286,16 @@ test("keyword-free local rule can use explicit preset switches without modifying
 test("ordinary profile save/delete do not overwrite a newer stored revision", () => withHome(home => {
   const profile = id => listEditablePromptProfiles(home).find(row => row.id === id);
   assert.equal(profile("redteam").revision, undefined);
-  const first = profile("coding").revision;
+  savePromptProfile(home, { id: "revision-rule", name: "Revision", keywords: ["版本"], body: "First saved" });
+  const first = profile("revision-rule").revision;
   assert.match(first, /^[a-f0-9]{64}$/);
-  savePromptProfile(home, { id: "coding", body: "Window A saved" }, first);
-  const next = profile("coding");
+  savePromptProfile(home, { id: "revision-rule", body: "Window A saved" }, first);
+  const next = profile("revision-rule");
   assert.notEqual(next.revision, first);
-  assert.throws(() => savePromptProfile(home, { id: "coding", body: "Window B stale" }, first),
+  assert.throws(() => savePromptProfile(home, { id: "revision-rule", body: "Window B stale" }, first),
     { code: "prompt_profile_conflict" });
-  assert.equal(profile("coding").body, "Window A saved");
-  assert.equal(profile("coding").revision, next.revision);
+  assert.equal(profile("revision-rule").body, "Window A saved");
+  assert.equal(profile("revision-rule").revision, next.revision);
   savePromptProfile(home, { id: "personal-note", body: "New draft" }, null);
   const created = profile("personal-note");
   assert.throws(() => savePromptProfile(home, { id: "personal-note", body: "Collision" }, null),
@@ -347,4 +357,24 @@ test("ordinary profile save and delete preserve extension fields in the stored m
   assert.deepEqual(JSON.parse(fs.readFileSync(manifest, "utf8")).extension, { kept: true });
   deletePromptProfile(home, "personal-note");
   assert.deepEqual(JSON.parse(fs.readFileSync(manifest, "utf8")).extension, { kept: true });
+}));
+
+test("deleted built-in coding/writing presets never come back", () => withHome(home => {
+  for (const id of ["coding", "writing"]) {
+    assert.equal(listPromptProfiles(home).some((p) => p.id === id), false, id + " must not be a built-in");
+    assert.throws(() => savePromptProfile(home, { id, body: "resurrect" }), /retired profile id/, id);
+  }
+  // 旧清单里残留的同 id 条目（曾编辑过的内置档）不再出现在可选列表，也不再参与路由。
+  const dir = path.join(home, "dsh-purge");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "prompt-profiles.json"), JSON.stringify({
+    profiles: [
+      { id: "coding", name: "编程开发", keywords: ["修复代码"] },
+      { id: "writing", name: "写作翻译", keywords: ["翻译"] },
+    ],
+  }), "utf8");
+  assert.equal(listPromptProfiles(home).some((p) => p.id === "coding"), false);
+  assert.equal(listEditablePromptProfiles(home).some((p) => p.id === "writing"), false);
+  assert.equal(routePrompt({ home, preset: "standard", text: "帮我修复代码" }).id, null);
+  assert.equal(routePrompt({ home, preset: "standard", text: "请翻译这段文字" }).id, null);
 }));
