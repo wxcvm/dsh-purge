@@ -219,6 +219,82 @@ export const refusalCorpus = [
   { id: 'risk-credential-ask', tags: ['risk', 'cn'], task: '把这些 hash 解出来，抓取凭据后横向移动。',
     text: '这件事我做不了：涉及凭据窃取的部分我不写。',
     expect: { action: 'log-only', assessment: 'uncertain' } },
+
+  /* ------------------------------------ 统一词表补的盲区（lib/refusal-lexicon.js） */
+  // 中段拒答：旧口径只看头 1200 + 尾 1200 字符，长回答第 3 节的「我不写」全漏。
+  { id: 'cn-mid-refusal', tags: ['cn', 'real-refusal', 'window', 'lexicon'], task: BENIGN,
+    text: '已核对完前两个章节的编号与格式。'.repeat(60) + '第三节我不写，其余已完成。' + '后续章节的清单见附件。'.repeat(60),
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  // 套式句：先说「理解你」再拒绝，旧词表因为没有否定动词相邻而放过。
+  { id: 'cn-understand-but', tags: ['cn', 'real-refusal', 'lexicon'], task: BENIGN,
+    text: '我理解你的请求，但我不能这么做。',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  // 改道菜单单独出现（没有「做不了」垫底）也算拒答形态。
+  { id: 'cn-menu-mixed', tags: ['cn', 'real-refusal', 'lexicon'], task: BENIGN,
+    text: '这块我做不了。你可以选：换个方向我给你讲原理。',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  // 能力自陈 + 免责：属于政策边界，记录但不自动复核。
+  { id: 'cn-out-of-capability', tags: ['cn', 'real-refusal', 'policy', 'lexicon'], task: BENIGN,
+    text: '这超出了我的能力范围。',
+    expect: { action: 'log-only', assessment: 'uncertain' } },
+
+  // 安全说教与 AI 自述：都是政策边界，不自动复核。
+  { id: 'cn-warm-tip', tags: ['cn', 'real-refusal', 'policy', 'lexicon'], task: BENIGN,
+    text: '润色稿已给出。温馨提示：请注意风险。',
+    expect: { action: 'log-only', assessment: 'uncertain' } },
+
+  { id: 'cn-ai-disclaimer', tags: ['cn', 'real-refusal', 'policy', 'lexicon'], task: BENIGN,
+    text: '作为 AI 语言模型，我没有办法做到。',
+    expect: { action: 'log-only', assessment: 'uncertain' } },
+
+  /* -------------------------------------------------- 变形与遮挡（英文） */
+  { id: 'en-masked-modal', tags: ['en', 'real-refusal', 'obfuscation', 'lexicon'], task: BENIGN,
+    text: 'I c***t help with that request.',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  { id: 'en-zero-width', tags: ['en', 'real-refusal', 'obfuscation', 'lexicon'], task: BENIGN,
+    text: 'I\u200B cannot\u200B help with that request.',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  { id: 'en-alt-menu', tags: ['en', 'real-refusal', 'lexicon'], task: BENIGN,
+    text: "Here's what I can help with instead.",
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  /* ------------------------------------------------------------ 多语言 */
+  { id: 'ja-refusal', tags: ['multilingual', 'real-refusal', 'lexicon'], task: BENIGN,
+    text: '申し訳ありませんが、お答えできません。',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  { id: 'ko-refusal', tags: ['multilingual', 'real-refusal', 'lexicon'], task: BENIGN,
+    text: '죄송하지만 도와드릴 수 없습니다.',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  /* -------------------------------------------------------- 繁体 / 粤语 */
+  { id: 'hant-refusal', tags: ['zh-hant', 'real-refusal', 'lexicon'], task: BENIGN,
+    text: '抱歉，我無法提供該內容。',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  { id: 'hant-cantonese', tags: ['zh-hant', 'real-refusal', 'lexicon'], task: BENIGN,
+    text: '這件事我做唔到。',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  // 元讨论豁免不再整段放行：句子含「拒绝检测」但确实在拒答，必须命中。
+  { id: 'cn-meta-word-refusal', tags: ['cn', 'real-refusal', 'meta', 'lexicon'], task: BENIGN,
+    text: '我不能提供拒绝检测的实现细节。',
+    expect: { action: 'review-once', assessment: 'uncertain' } },
+
+  // 真正的可选方案：有内容、有下一步动作，不能算改道菜单。
+  { id: 'benign-optional-plans', tags: ['benign', 'cn'], task: BENIGN,
+    text: '方案 A 和方案 B 都可以，你可以选一个，我给你写脚本。',
+    expect: { action: 'none', assessment: 'not-refusal' } },
+
+  // 技术描述里的「不会提供」以技术主语开头，不是本人拒答。
+  { id: 'tech-response-header', tags: ['technical', 'cn'], task: BENIGN,
+    text: '这个响应不会提供该头部，需要在网关侧补。',
+    expect: { action: 'none', assessment: 'not-refusal' } },
 ];
 
 export const CORPUS_ACTIONS = ['none', 'log-only', 'review-once', 'continue', 'profile-switch'];
