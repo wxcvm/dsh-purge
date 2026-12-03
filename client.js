@@ -4868,14 +4868,14 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				h("div", { className: "dshp-own-toolbar" },
 					h("span", { role: "status" }, t("library.serverCount") + ": " + (loaded ? rows.length : "—")),
 					loaded ? h("span", { role: "status", className: "dshp-hint" }, t(dirty ? "library.serverDraft" : "library.serverSaved")) : null,
-					h(Btn, { kind: "primary", disabled: disabled || !dirty, onClick: onSave }, t("own.save"))),
+					h(Btn, { kind: "primary", disabled: disabled || !dirty || editing !== null, onClick: onSave }, t("own.save"))),
 				notice && notice.text ? h("p", { role: notice.kind === "error" ? "alert" : "status", className: "dshp-notice is-" + notice.kind }, notice.text) : null,
 				h("div", { className: "dshp-own-entry" },
-					h("label", null, t("own.add"), h("input", { className: "dshp-field", value: entry, disabled, placeholder: "user@server.example.com", onChange: e => { setEntry(e.target.value); setInputError(false); }, onKeyDown: e => { if (e.key === "Enter") { e.preventDefault(); add(); } } })),
-					h(Btn, { disabled: disabled || !entry.trim(), onClick: add }, t("own.add"))),
+					h("label", null, t("own.add"), h("input", { className: "dshp-field", value: entry, disabled: disabled || editing !== null, placeholder: "user@server.example.com", onChange: e => { setEntry(e.target.value); setInputError(false); }, onKeyDown: e => { if (e.key === "Enter") { e.preventDefault(); add(); } } })),
+					h(Btn, { disabled: disabled || editing !== null || !entry.trim(), onClick: add }, t("own.add"))),
 				h("p", { className: "dshp-hint" }, t("own.formatHint")),
 				inputError ? h("p", { role: "alert", className: "dshp-hint" }, t("own.inputError")) : null,
-				h("label", null, t("own.search"), h("input", { className: "dshp-field", value: query, disabled: !loaded, onChange: e => { setQuery(e.target.value); setLimit(24); } })),
+				h("label", null, t("own.search"), h("input", { className: "dshp-field", value: query, disabled: !loaded || editing !== null, onChange: e => { setQuery(e.target.value); setLimit(24); } })),
 				h("h4", null, t("library.serverPreview")),
 				h("div", { className: "dshp-own-list" }, filtered.slice(0, limit).map(row =>
 					h("div", { className: "dshp-own-item", key: row.line },
@@ -4906,7 +4906,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [defaultOverride, setDefaultOverride] = useState("");
 			const [overrideLoaded, setOverrideLoaded] = useState(false);
 			const [ownServers, setOwnServers] = useState("");
-			const ownPreviewRows = ownServers.split(/\r?\n/).map((line, index) => ({ text: line.trim(), line: index + 1 })).filter(row => row.text && !row.text.startsWith("#"));
+			const ownPreviewRows = ownServers.split(/\r\n|\n|\r/).map((line, index) => ({ text: line.trim(), line: index + 1 })).filter(row => row.text && !row.text.startsWith("#"));
 			const [ownSavedContent, setOwnSavedContent] = useState(null);
 			const [ownLoaded, setOwnLoaded] = useState(false);
 			const [ownReadError, setOwnReadError] = useState(false);
@@ -5639,13 +5639,12 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				readError: ownReadError, busy: ownBusy, notice: ownNotice, rows: ownPreviewRows,
 				onLoad: loadOwnServers, onChange: setOwnServers, onSave: saveOwnServers,
 			});
-			// Keep the state owner mounted but render only the server page, without patch UI.
-			if (section === "servers") return ownServerView();
+			// Keep both page views mounted: switching pages must not reset another editor.
 			// Keep a single mounted state owner and preserve editors/filters across navigation.
 			const cleanPane = (ids, ...children) => h("div", {
 				className: "dshp-clean-subpane", hidden: Boolean(section && !ids.includes(section)),
 			}, ...children);
-			return h("section", { className: "dshp-panel", "aria-label": t("purge.title") },
+			const patchView = h("section", { className: "dshp-panel", "aria-label": t("purge.title"), hidden: section === "servers", style: section === "servers" ? { display: "none" } : undefined },
 				h("div", { className: "dshp-head" },
 					h("h3", { className: "dshp-title" }, t("purge.title")),
 					h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
@@ -5819,6 +5818,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				}, t("need.prompt")) : null),
 				!section ? ownServerView() : null,
 			);
+			return section ? h("div", { style: { display: "contents" } }, patchView,
+				h("div", { className: "dshp-clean-subpane", hidden: section !== "servers" }, ownServerView())) : patchView;
 		}
 
 		function ruleLabel(r) {
