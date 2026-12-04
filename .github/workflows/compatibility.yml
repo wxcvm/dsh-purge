@@ -35,6 +35,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # check-packlist resolves the tag named by package.json install URLs.
+          # A shallow checkout does not fetch tags, so master / PR runs fail even
+          # when the release tag exists.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
