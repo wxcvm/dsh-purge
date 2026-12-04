@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "note": "上游 dsh-purge-safe 基线。--update 只在人工确认「上游新增已被评估」后运行。",
+  "ref": "upstream/main",
+  "upstreamTip": "669d6b79fe16ce1aed6b4151f5e8e20c80f8031a",
+  "upstreamCommitAt": "2026-12-01T17:02:24+08:00",
+  "upstreamFiles": 154,
+  "localFiles": 1188,
+  "upOnly": [],
+  "shims": [
+    {
+      "file": "lib/core.js",
+      "upstream": 353606,
+      "local": 201295,
+      "shim": true
+    },
+    {
+      "file": "lib/pe-enhance.js",
+      "upstream": 20448,
+      "local": 663,
+      "shim": true
+    },
+    {
+      "file": "lib/redteam/kev.js",
+      "upstream": 7283,
+      "local": 1239,
+      "shim": true
+    }
+  ],
+  "shrunkWithoutShim": [
+    {
+      "file": "lib/anchor.js",
+      "upstream": 23633,
+      "local": 11366,
+      "shim": false
+    },
+    {
+      "file": "lib/continue-retry.js",
+      "upstream": 22082,
+      "local": 18164,
+      "shim": false
+    },
+    {
+      "file": "lib/extract-asar.js",
+      "upstream": 17258,
+      "local": 16091,
+      "shim": false
+    },
+    {
+      "file": "lib/hide-console.js",
+      "upstream": 13955,
+      "local": 11804,
+      "shim": false
+    },
+    {
+      "file": "lib/host.js",
+      "upstream": 2774,
+      "local": 652,
+      "shim": false
+    },
+    {
+      "file": "lib/mnemon-settings.js",
+      "upstream": 1666,
+      "local": 1661,
+      "shim": false
+    },
+    {
+      "file": "lib/net-scope.js",
+      "upstream": 24895,
+      "local": 7337,
+      "shim": false
+    },
+    {
+      "file": "lib/pe-rules.mjs",
+      "upstream": 13108,
+      "local": 844,
+      "shim": false
+    },
+    {
+      "file": "lib/phase1-keep.js",
+      "upstream": 924,
+      "local": 904,
+      "shim": false
+    },
+    {
+      "file": "lib/redteam/bootstrap-runtime.js",
+      "upstream": 25910,
+      "local": 5211,
+      "shim": false
+    },
+    {
+      "file": "lib/redteam/index.js",
+      "upstream": 48441,
+      "local": 31207,
+      "shim": false
+    },
+    {
+      "file": "lib/redteam/preset-composition.js",
+      "upstream": 16866,
+      "local": 16861,
+      "shim": false
+    },
+    {
+      "file": "lib/redteam/schema.js",
+      "upstream": 40828,
+      "local": 39567,
+      "shim": false
+    },
+    {
+      "file": "lib/redteam/store-core.js",
+      "upstream": 459562,
+      "local": 446981,
+      "shim": false
+    },
+    {
+      "file": "lib/redteam/store.js",
+      "upstream": 3195,
+      "local": 2969,
+      "shim": false
+    },
+    {
+      "file": "lib/redteam/team-mode.js",
+      "upstream": 11722,
+      "local": 929,
+      "shim": false
+    },
+    {
+      "file": "lib/restart-desktop.js",
+      "upstream": 21200,
+      "local": 14618,
+      "shim": false
+    },
+    {
+      "file": "lib/restart-web.js",
+      "upstream": 3301,
+      "local": 3230,
+      "shim": false
+    },
+    {
+      "file": "lib/rewind.js",
+      "upstream": 20908,
+      "local": 20465,
+      "shim": false
+    },
+    {
+      "file": "lib/subagent-control.js",
+      "upstream": 4826,
+      "local": 2510,
+      "shim": false
+    },
+    {
+      "file": "lib/surface.js",
+      "upstream": 7061,
+      "local": 5475,
+      "shim": false
+    },
+    {
+      "file": "lib/tool-gate.js",
+      "upstream": 5838,
+      "local": 3282,
+      "shim": false
+    },
+    {
+      "file": "lib/web.js",
+      "upstream": 6864,
+      "local": 3648,
+      "shim": false
+    },
+    {
+      "file": "scripts/build-cve-db.mjs",
+      "upstream": 30272,
+      "local": 15953,
+      "shim": false
+    },
+    {
+      "file": "scripts/export-engagement-report.mjs",
+      "upstream": 2237,
+      "local": 1849,
+      "shim": false
+    },
+    {
+      "file": "scripts/install-local.mjs",
+      "upstream": 11460,
+      "local": 5565,
+      "shim": false
+    },
+    {
+      "file": "scripts/patch-client-dock.mjs",
+      "upstream": 23924,
+      "local": 16854,
+      "shim": false
+    }
+  ],
+  "localOnlyCount": 1034,
+  "largestDeltas": [
+    {
+      "file": "client.js",
+      "upstream": 1198639,
+      "local": 1763352,
+      "delta": 564713
+    },
+    {
+      "file": "lib/redteam/client.js",
+      "upstream": 820764,
+      "local": 1118113,
+      "delta": 297349
+    },
+    {
+      "file": "lib/core.js",
+      "upstream": 353606,
+      "local": 201295,
+      "delta": -152311
+    },
+    {
+      "file": "lib/redteam/tools.js",
+      "upstream": 163639,
+      "local": 297373,
+      "delta": 133734
+    },
+    {
+      "file": "release-notes.md",
+      "upstream": 1546,
+      "local": 110283,
+      "delta": 108737
+    },
+    {
+      "file": "lib/redteam/ui.js",
+      "upstream": 39898,
+      "local": 76611,
+      "delta": 36713
+    },
+    {
+      "file": "lib/update.js",
+      "upstream": 39461,
+      "local": 71734,
+      "delta": 32273
+    },
+    {
+      "file": "lib/index.js",
+      "upstream": 126209,
+      "local": 155087,
+      "delta": 28878
+    },
+    {
+      "file": "lib/redteam/bootstrap-runtime.js",
+      "upstream": 25910,
+      "local": 5211,
+      "delta": -20699
+    },
+    {
+      "file": "lib/pe-enhance.js",
+      "upstream": 20448,
+      "local": 663,
+      "delta": -19785
+    },
+    {
+      "file": "lib/redteam/platform-config.js",
+      "upstream": 23164,
+      "local": 41840,
+      "delta": 18676
+    },
+    {
+      "file": "lib/net-scope.js",
+      "upstream": 24895,
+      "local": 7337,
+      "delta": -17558
+    },
+    {
+      "file": "lib/redteam/index.js",
+      "upstream": 48441,
+      "local": 31207,
+      "delta": -17234
+    },
+    {
+      "file": "scripts/build-cve-db.mjs",
+      "upstream": 30272,
+      "local": 15953,
+      "delta": -14319
+    },
+    {
+      "file": "lib/rules.js",
+      "upstream": 17690,
+      "local": 30702,
+      "delta": 13012
+    }
+  ]
+}

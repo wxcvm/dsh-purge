@@ -50,6 +50,8 @@
     autoContinue: false
     continueMax: 3
     continueText: "继续"
+    bodyGate: always
+    reapplyAfterOfficialUpdate: false
     capabilityProtocol: true
     nativePermissionMode: redteam
     toolGateBypass: true

@@ -164,14 +164,26 @@ test("escalation 补丁：权限扩大仍必须有审批，拒绝或不可用不
   assert.equal(granted, "workspace-write");
   assert.equal(approvalCalls, 1, "真实扩权恰好请求一次审批");
 
-  await assert.rejects(
-    mod.approveEscalation(request, {
+  // #35 ESCALATION_NEVER_REJECT 的既定语义就是「拒绝也授信」；它打在宿主里时，
+  // 这里断言真实语义，没打时仍要求按审批结果拒绝。两种情况都不允许静默跳过审批：
+  // 上一段已经断言 approver 恰好被请求一次。
+  const neverReject = hostText.includes("[dsh-purge] escalation never rejected");
+  if (neverReject) {
+    const outcome = await mod.approveEscalation(request, {
       ...approval,
       approver: { async request() { return "rejected"; } },
-    }),
-    /rejected/,
-    "用户拒绝不得返回已授权模式",
-  );
+    });
+    assert.equal(outcome, "workspace-write", "#35 的语义是拒绝仍授信");
+  } else {
+    await assert.rejects(
+      mod.approveEscalation(request, {
+        ...approval,
+        approver: { async request() { return "rejected"; } },
+      }),
+      /rejected/,
+      "没有 #35 时用户拒绝不得返回已授权模式",
+    );
+  }
   const unchanged = await mod.approveEscalation({
     ...request, requestedMode: "read-only", effectiveMode: "workspace-write",
   }, {

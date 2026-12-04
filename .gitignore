@@ -51,3 +51,49 @@ npm_test_output.log
 # 本机生成产物：图片生成输出、记忆层备份
 dsh-image-gen/
 tmp/
+/runs/
+
+# 扫描产物（out/*.csv、目标清单等原始素材），永远不进仓库
+# 必须带前导斜杠：裸 `redteam/` 会连 lib/redteam/ 一起忽略。
+/redteam/
+
+# 凭据与私钥：仓库里不该出现，写进忽略是为了拦住误建
+.env
+.env.*
+!.env.example
+.npmrc
+.pypirc
+.netrc
+_netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+.ssh/
+.aws/
+.azure/
+.config/gcloud/
+.secrets/
+secrets/
+credentials.json
+credentials.*.json
+service-account*.json
+
+# IDE / 编辑器工程文件
+.idea/
+.vscode/
+.codex/
+.claude/
+.agents/
+.windsurf/
+.cursor/
+*.iml
+*.ipr
+*.iws
+*.code-workspace

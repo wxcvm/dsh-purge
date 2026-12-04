@@ -45,6 +45,10 @@ jobs:
           node --check lib/reapply.js
           node --input-type=module -e "import './lib/index.js'"
 
+      # 打包白名单与安装 URL 契约：tag 必须指向本次提交，否则同一版本号对应两棵树。
+      - name: Verify package contract against this commit
+        run: node scripts/check-packlist.mjs --expect-commit=${{ github.sha }}
+
       - name: Build, verify and optionally publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -100,6 +104,8 @@ jobs:
             done
           fi
           sha256sum "$zip" > SHA256SUMS.txt
+          # 资产复核：ZIP 成员必须与 tag 源字节一致，校验和文件必须自洽。
+          node scripts/verify-release-artifact.mjs --tag "$tag" --archive "$zip" --checksums SHA256SUMS.txt --commit "$commit"
           if [ "$DRY_RUN" = "true" ]; then
             echo "Release archive verified: $zip (no publication)"
             cat SHA256SUMS.txt
