@@ -16,7 +16,7 @@ const members = [
   'client.js', 'lib/redteam/client.js', 'lib/redteam/store-core.js',
   'lib/redteam/tools.js', 'lib/redteam/task-context.js', 'lib/artex-knowledge.js',
   'lib/redteam/adapters/wsl.js', 'lib/redteam/adapters/ssh-kali.js',
-  'scripts/update-desktop-fork.ps1',
+  'scripts/update-desktop-fork.ps1', 'lib/index.js', 'lib/update.js',
 ]
 const skip = process.platform !== 'linux' ? 'the publishing workflow uses Linux bash, unzip and sha256sum' : false
 
@@ -65,7 +65,14 @@ function fixture(t) {
   write('package.json', JSON.stringify({ name: 'dsh-purge', version }))
   write('release-notes-wxcvm.md', '# ' + version + '\n')
   for (const file of members) write(file, 'fixture for ' + file + '\n')
+  // The workflow now runs the real verifier inside the fixture repository.
+  for (const file of ['lib/zip-extract.js', 'scripts/verify-release-artifact.mjs']) {
+    write(file, readFileSync(new URL('../' + file, import.meta.url), 'utf8'))
+  }
   const head = commit('fixture candidate')
+  // The release tag is created by the maintainer before the workflow runs;
+  // verify-release-artifact resolves it from the repository.
+  git('tag', tag, head)
   git('update-ref', 'refs/remotes/origin/master', head)
   assert.equal(typeof releaseStep?.run, 'string', 'the real workflow step must be exercised')
   return {
@@ -93,7 +100,7 @@ test('release dry-run packages the fixed candidate, not a modified worktree, wit
   const client = f.run('unzip', ['-p', zip, 'dsh-purge-' + version + '/client.js'])
   assert.equal(client.status, 0, client.stderr)
   assert.equal(client.stdout, 'fixture for client.js\n')
-  assert.equal(f.git('tag', '--list'), '')
+  assert.equal(f.git('rev-parse', tag), f.head, 'the workflow must not move the release tag')
 })
 
 test('release preflight rejects an unrelated release branch or a candidate ahead of master', { skip }, t => {
@@ -111,7 +118,6 @@ test('release preflight rejects an unrelated release branch or a candidate ahead
 
 test('release preflight rejects a tag tied to different source before packaging', { skip }, t => {
   const f = fixture(t)
-  f.git('tag', tag, f.head)
   f.write('client.js', 'new code without a version bump\n')
   const candidate = f.commit('candidate reuses version')
   const result = f.preflight({ GITHUB_SHA: candidate })
@@ -158,6 +164,7 @@ test('publishing sends only the current version notes rather than the historical
     'exit 0',
     '',
   ].join('\n'), { mode: 0o700 })
+  f.git('tag', '-f', tag, candidate)
   const result = f.run('bash', ['-c', releaseStep.run], {
     GITHUB_REPOSITORY: 'wxcvm/dsh-purge',
     GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF_NAME: 'master',
@@ -189,5 +196,5 @@ test('existing published GitHub Release fails closed without replacing assets', 
   assert.match(result.stdout + result.stderr, /already exists; refusing to overwrite immutable assets/)
   assert.deepEqual(readFileSync(f.ghCalled, 'utf8').trim().split('\n'), ['release view ' + tag],
     'no release create or upload may run after an existing release is observed')
-  assert.equal(f.git('tag', '--list'), '', 'local repository tags are unchanged')
+  assert.equal(f.git('rev-parse', tag), f.head, 'local repository tags are unchanged')
 })
