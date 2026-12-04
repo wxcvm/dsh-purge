@@ -32,6 +32,10 @@
 
 # 本体 insert 写在用户层 profile/cordis.patch.yml（postinstall / 演练台自愈补）。
 # 这里只改已入队条目的 inject/config。再 insert 一次会 already queued（#152 / #154 / #159）。
+#
+# 生效前提（2026-12-04 实测）：用户层先把 dsh-purge 入队，本段才会合并进去。
+# 只装过旧版、用户层条目只有 4 个键的机器上，本段其余键不会凭空出现——真正的
+# 兜底是 lib/index.js 的 DEFAULTS。两者数值必须一致，改这里时同步改 DEFAULTS。
 - id: dsh-purge
   name: dsh-purge
   inject: [systemPrompt, tools]

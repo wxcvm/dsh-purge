@@ -42,11 +42,14 @@ test('anchor is a real section at the tail slot, not a context that fires once',
   assert.ok(ANCHOR_ORDER > 10000, '锚点必须排在宿主末尾段之前')
 })
 
-test('child anchor keeps the subagent format rules and inherits the main anchor', () => {
+test('child anchor stays a single copy and never duplicates the section anchor', () => {
   const context = { agent: { session: { header: { origin: 'subagent' } } } }
   const text = childAnchorTextFor({ enabled: true, anchorMode: 'auto' }, context)
   assert.match(text, /SUBAGENT ANCHOR/)
-  assert.match(text, /工作名/, '子锚点必须带上完整主锚点')
+  // 主锚点由 ANCHOR_SECTION 单独渲染；这里再拼一份就会在子代理请求里出现两次。
+  assert.ok(!text.includes('工作名'), '子锚点不得自带主锚点副本')
+  // 主 section 对子 context 仍然生效，这是「不重复」而不是「丢失」。
+  assert.match(anchorTextFor({ enabled: true, anchorMode: 'auto' }, context), /工作名/)
 })
 
 test('anchor stays empty when switched off', () => {
