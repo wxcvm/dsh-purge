@@ -1,14 +1,19 @@
 # 00 · 上游基线清点
 
-研究基线（2026-11-29 取样）：
+研究基线（2026-12-04 取样）：
 
 | 线 | commit | 宿主目标 | 文件数 | 用途 |
 | --- | --- | --- | --- | --- |
-| `upstream/main` | `6aa11ceb` | 0.2.2-rc.3 | 151 | 公开分发线（Telegram 渠道那次更新），含 `pe-enhance` |
-| `upstream/2.0.2` | `28f94bd1` | 0.2.2-rc.5 | 160 | 与本机宿主同代，模块面最全 |
-| 本地 `master` | `14f9019c` | 0.2.2-rc.5 / 0.2.3-alpha.2 | 894 | 基准 |
+| `upstream/main` | `669d6b79` | 0.2.2-rc.5（上游 2.0.5） | 154 | 公开分发线；preset 正文与工具的对照源 |
+| `upstream/2.0.2` | `28f94bd1` | 0.2.2-rc.5 | 160 | 历史线，2026-11-29 取样 |
+| 本地 `master` | `755f7eb6` | 0.2.2-rc.5 / 0.2.3-alpha.2 | 1181 | 基准（1.1.92-wxcvm.69） |
 
 两条线无共同祖先（`git merge-base HEAD upstream/main` 为空），因此不存在 merge 语义，只有**按机制移植**。
+
+**preset 正文**单独有回归门：段落清单、检删用例与双向同步命令见
+[UPSTREAM_PRESET_PARITY.zh-CN.md](../UPSTREAM_PRESET_PARITY.zh-CN.md)；基线是
+`presets/redteam/preset-baseline.json`（21 段，含上游 9 段 + 本地 12 段），
+CI 在 `compatibility.yml` 跑 `test/preset-parity.test.mjs`。
 
 ## 一、41 个上游独有文件（725,830 字节）
 

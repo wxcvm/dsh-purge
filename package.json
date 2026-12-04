@@ -48,6 +48,8 @@
     "test:pending": "node --test test-pending/*.mjs",
     "test:core": "node test/redteam-core.mjs",
     "verify:patches": "node verify-patches.js",
+    "check:preset": "node scripts/check-preset-parity.mjs",
+    "sync:preset": "node scripts/sync-upstream-preset.mjs",
     "test:all": "node --test \"test/*.test.*\" \"maintenance/*.test.mjs\" \"maintenance/desktop-tools/*.test.mjs\" \"test-pending/*.mjs\"",
     "baseline:refusal": "node scripts/refusal-baseline.mjs",
     "metrics:refusal": "node scripts/refusal-metrics.mjs",

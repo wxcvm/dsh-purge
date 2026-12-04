@@ -78,6 +78,9 @@ jobs:
         run: node scripts/build-client.mjs --check
       - name: Check syntax
         run: node scripts/check-syntax.mjs
+      - name: Check redteam preset parity
+        # 预设正文的关键段、锚点门配置；删段/关锚点门会在这里红。
+        run: node --test test/preset-parity.test.mjs
       - name: Compile optional Windows injection switch
         if: runner.os == 'Windows'
         shell: pwsh

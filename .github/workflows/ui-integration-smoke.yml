@@ -8,6 +8,7 @@ on:
       - 'lib/redteam/client.js'
       - 'lib/workspace/**'
       - 'test/**'
+      - 'presets/**'
       - 'scripts/build-client.mjs'
       - '.github/workflows/ui-integration-smoke.yml'
   workflow_dispatch:

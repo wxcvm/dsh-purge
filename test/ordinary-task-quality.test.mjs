@@ -41,11 +41,11 @@ test('red-team capability protocol reuses the initial tool baseline', () => {
 
 test('red-team preset preflights before work and only rechecks changed capabilities', () => {
   const preset = readFileSync(new URL('../presets/redteam/agent.cordis.yml', import.meta.url), 'utf8');
-  assert.match(preset, /开始一次新的演练或独立工作流程时/);
-  assert.match(preset, /新任务只需确认它新增依赖的工具或技能/);
+  assert.match(preset, /开工前必须做技能与资源预检（第一个动作）/);
+  assert.match(preset, /只有新增依赖或环境变化时才补查受影响的能力/);
   assert.match(preset, /redteam_preflight/);
-  assert.match(preset, /不对全部工具逐项探测/);
-  assert.match(preset, /不在每个子智能体步骤重复预检/);
+  assert.match(preset, /redteam_scope_check/);
+  assert.match(preset, /不在每个子智能体步骤重复探测/);
 });
 
 test('all-case delivery rate exposes missing captures instead of rewarding incomplete coverage', () => {

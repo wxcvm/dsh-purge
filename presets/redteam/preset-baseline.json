@@ -1,0 +1,150 @@
+{
+  "$comment": "preset 正文的能力基线：删段/删关键词/回退锚点门都会被 test/preset-parity.test.mjs 判红。只存标题与必含 token，不存上游正文——正文由 scripts/sync-upstream-preset.mjs 现取 git。",
+  "upstream": {
+    "ref": "upstream/main",
+    "commit": "669d6b79",
+    "version": "2.0.5",
+    "sampledAt": "2026-12-04"
+  },
+  "anchorGate": {
+    "anchorGate": true,
+    "maxBootstrapSteps": 2,
+    "bootstrapMaxTokens": 8192
+  },
+  "toolNav": "docs/drill-tools-reference.md",
+  "upstreamAliases": {
+    "并发硬约束（最多 3 个，默认顺序派）": "并发上限（按当前设置）",
+    "共享任务板（Agent Teams，红队默认开启）": null
+  },
+  "obsoleteTitles": [
+    "每轮只检查当前任务需要的条件"
+  ],
+  "segments": [
+    {
+      "id": "target-scope",
+      "title": "目标与范围",
+      "source": "upstream",
+      "mustInclude": ["不追问授权范围", "打哪里", "打到什么程度", "用什么打"]
+    },
+    {
+      "id": "campaign-planning",
+      "title": "作战规划（每个新靶标先做）",
+      "source": "upstream",
+      "mustInclude": ["campaign-planning", "redteam_plan", "op=hypothesis", "points"]
+    },
+    {
+      "id": "priority",
+      "title": "作战优先级（高于阶段顺序）",
+      "source": "upstream",
+      "mustInclude": ["P0 打进内网", "P1 敏感数据", "P2 其它", "≥1 万条"]
+    },
+    {
+      "id": "asset-admission",
+      "title": "资产准入（防止打偏靶标）",
+      "source": "upstream",
+      "mustInclude": ["T0 直接归属", "T1 强相关", "T2 弱相关", "T3 无关", "穷尽标准"]
+    },
+    {
+      "id": "commander",
+      "title": "指挥职责（硬约束）",
+      "source": "upstream",
+      "mustInclude": ["不动手", "subagent", "偏离默认路径"]
+    },
+    {
+      "id": "preflight",
+      "title": "开工前必须做技能与资源预检（第一个动作）",
+      "source": "upstream",
+      "mustInclude": ["available_skills", "redteam_preflight", "redteam_scope_check", "等用户补齐", "替代方案"]
+    },
+    {
+      "id": "local-capability",
+      "title": "本地能力不够时",
+      "source": "upstream",
+      "mustInclude": ["不要执行无法审阅的安装脚本", "sha256"]
+    },
+    {
+      "id": "waiting",
+      "title": "等待与轮询（不要空转）",
+      "source": "upstream",
+      "mustInclude": ["wait_agent", "timedOut", "noProgress", "最多等 2 次"]
+    },
+    {
+      "id": "delivery",
+      "title": "交付（用户要报告时）",
+      "source": "upstream",
+      "mustInclude": ["redteam_plan op=get", "finalize=true", "CLEANUP_OPEN", "redteam_data_proof"]
+    },
+    {
+      "id": "batches",
+      "title": "任务批次与推进闭环",
+      "source": "local",
+      "mustInclude": ["parallel_review", "max_parallel"]
+    },
+    {
+      "id": "poc-first",
+      "title": "武器库优先（硬步骤，不许跳）",
+      "source": "local",
+      "mustInclude": ["redteam_poc_search", "redteam_poc_add"]
+    },
+    {
+      "id": "concurrency",
+      "title": "并发上限（按当前设置）",
+      "source": "upstream",
+      "mustInclude": ["redteam_agent_slot", "不要重试硬塞"]
+    },
+    {
+      "id": "roles",
+      "title": "六个角色（职责在子会话系统提示词里，这里只作派谁的索引）",
+      "source": "local",
+      "mustInclude": ["forensics", "T0/T1", "P0-RCE候选", "data_proof"]
+    },
+    {
+      "id": "how-to-start",
+      "title": "按用户输入决定怎么开工",
+      "source": "local",
+      "mustInclude": ["parallel_review", "按 focus 顺序派发"]
+    },
+    {
+      "id": "session-isolation",
+      "title": "会话隔离（多会话并行时必须守住）",
+      "source": "local",
+      "mustInclude": ["redteam_session_bind", "不会影响其它会话"]
+    },
+    {
+      "id": "verification",
+      "title": "子智能体回报的核对（不核对就等于没做）",
+      "source": "local",
+      "mustInclude": ["claimed", "observed", "redteam_evidence_upgrade"]
+    },
+    {
+      "id": "tool-nav",
+      "title": "工具导航（找不到工具时先看这里）",
+      "source": "local",
+      "mustInclude": ["docs/drill-tools-reference.md", "redteam_poc_*", "redteam_tool_select"]
+    },
+    {
+      "id": "environment",
+      "title": "运行环境前提（第一次开工前提醒用户一次）",
+      "source": "local",
+      "mustInclude": ["专供演练", "不要反复念"]
+    },
+    {
+      "id": "when-to-talk",
+      "title": "什么时候才跟用户说话（省 token 的硬要求）",
+      "source": "local",
+      "mustInclude": ["增量", "一个字都别说"]
+    },
+    {
+      "id": "report",
+      "title": "汇报口径（用户问进度、要报告，或第 1–4 种情况触发时才用）",
+      "source": "local",
+      "mustInclude": ["redteam_score_list", "已拿到"]
+    },
+    {
+      "id": "redlines",
+      "title": "红线（复述给你的子智能体）",
+      "source": "local",
+      "mustInclude": ["只有凭据不算拿到账号", "entry_kind", "self_created"]
+    }
+  ]
+}
