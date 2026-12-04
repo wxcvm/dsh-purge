@@ -722,3 +722,55 @@ test("ordinary editor reads back a stale-save conflict without overwriting or lo
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(ui.profiles.find(row => row.id === "coding").body, "My local draft");
 });
+
+test("prompt page summarizes source, routing, rules and drafts in one status strip", async () => {
+  const ui = mount();
+  ui.routingSettings.upstreamSafeBackup = false;
+  const tree = await ui.initialize();
+  const status = JSON.stringify(ui.nodes(tree).find(n => n.props["aria-label"] === "提示词管理概览"));
+  assert.match(status, /来源/);
+  assert.match(status, /配置使用主方案/);
+  assert.match(status, /局部规则/);
+  assert.match(status, /已保存 2 · 启用 2/);
+  assert.match(status, /未保存/);
+  assert.match(status, /未保存/);
+  assert.match(status, /"无"/);
+  const page = JSON.stringify(tree);
+  assert.ok(page.indexOf("所选会话") < page.indexOf("组装证据"), "session controls precede their evidence");
+  ui.find(tree, "textarea", "全局提示词正文").props.onChange({ target: { value: "draft" } });
+  const next = JSON.stringify(ui.render());
+  assert.match(next, /1 处未保存/);
+  assert.match(next, /通用提示词有未保存正文/);
+});
+
+test("preview localizes routing reasons instead of printing server codes", async () => {
+  const ui = mount({ requestPreview: async () => ({ ok: true, reason: "redteam-task",
+    selected: [], decisions: [{ id: "coding", reason: "session-paused" }, { id: "default", reason: "bundled-default" }] }) });
+  const tree = await ui.initialize();
+  await ui.find(tree, "button", "预览规则").props.onClick();
+  const text = JSON.stringify(ui.render());
+  assert.match(text, /路由结论：识别为红队任务/);
+  assert.match(text, /coding：本会话已暂停这条规则/);
+  assert.match(text, /内置兜底（default）：无匹配，使用内置兜底/);
+  assert.doesNotMatch(text, /session-paused|bundled-default/);
+});
+
+test("session lock keeps applied and pending values distinct until applied", async () => {
+  const ui = mount();
+  let tree = await ui.initialize();
+  ui.find(tree, "button", "获取当前会话").props.onClick();
+  await new Promise(resolve => setImmediate(resolve));
+  tree = ui.render();
+  assert.equal(ui.find(tree, "select", "锁定提示词").props.value, "writing");
+  assert.equal(ui.find(tree, "button", "应用锁定").props.disabled, true);
+  ui.find(tree, "select", "锁定提示词").props.onChange({ target: { value: "" } });
+  tree = ui.render();
+  assert.match(JSON.stringify(tree), /有未应用的锁定改动/);
+  assert.equal(ui.find(tree, "button", "应用锁定").props.disabled, false);
+  assert.equal(ui.find(tree, "select", "锁定提示词").props.value, "");
+  await ui.find(tree, "button", "重新读取").props.onClick();
+  tree = ui.render();
+  assert.equal(ui.find(tree, "select", "锁定提示词").props.value, "",
+    "refresh must not discard an unapplied lock choice");
+  assert.match(JSON.stringify(tree), /有未应用的锁定改动/);
+});

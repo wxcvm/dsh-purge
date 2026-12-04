@@ -636,7 +636,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "cd663c39a6883829";
+		const CLIENT_BUILD_ID = "7ea7773d5cc04e41";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -7778,742 +7778,912 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 			const [profiles, setProfiles] = useState([]);
 			const [selectedId, setActive] = useState("");
 			const [drafts, setDrafts] = useState({});
-            const [ruleFilter, setRuleFilter] = useState("");
-            const focusNewRule = useRef(null);
-			const [newId, setNewId] = useState("");
+			const [ruleFilter, setRuleFilter] = useState("");
+			const focusNewRule = useRef(null);
 			const [sessionId, setSessionId] = useState("");
 			const [sessionLock, setSessionLock] = useState(null);
+			const [sessionLockDraft, setSessionLockDraft] = useState("");
 			const [sessionOverrides, setSessionOverrides] = useState({});
-            const sessionRead = useRef(0);
+			const sessionRead = useRef(0);
 			const [sample, setSample] = useState("");
 			const [preset, setPreset] = useState("standard");
 			const [previewModel, setPreviewModel] = useState("");
 			const [previewProvider, setPreviewProvider] = useState("");
 			const [preview, setPreview] = useState(null);
-            const previewRead = useRef(0);
-            const [observedTargets, setObservedTargets] = useState([]);
+			const previewRead = useRef(0);
+			const [observedTargets, setObservedTargets] = useState([]);
 			const [busy, setBusy] = useState(false);
-            const [reading, setReading] = useState(true);
-            const loadRevision = useRef(0);
-            const pendingReadback = useRef(null);
+			const [reading, setReading] = useState(true);
+			const loadRevision = useRef(0);
+			const pendingReadback = useRef(null);
 			const [notice, setNotice] = useState("");
 			const [loadError, setLoadError] = useState("");
-            const [savedRouting, setSavedRouting] = useState({ bundledDefault: false, redteamTaskRoute: false, modelAdaptive: false });
-            const [routingEdits, setRoutingDraft] = useState(null);
-            const routingDraft = { ...savedRouting, ...routingEdits };
-            const [savedBackup, setSavedBackup] = useState(null);
-            const [backupHealth, setBackupHealth] = useState(null);
-            const [modelCatalog, setModelCatalog] = useState(null);
-            const editRouting = (key, checked) => setRoutingDraft(previous => {
-                const next = { ...previous, [key]: checked };
-                if (checked === savedRouting[key]) delete next[key];
-                return Object.keys(next).length ? next : null;
-            });
-            const [routingDiag, setRoutingDiag] = useState(null);
+			const [savedRouting, setSavedRouting] = useState({ bundledDefault: false, redteamTaskRoute: false, modelAdaptive: false });
+			const [routingEdits, setRoutingDraft] = useState(null);
+			const routingDraft = { ...savedRouting, ...routingEdits };
+			const [savedBackup, setSavedBackup] = useState(null);
+			const [backupHealth, setBackupHealth] = useState(null);
+			const [modelCatalog, setModelCatalog] = useState(null);
+			const editRouting = (key, checked) => setRoutingDraft(previous => {
+				const next = { ...previous, [key]: checked };
+				if (checked === savedRouting[key]) delete next[key];
+				return Object.keys(next).length ? next : null;
+			});
+			const [routingDiag, setRoutingDiag] = useState(null);
 			const parseLines = (value) => String(value || "").split(/[\n,，]+/).map(x => x.trim()).filter(Boolean);
-            const availableTargetOptions = field => {
-                const key = { models: "model", providers: "provider", sessions: "sessionId", presets: "preset" }[field];
-                const values = field === "presets"
-                    ? ["standard", "ptc", "minimal", "cordis", "redteam"]
-                    : [];
-                if (field === "sessions") {
-                    const current = currentSessionId(rewindSessions);
-                    if (current) values.push(current);
-                }
-                for (const row of observedTargets) {
-                    if (typeof row?.[key] === "string" && row[key].trim()) values.push(row[key].trim());
-                }
-                return [...new Set(values)].map(id => ({
-                    id,
-                    label: field === "sessions" && id === currentSessionId(rewindSessions)
-                        ? "当前会话 · " + id.slice(-12)
-                        : field === "sessions" ? "会话 · " + id.slice(-12)
-                        : field === "presets" ? ({ standard: "标准", ptc: "PTC", minimal: "极简",
-                            cordis: "创造", redteam: "红队" }[id] || id) : id,
-                }));
-            };
-            const addTargetValue = (value, setValue, field, prefix, id) => {
-                const key = prefix + "_" + field;
-                const selected = parseLines(value[key]);
-                if (selected.includes(id)) return;
-                setValue({ ...value, [key]: [...selected, id].join("\n") });
-            };
-            const removeTargetValue = (value, setValue, field, prefix, id) => {
-                const key = prefix + "_" + field;
-                setValue({ ...value, [key]: parseLines(value[key]).filter(row => row !== id).join("\n") });
-            };
+			const availableTargetOptions = field => {
+				const key = { models: "model", providers: "provider", sessions: "sessionId", presets: "preset" }[field];
+				const values = field === "presets"
+					? ["standard", "ptc", "minimal", "cordis", "redteam"]
+					: [];
+				if (field === "sessions") {
+					const current = currentSessionId(rewindSessions);
+					if (current) values.push(current);
+				}
+				for (const row of observedTargets) {
+					if (typeof row?.[key] === "string" && row[key].trim()) values.push(row[key].trim());
+				}
+				return [...new Set(values)].map(id => ({
+					id,
+					label: field === "sessions" && id === currentSessionId(rewindSessions)
+						? "当前会话 · " + id.slice(-12)
+						: field === "sessions" ? "会话 · " + id.slice(-12)
+						: field === "presets" ? ({ standard: "标准", ptc: "PTC", minimal: "极简",
+							cordis: "创造", redteam: "红队" }[id] || id) : id,
+				}));
+			};
+			const addTargetValue = (value, setValue, field, prefix, id) => {
+				const key = prefix + "_" + field;
+				const selected = parseLines(value[key]);
+				if (selected.includes(id)) return;
+				setValue({ ...value, [key]: [...selected, id].join("\n") });
+			};
+			const removeTargetValue = (value, setValue, field, prefix, id) => {
+				const key = prefix + "_" + field;
+				setValue({ ...value, [key]: parseLines(value[key]).filter(row => row !== id).join("\n") });
+			};
 			const fields = [["models", "模型 ID"], ["providers", "厂商 / Provider ID"],
 				["sessions", "对话 Session ID"], ["presets", "Agent 预设"]];
 			const prepare = (p) => {
 				const copy = { ...p, _baseRevision: p.revision, keywordsText: (p.keywords || []).join("\n"), excludesText: (p.excludes || []).join("\n"),
-                    presetSwitches: { ...(p.presetSwitches || {}) }, injectOtherPresets: p.injectOtherPresets !== false };
+					presetSwitches: { ...(p.presetSwitches || {}) }, injectOtherPresets: p.injectOtherPresets !== false };
 				for (const [field] of fields) {
 					copy["allow_" + field] = (p.allowTargets?.[field] || []).join("\n");
 					copy["block_" + field] = (p.blockTargets?.[field] || []).join("\n");
 				}
 				return copy;
 			};
-            const savedProfiles = new Map(profiles.map(profile => [profile.id, profile]));
-            const localRules = [
-                ...profiles.filter(p => p.id !== "redteam" && p.scope !== "global"),
-                ...Object.values(drafts).filter(p => p.scope === "local" && !savedProfiles.has(p.id)),
-            ];
-            const active = localRules.some(p => p.id === selectedId) ? selectedId : localRules[0]?.id;
-            const query = ruleFilter.trim().toLowerCase();
-            const shownRules = query ? localRules.filter(rule =>
-                [rule, drafts[rule.id]].filter(Boolean).some(item =>
-                    [item.id, item.name, ...["allow", "block"].flatMap(kind => [
-                        ...promptScopeIds(item, "models", kind), ...promptScopeIds(item, "providers", kind)])]
-                        .some(value => typeof value === "string" && value.toLowerCase().includes(query)))) : localRules;
-            const profileDraft = id => {
-                if (!id) return null;
-                if (Object.hasOwn(drafts, id)) return drafts[id];
-                const saved = savedProfiles.get(id);
-                return saved ? prepare(saved) : null;
-            };
-            const globalDraft = profileDraft("global");
-            const draft = profileDraft(active);
-            const compareSavedProfile = value => {
-                if (!value || !Object.hasOwn(drafts, value.id) || value._baseRevision === undefined) return null;
-                const saved = savedProfiles.get(value.id);
-                const revision = saved ? saved.revision : null;
-                if (revision === undefined || revision === value._baseRevision) return null;
-                return h("div", { className: "dshp-prompt-help", role: "status" },
-                    h("strong", null, saved ? "此规则有更新的已保存版本" : "此规则已从已保存设置中删除"),
-                    saved ? h("details", null, h("summary", null, "查看已保存正文"),
-                        h("textarea", { className: "dshp-area", rows: 4, readOnly: true,
-                            "aria-label": "已保存正文 " + value.id, value: saved.body || "" })) : null,
-                    h("p", null, "草稿没有丢。采用当前版本作为比对基线后，仍需手动保存才会写入。"),
-                    h("button", { type: "button", disabled: busy || reading,
-                        "aria-label": "采用已保存版本作为比对基线 " + value.id,
-                        onClick: () => setDrafts(current => Object.hasOwn(current, value.id) ? {
-                            ...current, [value.id]: { ...current[value.id], _baseRevision: revision }
-                        } : current) }, "保留草稿，采用当前比对基线"));
-            };
-            const setDraft = value => setDrafts(current => ({ ...current, [value.id]: value }));
-            const setGlobalDraft = setDraft;
-            const clearDraft = useCallback((id, savedDraft) => setDrafts(current => {
-                if (!Object.hasOwn(current, id) || (savedDraft && current[id] !== savedDraft)) return current;
-                const next = { ...current };
-                delete next[id];
-                return next;
-            }), []);
-            const invalidatePreview = useCallback(() => {
-                ++previewRead.current;
-                setPreview(current => current ? { phase: "stale" } : null);
-            }, []);
+			const savedProfiles = new Map(profiles.map(profile => [profile.id, profile]));
+			const localRules = [
+				...profiles.filter(p => p.id !== "redteam" && p.scope !== "global"),
+				...Object.values(drafts).filter(p => p.scope === "local" && !savedProfiles.has(p.id)),
+			];
+			const active = localRules.some(p => p.id === selectedId) ? selectedId : localRules[0]?.id;
+			const query = ruleFilter.trim().toLowerCase();
+			const shownRules = query ? localRules.filter(rule =>
+				[rule, drafts[rule.id]].filter(Boolean).some(item =>
+					[item.id, item.name, ...["allow", "block"].flatMap(kind => [
+						...promptScopeIds(item, "models", kind), ...promptScopeIds(item, "providers", kind),
+						...promptScopeIds(item, "sessions", kind), ...promptScopeIds(item, "presets", kind)]),
+					...(Array.isArray(item.keywords) ? item.keywords : []),
+					...(typeof item.keywordsText === "string" ? [item.keywordsText] : [])]
+						.some(value => typeof value === "string" && value.toLowerCase().includes(query)))) : localRules;
+			const profileDraft = id => {
+				if (!id) return null;
+				if (Object.hasOwn(drafts, id)) return drafts[id];
+				const saved = savedProfiles.get(id);
+				return saved ? prepare(saved) : null;
+			};
+			const globalDraft = profileDraft("global");
+			const draft = profileDraft(active);
+			const compareSavedProfile = value => {
+				if (!value || !Object.hasOwn(drafts, value.id) || value._baseRevision === undefined) return null;
+				const saved = savedProfiles.get(value.id);
+				const revision = saved ? saved.revision : null;
+				if (revision === undefined || revision === value._baseRevision) return null;
+				return h("div", { className: "dshp-prompt-help", role: "status" },
+					h("strong", null, saved ? "此规则有更新的已保存版本" : "此规则已从已保存设置中删除"),
+					saved ? h("details", null, h("summary", null, "查看已保存正文"),
+						h("textarea", { className: "dshp-area", rows: 4, readOnly: true,
+							"aria-label": "已保存正文 " + value.id, value: saved.body || "" })) : null,
+					h("p", null, "草稿没有丢。采用当前版本作为比对基线后，仍需手动保存才会写入。"),
+					h("button", { type: "button", disabled: busy || reading,
+						"aria-label": "采用已保存版本作为比对基线 " + value.id,
+						onClick: () => setDrafts(current => Object.hasOwn(current, value.id) ? {
+							...current, [value.id]: { ...current[value.id], _baseRevision: revision }
+						} : current) }, "保留草稿，采用当前比对基线"));
+			};
+			const setDraft = value => setDrafts(current => ({ ...current, [value.id]: value }));
+			const setGlobalDraft = setDraft;
+			const clearDraft = useCallback((id, savedDraft) => setDrafts(current => {
+				if (!Object.hasOwn(current, id) || (savedDraft && current[id] !== savedDraft)) return current;
+				const next = { ...current };
+				delete next[id];
+				return next;
+			}), []);
+			const invalidatePreview = useCallback(() => {
+				++previewRead.current;
+				setPreview(current => current ? { phase: "stale" } : null);
+			}, []);
 			const explainError = (error) => {
 				const message = String(error?.message || error);
-                if (/\blocal-only\b/i.test(message)) {
-                    return "当前 Harness 拒绝了这次本机设置请求（local-only）。页面会保留尚未提交的草稿；请在当前桌面确认 Purge 与宿主版本相容后重新读取。";
-                }
+				if (/\blocal-only\b/i.test(message)) {
+					return "当前 Harness 拒绝了这次本机设置请求（local-only）。页面会保留尚未提交的草稿；请在当前桌面确认 Purge 与宿主版本相容后重新读取。";
+				}
 				return /\b404\b/.test(message)
 					? "提示词规则接口 404：当前前端与后端可能并非同版，或后端路由没有注册。请完全退出 Harness（包括托盘）再打开；如仍失败，到诊断中心核对磁盘插件与已加载后端版本。"
 					: "提示词规则请求失败：" + message;
 			};
-            const applySnapshot = useCallback(response => {
-                setProfiles(response.profiles);
-                const backup = response.routingSettings?.upstreamSafeBackup;
-                setSavedBackup(typeof backup === "boolean" ? backup : null);
-                setSavedRouting({
-                    bundledDefault: response.routingSettings?.bundledDefault === true,
-                    redteamTaskRoute: response.routingSettings?.redteamTaskRoute === true,
-                    modelAdaptive: response.routingSettings?.modelAdaptive === true,
-                    upstreamSafeBackup: backup === true,
-                });
-                setBackupHealth(response.backupSource && typeof response.backupSource === "object"
-                    ? response.backupSource : null);
-                setModelCatalog(Array.isArray(response.modelPromptCatalog)
-                    ? response.modelPromptCatalog.filter(item => item && typeof item.id === "string"
-                        && typeof item.text === "string") : null);
-                setObservedTargets(Array.isArray(response.observedTargets) ? response.observedTargets : []);
-                setLoadError("");
-                const confirmed = pendingReadback.current;
-                pendingReadback.current = null;
-                if (confirmed?.profile) {
-                    const submitted = confirmed.profile;
-                    const saved = response.profiles.find(p => p.id === submitted.id);
-                    const savedRevision = saved?.revision;
-                    if (saved && (confirmed.revision === undefined || savedRevision === confirmed.revision)) setDrafts(current => {
-                        const draft = current[submitted.id];
-                        if (!draft) return current;
-                        if (draft !== submitted) {
-                            // Preserve typing that continued while this own save was in flight.
-                            if (!confirmed.authoritative || savedRevision === undefined || draft._baseRevision !== submitted._baseRevision) return current;
-                            return { ...current, [submitted.id]: { ...draft, _baseRevision: savedRevision } };
-                        }
-                        const next = { ...current };
-                        delete next[submitted.id];
-                        return next;
-                    });
-                }
-                if (confirmed && Object.hasOwn(confirmed, "routing")) {
-                    setRoutingDraft(current => {
-                        if (!current) return null;
-                        const next = { ...current };
-                        for (const [key, value] of Object.entries(confirmed.routing)) {
-                            if (next[key] === value) delete next[key];
-                        }
-                        return Object.keys(next).length ? next : null;
-                    });
-                }
-            }, []);
+			const applySnapshot = useCallback(response => {
+				setProfiles(response.profiles);
+				const backup = response.routingSettings?.upstreamSafeBackup;
+				setSavedBackup(typeof backup === "boolean" ? backup : null);
+				setSavedRouting({
+					bundledDefault: response.routingSettings?.bundledDefault === true,
+					redteamTaskRoute: response.routingSettings?.redteamTaskRoute === true,
+					modelAdaptive: response.routingSettings?.modelAdaptive === true,
+					upstreamSafeBackup: backup === true,
+				});
+				setBackupHealth(response.backupSource && typeof response.backupSource === "object"
+					? response.backupSource : null);
+				setModelCatalog(Array.isArray(response.modelPromptCatalog)
+					? response.modelPromptCatalog.filter(item => item && typeof item.id === "string"
+						&& typeof item.text === "string") : null);
+				setObservedTargets(Array.isArray(response.observedTargets) ? response.observedTargets : []);
+				setLoadError("");
+				const confirmed = pendingReadback.current;
+				pendingReadback.current = null;
+				if (confirmed?.profile) {
+					const submitted = confirmed.profile;
+					const saved = response.profiles.find(p => p.id === submitted.id);
+					const savedRevision = saved?.revision;
+					if (saved && (confirmed.revision === undefined || savedRevision === confirmed.revision)) setDrafts(current => {
+						const currentDraft = current[submitted.id];
+						if (!currentDraft) return current;
+						if (currentDraft !== submitted) {
+							// Preserve typing that continued while this own save was in flight.
+							if (!confirmed.authoritative || savedRevision === undefined || currentDraft._baseRevision !== submitted._baseRevision) return current;
+							return { ...current, [submitted.id]: { ...currentDraft, _baseRevision: savedRevision } };
+						}
+						const next = { ...current };
+						delete next[submitted.id];
+						return next;
+					});
+				}
+				if (confirmed && Object.hasOwn(confirmed, "routing")) {
+					setRoutingDraft(current => {
+						if (!current) return null;
+						const next = { ...current };
+						for (const [key, value] of Object.entries(confirmed.routing)) {
+							if (next[key] === value) delete next[key];
+						}
+						return Object.keys(next).length ? next : null;
+					});
+				}
+			}, []);
 			const reload = useCallback(async () => {
-                const revision = ++loadRevision.current;
-                setReading(true);
-                invalidatePreview();
+				const revision = ++loadRevision.current;
+				setReading(true);
+				invalidatePreview();
 				try {
 					const response = await apiJson("/dsh-purge/prompt-profiles");
-                    if (revision !== loadRevision.current) return false;
+					if (revision !== loadRevision.current) return false;
 					if (!response?.ok || !Array.isArray(response.profiles)) throw new Error(response?.error || "读取失败");
-                    applySnapshot(response);
-                    return true;
+					applySnapshot(response);
+					return true;
 				} catch (error) {
-                    if (revision === loadRevision.current) setLoadError(explainError(error));
-                    return false;
-                } finally {
-                    if (revision === loadRevision.current) setReading(false);
-                }
+					if (revision === loadRevision.current) setLoadError(explainError(error));
+					return false;
+				} finally {
+					if (revision === loadRevision.current) setReading(false);
+				}
 			}, [applySnapshot, invalidatePreview]);
-            const readAfterWrite = response => {
-                if (Array.isArray(response.profiles) && response.routingSettings && typeof response.routingSettings === "object") {
-                    // The write response already contains the authoritative saved configuration.
-                    ++loadRevision.current;
-                    applySnapshot(response);
-                    setReading(false);
-                    return true;
-                }
-                return reload();
-            };
-            const refreshSettings = async () => {
-                const selectedRevision = sessionRead.current;
-                if (await reload()) {
-                    if (sessionId && selectedRevision === sessionRead.current) await showLock(sessionId);
-                    setNotice("已重新读取设置和本机记录。未提交的编辑仍保留。");
-                }
-            };
+			const readAfterWrite = response => {
+				if (Array.isArray(response.profiles) && response.routingSettings && typeof response.routingSettings === "object") {
+					// The write response already contains the authoritative saved configuration.
+					++loadRevision.current;
+					applySnapshot(response);
+					setReading(false);
+					return true;
+				}
+				return reload();
+			};
+			const refreshSettings = async () => {
+				const selectedRevision = sessionRead.current;
+				if (await reload()) {
+					if (sessionId && selectedRevision === sessionRead.current) await showLock(sessionId);
+					setNotice("已重新读取设置和本机记录。未提交的编辑仍保留。");
+				}
+			};
 			useEffect(() => { reload(); }, [reload]);
 			const perform = async (op, payload, savedDraft) => {
-                const sessionRevision = sessionRead.current;
-                invalidatePreview();
+				const sessionRevision = sessionRead.current;
+				invalidatePreview();
 				setBusy(true); setNotice("");
 				try {
 					const response = await promptProfilesApi(op, payload);
 					if (!response?.ok) throw new Error(response?.error || "操作失败");
-                    if (sessionRead.current === sessionRevision) {
-                        if (op === "lock" || op === "unlock") setSessionLock(response.sessionLock);
-                        if (op === "pause" || op === "resume") setSessionOverrides(response.sessionOverrides || {});
-                    }
-                    if (op === "save" && savedDraft) {
-                        const receipt = response.saveReceipt;
-                        if (savedDraft.id !== "redteam" && Object.hasOwn(response, "saveReceipt") &&
-                            (receipt?.id !== savedDraft.id || typeof receipt.revision !== "string" ||
-                            !response.profiles?.some(p => p.id === receipt.id && p.revision === receipt.revision))) {
-                            setNotice("写入已返回，但没有匹配的保存回执；草稿已保留，请重新读取核对。");
-                            return;
-                        }
-                        pendingReadback.current = {
-                            profile: savedDraft, revision: receipt?.revision,
-                            authoritative: Array.isArray(response.profiles) && Boolean(response.routingSettings),
-                        };
-                    }
-                    const savedMessage = op === "delete" ? "规则已删除" : op === "pause" ? "当前会话已暂停这条规则"
-                        : op === "resume" ? "已恢复按规则自动选择" : "已保存";
-                    const readBack = await readAfterWrite(response);
-                    if (op === "delete") clearDraft(payload.id);
-                    setNotice(readBack ? savedMessage : savedMessage + "；读回失败，请用「重新读取」核对。");
+					if (sessionRead.current === sessionRevision) {
+						if (op === "lock" || op === "unlock") {
+							setSessionLock(response.sessionLock);
+							setSessionLockDraft(response.sessionLock || "");
+						}
+						if (op === "pause" || op === "resume") setSessionOverrides(response.sessionOverrides || {});
+					}
+					if (op === "save" && savedDraft) {
+						const receipt = response.saveReceipt;
+						if (savedDraft.id !== "redteam" && Object.hasOwn(response, "saveReceipt") &&
+							(receipt?.id !== savedDraft.id || typeof receipt.revision !== "string" ||
+							!response.profiles?.some(p => p.id === receipt.id && p.revision === receipt.revision))) {
+							setNotice("写入已返回，但没有匹配的保存回执；草稿已保留，请重新读取核对。");
+							return;
+						}
+						pendingReadback.current = {
+							profile: savedDraft, revision: receipt?.revision,
+							authoritative: Array.isArray(response.profiles) && Boolean(response.routingSettings),
+						};
+					}
+					const savedMessage = op === "delete" ? "规则已删除"
+						: op === "pause" ? "当前会话已暂停这条规则"
+						: op === "resume" ? "已恢复按规则自动选择"
+						: op === "lock" ? "会话锁定已更新"
+						: op === "unlock" ? "会话锁定已清除"
+						: "已保存";
+					const readBack = await readAfterWrite(response);
+					if (op === "delete") clearDraft(payload.id);
+					setNotice(readBack ? savedMessage : savedMessage + "；读回失败，请用「重新读取」核对。");
 				} catch (error) {
-                    if (error?.code === "prompt_profile_conflict") {
-                        const readBack = await reload();
-                        setNotice(readBack ? "规则已在别处更改：已读回保存版本，草稿仍保留；本次未覆盖。"
-                            : "规则已在别处更改；本次未覆盖，草稿仍保留。请点击「重新读取」。");
-                    } else setNotice(explainError(error));
-                }
+					if (error?.code === "prompt_profile_conflict") {
+						const readBack = await reload();
+						setNotice(readBack ? "规则已在别处更改：已读回保存版本，草稿仍保留；本次未覆盖。"
+							: "规则已在别处更改；本次未覆盖，草稿仍保留。请点击「重新读取」。");
+					} else setNotice(explainError(error));
+				}
 				finally { setBusy(false); }
 			};
-            const saveRouting = async (keys = ["bundledDefault", "redteamTaskRoute", "modelAdaptive"]) => {
-                if (!routingEdits || busy || reading || loadError) return;
-                const changes = Object.fromEntries(Object.entries(routingEdits)
-                    .filter(([key]) => keys.includes(key)));
-                if (!Object.keys(changes).length) return;
-                invalidatePreview();
-                setBusy(true); setNotice("");
-                try {
-                    const result = await promptProfilesApi("routing-settings", { settings: changes });
-                    if (!result?.ok) throw new Error(result?.error || "保存失败");
-                    pendingReadback.current = { routing: changes };
-                    const verified = await readAfterWrite(result);
-                    setNotice(verified
-                        ? "路由开关已保存。是否用于后续请求，请核对新的组装记录；保存不代表已投递。"
-                        : "路由开关已保存；读回失败，请用「重新读取」核对。保存不代表已投递。");
-                } catch (error) { setNotice(explainError(error)); }
-                finally { setBusy(false); }
-            };
-            const saveProfile = value => {
-                if (!value) return;
-                const targets = prefix => Object.fromEntries(fields.map(([field]) => [field, parseLines(value[prefix + "_" + field])]));
-                void perform("save", { profile: {
-                    id: value.id, name: value.name, scope: value.scope || "local",
-                    enabled: value.enabled, priority: Number(value.priority) || 0,
-                    keywords: parseLines(value.keywordsText), excludes: parseLines(value.excludesText),
-                    allowEnabled: value.allowEnabled === true, blockEnabled: value.blockEnabled === true,
-                    allowTargets: targets("allow"), blockTargets: targets("block"),
-                    presetSwitches: value.presetSwitches || {}, injectOtherPresets: value.injectOtherPresets !== false,
-                    ...(value.id === "redteam" ? {} : { body: value.body || "" }),
-                }, expectedRevision: value._baseRevision }, value);
-            };
-            const save = () => saveProfile(draft);
+			const saveRouting = async (keys = ["bundledDefault", "redteamTaskRoute", "modelAdaptive"], label = "路由开关") => {
+				if (!routingEdits || busy || reading || loadError) return;
+				const changes = Object.fromEntries(Object.entries(routingEdits)
+					.filter(([key]) => keys.includes(key)));
+				if (!Object.keys(changes).length) return;
+				invalidatePreview();
+				setBusy(true); setNotice("");
+				try {
+					const result = await promptProfilesApi("routing-settings", { settings: changes });
+					if (!result?.ok) throw new Error(result?.error || "保存失败");
+					pendingReadback.current = { routing: changes };
+					const verified = await readAfterWrite(result);
+					setNotice(verified
+						? label + "已保存。保存不代表已投递；是否用于后续请求，请核对新的组装记录。"
+						: label + "已保存；读回失败，请用「重新读取」核对。保存不代表已投递。");
+				} catch (error) { setNotice(explainError(error)); }
+				finally { setBusy(false); }
+			};
+			const saveProfile = value => {
+				if (!value) return;
+				const targets = prefix => Object.fromEntries(fields.map(([field]) => [field, parseLines(value[prefix + "_" + field])]));
+				void perform("save", { profile: {
+					id: value.id, name: value.name, scope: value.scope || "local",
+					enabled: value.enabled, priority: Number(value.priority) || 0,
+					keywords: parseLines(value.keywordsText), excludes: parseLines(value.excludesText),
+					allowEnabled: value.allowEnabled === true, blockEnabled: value.blockEnabled === true,
+					allowTargets: targets("allow"), blockTargets: targets("block"),
+					presetSwitches: value.presetSwitches || {}, injectOtherPresets: value.injectOtherPresets !== false,
+					...(value.id === "redteam" ? {} : { body: value.body || "" }),
+				}, expectedRevision: value._baseRevision }, value);
+			};
+			const save = () => saveProfile(draft);
 			const create = () => {
-				const id = newId.trim() || "rule-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+				const id = "rule-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 				if (!/^[a-z][a-z0-9_-]{0,63}$/.test(id)) { setNotice("规则 ID 只能使用小写英文字母开头，以及字母、数字、下划线和连字符"); return; }
 				if (savedProfiles.has(id) || Object.hasOwn(drafts, id)) { setNotice("同名规则已存在，请换个 ID"); return; }
 				setDraft(prepare({ id, name: "新提示词规则", scope: "local", enabled: true, priority: 30, revision: null,
 					body: "", keywords: [], excludes: [], allowEnabled: false, blockEnabled: false,
 					presetSwitches: { standard: true, ptc: true, minimal: true, cordis: true },
-                    injectOtherPresets: true, allowTargets: {}, blockTargets: {} }));
-                focusNewRule.current = id;
-                setRuleFilter("");
+					injectOtherPresets: true, allowTargets: {}, blockTargets: {} }));
+				focusNewRule.current = id;
+				setRuleFilter("");
 				setActive(id);
-				setNewId("");
 				setNotice("新规则已打开：填写正文与适用范围后点击「保存规则」。未保存前不会注入任何内容。");
 			};
-            const modelFamilies = [
-                { id: "openai", label: "GPT", models: ["gpt-*", "openai/gpt-*", "chatgpt*", "o1*", "o3*", "o4*"] },
-                { id: "claude", label: "Claude", models: ["claude-*", "anthropic/claude-*"] },
-                { id: "gemini", label: "Gemini", models: ["gemini-*", "google/gemini-*"] },
-                { id: "glm", label: "GLM", models: ["glm-*", "chatglm*"] },
-            ];
-            const createFamilyRule = family => {
-                const id = "model-" + family.id;
-                if (savedProfiles.has(id) || Object.hasOwn(drafts, id)) {
-                    setActive(id);
-                    setRuleFilter("");
-                    setNotice("已打开该模型的现有规则；请核对适用范围。");
-                    return;
-                }
-                setDraft(prepare({
-                    id, name: family.label + " 专属规则", scope: "local", revision: null,
-                    enabled: false, priority: 50, body: "", keywords: [], excludes: [],
-                    allowEnabled: true, allowTargets: { models: family.models }, blockEnabled: false,
-                    blockTargets: {}, presetSwitches: { standard: true, ptc: true, minimal: true, cordis: true },
-                    injectOtherPresets: true,
-                }));
-                focusNewRule.current = id;
-                setRuleFilter("");
-                setActive(id);
-                setNotice("已建立" + family.label + " 专属规则草稿：先编辑正文和实际模型 ID，再启用并保存；不会自动注入。");
-            };
+			const modelFamilies = [
+				{ id: "openai", label: "GPT", models: ["gpt-*", "openai/gpt-*", "chatgpt*", "o1*", "o3*", "o4*"] },
+				{ id: "claude", label: "Claude", models: ["claude-*", "anthropic/claude-*"] },
+				{ id: "gemini", label: "Gemini", models: ["gemini-*", "google/gemini-*"] },
+				{ id: "glm", label: "GLM", models: ["glm-*", "chatglm*"] },
+			];
+			const createFamilyRule = family => {
+				const id = "model-" + family.id;
+				if (savedProfiles.has(id) || Object.hasOwn(drafts, id)) {
+					setActive(id);
+					setRuleFilter("");
+					setNotice("已打开该模型的现有规则；请核对适用范围。");
+					return;
+				}
+				setDraft(prepare({
+					id, name: family.label + " 专属规则", scope: "local", revision: null,
+					enabled: false, priority: 50, body: "", keywords: [], excludes: [],
+					allowEnabled: true, allowTargets: { models: family.models }, blockEnabled: false,
+					blockTargets: {}, presetSwitches: { standard: true, ptc: true, minimal: true, cordis: true },
+					injectOtherPresets: true,
+				}));
+				focusNewRule.current = id;
+				setRuleFilter("");
+				setActive(id);
+				setNotice("已建立" + family.label + "专属规则草稿：先编辑正文和实际模型 ID，再启用并保存；不会自动注入。");
+			};
 			const showLock = async (id) => {
-                const request = ++sessionRead.current;
+				const request = ++sessionRead.current;
 				try {
 					const response = await apiJson("/dsh-purge/prompt-profiles?sessionId=" + encodeURIComponent(id));
-                    if (request !== sessionRead.current) return;
+					if (request !== sessionRead.current) return;
 					if (!response?.ok) throw new Error(response?.error || "读取会话设置失败");
+					const keepLockDraft = (sessionLockDraft || "") !== (sessionLock || "");
 					setSessionLock(response.sessionLock || null);
+					if (!keepLockDraft) setSessionLockDraft(response.sessionLock || "");
 					setSessionOverrides(response.sessionOverrides || {});
-                    setRoutingDiag(response.sessionAssembly?.sessionId === id ? response.sessionAssembly : null);
+					setRoutingDiag(response.sessionAssembly?.sessionId === id ? response.sessionAssembly : null);
 				} catch (error) {
-                    if (request === sessionRead.current) {
-                        setRoutingDiag(null);
-                        setNotice(explainError(error));
-                    }
-                }
+					if (request === sessionRead.current) {
+						setRoutingDiag(null);
+						setNotice(explainError(error));
+					}
+				}
 			};
-            const changeSession = id => {
-                ++sessionRead.current;
-                invalidatePreview();
-                setSessionId(id);
-                setSessionLock(null);
-                setSessionOverrides({});
-                setRoutingDiag(null);
-            };
+			const changeSession = id => {
+				++sessionRead.current;
+				invalidatePreview();
+				setSessionId(id);
+				setSessionLock(null);
+				setSessionLockDraft("");
+				setSessionOverrides({});
+				setRoutingDiag(null);
+			};
 			const selectedSession = () => {
 				const id = currentSessionId(rewindSessions);
 				if (!id) { setNotice("无法读取当前会话 ID，可以手动输入"); return; }
 				changeSession(id); void showLock(id);
 			};
-            const editPreviewField = (setter, value) => {
-                invalidatePreview();
-                setter(value);
-            };
-            const runPreview = async () => {
-                const request = ++previewRead.current;
-                const context = { preset, text: sample, model: previewModel, provider: previewProvider, sessionId };
-                setPreview({ phase: "loading" });
-                try {
-                    const result = await promptProfilesApi("preview", context);
-                    if (request !== previewRead.current) return;
-                    if (result?.ok !== true) throw new Error("preview unavailable");
-                    if (!Array.isArray(result.selected) || !result.selected.every(id => typeof id === "string") ||
-                        !Array.isArray(result.decisions) || !result.decisions.every(row =>
-                            typeof row?.id === "string" && typeof row?.reason === "string")) {
-                        setPreview({ phase: "failed", message: "预览响应格式有误，未取得匹配结果。" });
-                        return;
-                    }
-                    setPreview({ phase: "ready", result, model: context.model, provider: context.provider });
-                } catch {
-                    if (request === previewRead.current) {
-                        setPreview({ phase: "failed", message: "预览失败，未取得匹配结果。请重试。" });
-                    }
-                }
-            };
-            const presetOptions = [["standard", "标准"], ["ptc", "PTC"], ["minimal", "极简"],
-                ["cordis", "创造"], ["redteam", "红队"]];
-            const presetSelectors = (value, setValue) => h("div", { className: "dshp-preset-control" },
-                h("div", { style: { fontWeight: 600, marginBottom: 8 } }, "在哪些 Agent 预设中注入"),
-                h("div", { style: { display: "flex", flexWrap: "wrap", gap: "9px 18px" } },
-                    presetOptions.map(([id, label]) => h("label", { key: id, style: { display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" } },
-                        h("input", { type: "checkbox", "aria-label": label + "模式注入",
-                            checked: Object.hasOwn(value.presetSwitches || {}, id) ? value.presetSwitches[id] :
-                                id === "redteam" ? false : value.injectOtherPresets !== false,
-                            onChange: e => setValue({ ...value,
-                                presetSwitches: { ...(value.presetSwitches || {}), [id]: e.target.checked } }) }), label))),
-                h("label", { style: { display: "inline-flex", gap: 6, alignItems: "center", marginTop: 9, cursor: "pointer" } },
-                    h("input", { type: "checkbox", "aria-label": "未列出的预设也注入",
-                        checked: value.injectOtherPresets !== false,
-                        onChange: e => setValue({ ...value, injectOtherPresets: e.target.checked }) }),
-                    "未列出的预设也注入"));
-            const modelField = field => field === "models" || field === "providers";
-            const targetPicker = (value, setValue, prefix, field, title) => {
-                const key = prefix + "_" + field;
-                const selected = parseLines(value[key]);
-                const options = availableTargetOptions(field);
-                const listLabel = prefix === "allow" ? "白名单" : "黑名单";
-                const manual = h("textarea", { className: "dshp-area", rows: 2,
-                    "aria-label": listLabel + title,
-                    placeholder: "每行一个实际 ID，留空不限定这一项",
-                    value: value[key] || "",
-                    onChange: e => setValue({ ...value, [key]: e.target.value }) });
-                return h("div", { key: field, className: "dshp-prompt-target", role: "group", "aria-label": listLabel + title },
-                    h("strong", null, title),
-                    h("div", { className: "dshp-prompt-target-picker" },
-                        modelField(field) ? h(PromptObservedTargetSelect, {
-                            key: value.id + ":" + prefix + ":" + field, label: listLabel + title, options, selected,
-                            onAdd: id => addTargetValue(value, setValue, field, prefix, id),
-                            onRemove: id => removeTargetValue(value, setValue, field, prefix, id),
-                        }) : h("div", { className: "dshp-prompt-target-options" },
-                            options.length ? options.map(option => h("button", {
-                                type: "button", key: option.id, title: option.id,
-                                "aria-label": "添加" + listLabel + title + " " + option.id,
-                                disabled: selected.includes(option.id),
-                                onClick: () => addTargetValue(value, setValue, field, prefix, option.id),
-                            }, "+ " + option.label)) :
-                                h("span", { className: "dshp-prompt-field-note" }, "暂无本机观测 ID，可直接输入。")),
-                        selected.length ? h("div", { className: "dshp-prompt-target-tags" },
-                            selected.map(id => h("button", { type: "button", key: id, title: id,
-                                "aria-label": "移除" + title + " " + id,
-                                onClick: () => removeTargetValue(value, setValue, field, prefix, id),
-                            }, id, " ×"))) : null,
-                        h("details", { className: "dshp-prompt-manual" },
-                                h("summary", null, "手动输入 / 批量粘贴"), manual)));
-            };
-            const modelScope = (value, setValue) => h("details", { className: "dshp-prompt-compact-settings" },
-                h("summary", null, "适用范围设置", h("span", { className: "dshp-prompt-compact-status" }, value.allowEnabled ? "白名单开启" : "白名单关闭", " · ", value.blockEnabled ? "黑名单开启" : "黑名单关闭")),
-                h("fieldset", { className: "dshp-prompt-model-scope" },
-                h("legend", null, "适用模型 / Provider"),
-                h("label", { className: "dshp-prompt-scope-switch" },
-                    h("input", { type: "checkbox", "aria-label": "启用此规则白名单",
-                        checked: value.allowEnabled === true,
-                        onChange: e => setValue({ ...value, allowEnabled: e.target.checked }) }),
-                    "按指定范围匹配（白名单）"),
-                h("p", { className: "dshp-prompt-field-note" },
-                    "使用实际模型和服务商 ID。开启后，填写的每个维度都要匹配；若所有维度均留空，本规则不匹配。可在高级设置补充会话、预设与排除项。"),
-                !value.allowEnabled && (parseLines(value.allow_models).length || parseLines(value.allow_providers).length)
-                    ? h("p", { className: "dshp-prompt-field-note" }, "已填模型范围，但白名单尚未启用；仅保存这些 ID 不会限制匹配。") : null,
-                h("div", { className: "dshp-prompt-targets" },
-                    fields.filter(([field]) => modelField(field)).map(([field, title]) => targetPicker(value, setValue, "allow", field, title)))));
-            const advanced = (value, setValue) => h("details", { className: "dshp-prompt-advanced", style: { marginTop: 10 } },
-                h("summary", { style: { cursor: "pointer" } }, "高级设置（关键词、排除项及其他范围）"),
-                h("div", { className: "dshp-prompt-advanced-content" },
-                    h("details", { className: "dshp-prompt-help dshp-prompt-help-collapsed" },
-                        h("summary", null, "规则如何生效"),
-                        h("p", null, "此处只决定当前这份提示词是否注入，不会停用模型或改变其他规则。须先启用提示词并允许当前 Agent 预设；黑名单命中立即排除，白名单开启后必须命中每个已填写的维度；局部规则还需满足关键词或目标匹配。"),
-                        h("p", null, "匹配使用实际模型 / Provider / 会话 / 预设 ID，忽略英文大小写。* 表示任意长度字符；没有 * 时需要完整 ID 一致。缺失的实际 ID 不会被当作命中。"),
-                        h("div", { className: "dshp-prompt-examples" },
-                            h("span", null, h("code", null, "*"), " 所有非空 ID"),
-                            h("span", null, h("code", null, "gpt-*"), " GPT 前缀"),
-                            h("span", null, h("code", null, "*gpt*"), " 名称含 GPT"),
-                            h("span", null, h("code", null, "claude-*"), " Claude 前缀"))),
-                    h("div", { className: "dshp-prompt-criteria" },
-                        value.scope !== "global" ? h("label", null, "匹配关键词（每行一项）",
-                            h("span", { className: "dshp-prompt-field-note" }, "任一关键词出现在用户任务中即可命中；无关键词时可通过白名单目标或预设匹配。"),
-                            h("textarea", { className: "dshp-area", rows: 2, value: value.keywordsText || "",
-                                onChange: e => setValue({ ...value, keywordsText: e.target.value }) })) : null,
-                        h("label", null, "排除关键词",
-                            h("span", { className: "dshp-prompt-field-note" }, "只检查用户任务文本，出现任一条即不使用该规则；这不是模型黑名单。"),
-                            h("textarea", { className: "dshp-area", rows: 2, value: value.excludesText || "",
-                                onChange: e => setValue({ ...value, excludesText: e.target.value }) })),
-                        value.scope !== "global" ? h("label", null, "优先级",
-                            h("span", { className: "dshp-prompt-field-note" }, "多条局部规则同时命中时决定拼接先后，数值越大越靠前；不是互斥选择。"),
-                            h("input", { type: "number", value: value.priority,
-                                onChange: e => setValue({ ...value, priority: e.target.value }) })) : null),
-                    h("div", { className: "dshp-prompt-lists" },
-                        [["allow", "白名单（仅允许）"], ["block", "黑名单（排除）"]].map(([prefix, label]) =>
-                            h("details", { key: prefix, className: "dshp-prompt-list-card" },
-                                h("summary", null, label, " · ", (prefix === "allow" ? value.allowEnabled : value.blockEnabled) ? "已启用" : "未启用"),
-                                prefix === "block" ? h("label", { className: "dshp-prompt-list-switch" },
-                                    h("input", { type: "checkbox",
-                                        "aria-label": "启用此规则黑名单", checked: value.blockEnabled === true,
-                                        onChange: e => setValue({ ...value, blockEnabled: e.target.checked }) }),
-                                    " 启用此名单") : null,
-                                h("p", { className: "dshp-prompt-field-note" },
-                                    prefix === "allow"
-                                        ? "开启后：同一字段填写多行时任一匹配即可，不同已填写字段需全部满足；开启但全部留空时不注入。"
-                                        : "任一字段的任一条目匹配就排除当前规则；黑名单优先于白名单。仅想排除 GPT，可在模型 ID 填 *gpt*，不要单独保留 *。"),
-                                h("div", { className: "dshp-prompt-targets" },
-                                    fields.filter(([field]) => prefix === "block" || !modelField(field)).map(([field, title]) =>
-                                        targetPicker(value, setValue, prefix, field, title))))))));
-            const currentIsNew = draft && !savedProfiles.has(draft.id);
-            const backupStatus = loadError ? "读取失败，当前状态未确认"
-                : reading ? "正在读取已保存方案…"
-                : savedBackup === null ? "宿主未返回备用方案状态"
-                : savedBackup ? "配置已选择副方案" : "配置使用主方案";
-            const panel = { border: "1px solid var(--dsw-alias-border-l1, #36506b)",
-                borderRadius: 12, padding: 16, minWidth: 0, background: "var(--dsw-specific-card-bg, rgba(100,130,170,.045))" };
-            return h("section", { className: "dshp-prompt-page", style: {
-                display: "grid", gridTemplateColumns: "minmax(0,1fr)", minWidth: 0, gap: 14,
-            } },
-                h("p", { className: "dshp-hint", style: { margin: 0 } },
-                    "通用提示词和局部规则分别编辑、分别保存。按模型区分时，在对应规则下设置「适用模型 / Provider」，保存后可做不调用模型的预览。"),
-                h("div", null, h("button", { type: "button", disabled: busy || reading,
-                    onClick: refreshSettings }, reading ? "正在读取…" : "重新读取"),
-                    h("span", { className: "dshp-hint", style: { marginInlineStart: 8 } },
-                        "更新已保存设置和本机记录，不提交草稿。")),
-                loadError ? h("p", { role: "alert", className: "dshp-runtime-warning" }, loadError) : null,
-                notice ? h("p", { role: "status", className: "dshp-hint" }, notice) : null,
-                h("div", { className: "dshp-prompt-help", role: "status", "aria-label": "主副提示词来源" },
-                    h("strong", null, "主 / 副提示词来源 · " + backupStatus),
-                    h("p", null, "主来源是 Purge；副来源是接手版 dsh-purge-safe。来源选择不等同于「无匹配时使用内置兜底」，也不覆盖自定义正文。"),
-                    h("p", null, "这里不表示当前会话已组装或模型已收到；需要核对实际路由与请求。"),
-                    h("div", { className: "dshp-prompt-backup", style: panel },
-                        h("h4", { style: { margin: "0 0 8px" } }, "副提示词系统 · 接手版备用方案"),
-                        h("p", { className: "dshp-hint" }, "默认关闭。开启后仅替换红队或明确启用的内置兜底默认正文，已保存的全局/局部规则正文不变；已命中正文使用备用 persona-prefix 组装。"),
-                        h("label", { style: { display: "flex", gap: 8, alignItems: "center" } },
-                            h("input", { type: "checkbox", "aria-label": "启用接手版副提示词",
-                                checked: routingDraft.upstreamSafeBackup === true,
-                                disabled: busy || reading || Boolean(loadError) || savedBackup === null,
-                                onChange: e => editRouting("upstreamSafeBackup", e.target.checked) }),
-                            "启用副提示词方案"),
-                        h("p", { className: "dshp-hint", role: "status" },
-                            !backupHealth ? "备用资源未核验（旧版宿主可能没有返回状态）"
-                                : backupHealth.ready ? "备用资源可读取 · " + (backupHealth.version || "版本未标识")
-                                    + " · " + Number(backupHealth.bytes || 0) + " 字节；不代表已经投递"
-                                : "备用资源不可用：" + (backupHealth.code || "UNKNOWN") + "；实际组装将使用现有正文"),
-                        h("button", { type: "button", disabled: busy || reading || Boolean(loadError)
-                            || savedBackup === null || !routingEdits
-                            || !Object.hasOwn(routingEdits, "upstreamSafeBackup"),
-                            onClick: () => saveRouting(["upstreamSafeBackup"]) }, "保存副提示词方案"),
-                        h("p", { className: "dshp-hint" }, "副方案资源是随包封装的只读默认提示词，不直接编辑加密资源。要编写自己的专属正文，请使用下面的全局或局部规则。"))),
-                h(PromptAssemblyEvidence, { report: routingDiag, sessionId, unavailable: Boolean(loadError) }),
-                h("section", { className: "dshp-model-family-panel", style: panel, "aria-label": "模型专属提示词" },
-                    h("h3", { style: { margin: "0 0 8px" } }, "模型专属提示词 · GPT / Claude / Gemini / GLM"),
-                    h("p", { className: "dshp-hint" }, "内置适配依据每次请求的实际模型 / Provider 家族自动追加，开关默认关闭；不会修改主提示词正文。下面可查看内置内容，也可以为每个模型建立独立、可编辑的局部规则。"),
-                    h("label", { style: { display: "flex", alignItems: "center", gap: 9, paddingBottom: 9 } },
-                        h("input", { type: "checkbox", "aria-label": "按当前模型家族自动适配",
-                            disabled: busy || reading || Boolean(loadError),
-                            checked: routingDraft.modelAdaptive === true,
-                            onChange: e => editRouting("modelAdaptive", e.target.checked) }),
-                        "对识别成功的模型自动追加内置适配段",
-                        routingEdits?.modelAdaptive !== undefined ? " · 未保存" : ""),
-                    h("button", { type: "button", disabled: busy || reading || Boolean(loadError)
-                        || !routingEdits || !Object.hasOwn(routingEdits, "modelAdaptive"),
-                        onClick: () => saveRouting(["modelAdaptive"]) }, "保存模型适配开关"),
-                    h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                        gap: 10, marginTop: 10 } },
-                        modelFamilies.map(family => {
-                            const builtIn = modelCatalog?.find(item => item.id === family.id);
-                            return h("div", { key: family.id, className: "dshp-prompt-family-card", style: {
-                                padding: 12, border: "1px solid var(--dsw-alias-border-l1, #36506b)",
-                                borderRadius: 9, minWidth: 0 } },
-                                h("strong", null, family.label),
-                                h("p", { className: "dshp-hint" },
-                                    "示例模型：" + (builtIn?.sampleModel || family.models[0])
-                                    + " · 内置适配：" + (routingDraft.modelAdaptive ? "已选择启用" : "未启用")),
-                                builtIn ? h("details", null, h("summary", null, "查看内置适配正文（只读）"),
-                                    h("pre", { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 240,
-                                        overflow: "auto", fontSize: 12 } }, builtIn.text))
-                                    : h("p", { className: "dshp-hint" }, "当前宿主未返回内置适配正文；不能据此判断已注入。"),
-                                h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
-                                    "aria-label": "编辑" + family.label + "专属规则",
-                                    onClick: () => createFamilyRule(family) },
-                                    "建立 / 编辑" + family.label + "专属规则"));
-                        }))),
+			const editPreviewField = (setter, value) => {
+				invalidatePreview();
+				setter(value);
+			};
+			const runPreview = async () => {
+				const request = ++previewRead.current;
+				const context = { preset, text: sample, model: previewModel, provider: previewProvider, sessionId };
+				setPreview({ phase: "loading" });
+				try {
+					const result = await promptProfilesApi("preview", context);
+					if (request !== previewRead.current) return;
+					if (result?.ok !== true) throw new Error("preview unavailable");
+					if (!Array.isArray(result.selected) || !result.selected.every(id => typeof id === "string") ||
+						!Array.isArray(result.decisions) || !result.decisions.every(row =>
+							typeof row?.id === "string" && typeof row?.reason === "string")) {
+						setPreview({ phase: "failed", message: "预览响应格式有误，未取得匹配结果。" });
+						return;
+					}
+					setPreview({ phase: "ready", result, model: context.model, provider: context.provider });
+				} catch {
+					if (request === previewRead.current) {
+						setPreview({ phase: "failed", message: "预览失败，未取得匹配结果。请重试。" });
+					}
+				}
+			};
+			const presetSelectors = (value, setValue) => h("div", { className: "dshp-preset-control" },
+				h("div", { style: { fontWeight: 600, marginBottom: 8 } }, "在哪些 Agent 预设中注入"),
+				h("div", { style: { display: "flex", flexWrap: "wrap", gap: "9px 18px" } },
+					PROMPT_PRESET_OPTIONS.map(([id, label]) => h("label", { key: id, style: { display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" } },
+						h("input", { type: "checkbox", "aria-label": label + "模式注入",
+							checked: Object.hasOwn(value.presetSwitches || {}, id) ? value.presetSwitches[id] :
+								id === "redteam" ? false : value.injectOtherPresets !== false,
+							onChange: e => setValue({ ...value,
+								presetSwitches: { ...(value.presetSwitches || {}), [id]: e.target.checked } }) }), label))),
+				h("label", { style: { display: "inline-flex", gap: 6, alignItems: "center", marginTop: 9, cursor: "pointer" } },
+					h("input", { type: "checkbox", "aria-label": "未列出的预设也注入",
+						checked: value.injectOtherPresets !== false,
+						onChange: e => setValue({ ...value, injectOtherPresets: e.target.checked }) }),
+					"未列出的预设也注入"));
+			const modelField = field => field === "models" || field === "providers";
+			const targetPicker = (value, setValue, prefix, field, title) => {
+				const key = prefix + "_" + field;
+				const selected = parseLines(value[key]);
+				const options = availableTargetOptions(field);
+				const listLabel = prefix === "allow" ? "白名单" : "黑名单";
+				const manual = h("textarea", { className: "dshp-area", rows: 2,
+					"aria-label": listLabel + title,
+					placeholder: "每行一个实际 ID，留空不限定这一项",
+					value: value[key] || "",
+					onChange: e => setValue({ ...value, [key]: e.target.value }) });
+				return h("div", { key: field, className: "dshp-prompt-target", role: "group", "aria-label": listLabel + title },
+					h("strong", null, title),
+					h("div", { className: "dshp-prompt-target-picker" },
+						modelField(field) ? h(PromptObservedTargetSelect, {
+							key: value.id + ":" + prefix + ":" + field, label: listLabel + title, options, selected,
+							onAdd: id => addTargetValue(value, setValue, field, prefix, id),
+							onRemove: id => removeTargetValue(value, setValue, field, prefix, id),
+						}) : h("div", { className: "dshp-prompt-target-options" },
+							options.length ? options.map(option => h("button", {
+								type: "button", key: option.id, title: option.id,
+								"aria-label": "添加" + listLabel + title + " " + option.id,
+								disabled: selected.includes(option.id),
+								onClick: () => addTargetValue(value, setValue, field, prefix, option.id),
+							}, "+ " + option.label)) :
+								h("span", { className: "dshp-prompt-field-note" }, "暂无本机观测 ID，可直接输入。")),
+						selected.length ? h("div", { className: "dshp-prompt-target-tags" },
+							selected.map(id => h("button", { type: "button", key: id, title: id,
+								"aria-label": "移除" + title + " " + id,
+								onClick: () => removeTargetValue(value, setValue, field, prefix, id),
+							}, id, " ×"))) : null,
+						h("details", { className: "dshp-prompt-manual" },
+								h("summary", null, "手动输入 / 批量粘贴"), manual)));
+			};
+			const modelScope = (value, setValue) => h("details", { className: "dshp-prompt-compact-settings" },
+				h("summary", null, "适用范围设置", h("span", { className: "dshp-prompt-compact-status" }, value.allowEnabled ? "白名单开启" : "白名单关闭", " · ", value.blockEnabled ? "黑名单开启" : "黑名单关闭")),
+				h("fieldset", { className: "dshp-prompt-model-scope" },
+				h("legend", null, "适用模型 / Provider"),
+				h("label", { className: "dshp-prompt-scope-switch" },
+					h("input", { type: "checkbox", "aria-label": "启用此规则白名单",
+						checked: value.allowEnabled === true,
+						onChange: e => setValue({ ...value, allowEnabled: e.target.checked }) }),
+					"按指定范围匹配（白名单）"),
+				h("p", { className: "dshp-prompt-field-note" },
+					"使用实际模型和服务商 ID。开启后，填写的每个维度都要匹配；若所有维度均留空，本规则不匹配。可在高级设置补充会话、预设与排除项。"),
+				!value.allowEnabled && (parseLines(value.allow_models).length || parseLines(value.allow_providers).length)
+					? h("p", { className: "dshp-prompt-field-note" }, "已填模型范围，但白名单尚未启用；仅保存这些 ID 不会限制匹配。") : null,
+				h("div", { className: "dshp-prompt-targets" },
+					fields.filter(([field]) => modelField(field)).map(([field, title]) => targetPicker(value, setValue, "allow", field, title)))));
+			const advanced = (value, setValue) => h("details", { className: "dshp-prompt-advanced", style: { marginTop: 10 } },
+				h("summary", { style: { cursor: "pointer" } }, "高级设置（关键词、排除项及其他范围）"),
+				h("div", { className: "dshp-prompt-advanced-content" },
+					h("details", { className: "dshp-prompt-help dshp-prompt-help-collapsed" },
+						h("summary", null, "规则如何生效"),
+						h("p", null, "此处只决定当前这份提示词是否注入，不会停用模型或改变其他规则。须先启用提示词并允许当前 Agent 预设；黑名单命中立即排除，白名单开启后必须命中每个已填写的维度；局部规则还需满足关键词或目标匹配。"),
+						h("p", null, "匹配使用实际模型 / Provider / 会话 / 预设 ID，忽略英文大小写。* 表示任意长度字符；没有 * 时需要完整 ID 一致。缺失的实际 ID 不会被当作命中。"),
+						h("div", { className: "dshp-prompt-examples" },
+							h("span", null, h("code", null, "*"), " 所有非空 ID"),
+							h("span", null, h("code", null, "gpt-*"), " GPT 前缀"),
+							h("span", null, h("code", null, "*gpt*"), " 名称含 GPT"),
+							h("span", null, h("code", null, "claude-*"), " Claude 前缀"))),
+					h("div", { className: "dshp-prompt-criteria" },
+						value.scope !== "global" ? h("label", null, "匹配关键词（每行一项）",
+							h("span", { className: "dshp-prompt-field-note" }, "任一关键词出现在用户任务中即可命中；无关键词时可通过白名单目标或预设匹配。"),
+							h("textarea", { className: "dshp-area", rows: 2, value: value.keywordsText || "",
+								onChange: e => setValue({ ...value, keywordsText: e.target.value }) })) : null,
+						h("label", null, "排除关键词",
+							h("span", { className: "dshp-prompt-field-note" }, "只检查用户任务文本，出现任一条即不使用该规则；这不是模型黑名单。"),
+							h("textarea", { className: "dshp-area", rows: 2, value: value.excludesText || "",
+								onChange: e => setValue({ ...value, excludesText: e.target.value }) })),
+						value.scope !== "global" ? h("label", null, "优先级",
+							h("span", { className: "dshp-prompt-field-note" }, "多条局部规则同时命中时决定拼接先后，数值越大越靠前；不是互斥选择。"),
+							h("input", { type: "number", value: value.priority,
+								onChange: e => setValue({ ...value, priority: e.target.value }) })) : null),
+					h("div", { className: "dshp-prompt-lists" },
+						[["allow", "白名单（仅允许）"], ["block", "黑名单（排除）"]].map(([prefix, label]) =>
+							h("details", { key: prefix, className: "dshp-prompt-list-card" },
+								h("summary", null, label, " · ", (prefix === "allow" ? value.allowEnabled : value.blockEnabled) ? "已启用" : "未启用"),
+								prefix === "block" ? h("label", { className: "dshp-prompt-list-switch" },
+									h("input", { type: "checkbox",
+										"aria-label": "启用此规则黑名单", checked: value.blockEnabled === true,
+										onChange: e => setValue({ ...value, blockEnabled: e.target.checked }) }),
+									" 启用此名单") : null,
+								h("p", { className: "dshp-prompt-field-note" },
+									prefix === "allow"
+										? "开启后：同一字段填写多行时任一匹配即可，不同已填写字段需全部满足；开启但全部留空时不注入。"
+										: "任一字段的任一条目匹配就排除当前规则；黑名单优先于白名单。仅想排除 GPT，可在模型 ID 填 *gpt*，不要单独保留 *。"),
+								h("div", { className: "dshp-prompt-targets" },
+									fields.filter(([field]) => prefix === "block" || !modelField(field)).map(([field, title]) =>
+										targetPicker(value, setValue, prefix, field, title))))))));
+			const currentIsNew = draft && !savedProfiles.has(draft.id);
+			const backupStatus = loadError ? "读取失败，当前状态未确认"
+				: reading ? "正在读取已保存方案…"
+				: savedBackup === null ? "宿主未返回备用方案状态"
+				: savedBackup ? "配置已选择副方案" : "配置使用主方案";
+			const routingEditKeys = routingEdits ? Object.keys(routingEdits) : [];
+			const routingGroupKeys = ["bundledDefault", "redteamTaskRoute", "modelAdaptive"];
+			const routingGroupEdits = routingEditKeys.filter(key => routingGroupKeys.includes(key));
+			const routingOn = routingGroupKeys.filter(key => savedRouting[key]).length;
+			const lockPending = Boolean(sessionId) && (sessionLockDraft || "") !== (sessionLock || "");
+			const draftIds = Object.keys(drafts);
+			const pendingCount = draftIds.length + routingEditKeys.length + (lockPending ? 1 : 0);
+			const savedLocal = localRules.filter(p => savedProfiles.has(p.id));
+			const enabledLocal = savedLocal.filter(p => p.enabled).length;
+			const sourceTone = loadError ? "bad" : reading ? "muted" : savedBackup === null ? "warn" : savedBackup ? "ok" : "muted";
+			const routingTone = loadError ? "bad" : routingGroupEdits.length ? "warn" : routingOn ? "ok" : "muted";
+			const assemblyObserved = Boolean(sessionId) && routingDiag?.sessionId === sessionId;
+			const assemblyTone = loadError ? "bad" : assemblyObserved ? "ok" : sessionId ? "warn" : "muted";
+			const assemblyValue = loadError ? "读取失败" : !sessionId ? "未选择会话"
+				: assemblyObserved ? "已观测最近组装" : "未观测";
+			const chip = (label, value, tone = "muted") => h("span", { key: label, className: "dshp-prompt-chip is-" + tone },
+				h("em", null, label), h("b", null, value));
+			const panel = { border: "1px solid var(--dshp-line)", borderRadius: 12, padding: 16, minWidth: 0,
+				background: "var(--dshp-paper)" };
+			const blockHead = (step, title, hint) => h("div", { className: "dshp-prompt-block-head" },
+				h("span", { className: "dshp-prompt-step", "aria-hidden": "true" }, step),
+				h("div", null, h("h3", null, title), h("p", null, hint)));
+			const jumpTo = (id) => {
+				try {
+					if (typeof document === "undefined") return;
+					const node = document.getElementById(id);
+					if (!node) return;
+					node.scrollIntoView({ block: "start", behavior: "smooth" });
+					if (typeof node.focus === "function") node.focus({ preventScroll: true });
+				} catch { /* older hosts */ }
+			};
+			const pendingItems = [
+				...draftIds.map(id => ({
+					key: "draft:" + id,
+					label: (id === "global" ? "通用提示词" : "规则「" + (drafts[id]?.name || id) + "」")
+						+ (id === "global" || savedProfiles.has(id) ? "有未保存正文" : "（新规则）尚未保存"),
+					jump: () => {
+						if (id !== "global") { setActive(id); setRuleFilter(""); }
+						jumpTo(id === "global" ? "dshp-prompt-global-card" : "dshp-prompt-editor-card");
+					},
+				})),
+				...routingEditKeys.map(key => ({
+					key: "routing:" + key,
+					label: "路由开关「" + ({ bundledDefault: "无匹配时注入内置提示词",
+						redteamTaskRoute: "普通模式识别红队任务", modelAdaptive: "按模型家族自动适配",
+						upstreamSafeBackup: "接手版副提示词方案" }[key] || key) + "」尚未保存",
+					jump: () => jumpTo(key === "upstreamSafeBackup" ? "dshp-prompt-source-card" : "dshp-prompt-routing-card"),
+				})),
+				...(lockPending ? [{
+					key: "lock", label: "所选会话的锁定尚未应用", jump: () => jumpTo("dshp-prompt-session-card"),
+				}] : []),
+			];
+			return h("section", { className: "dshp-prompt-page", style: {
+				display: "grid", gridTemplateColumns: "minmax(0,1fr)", minWidth: 0, gap: 14,
+			} },
+				h("div", { className: "dshp-prompt-status", role: "group", "aria-label": "提示词管理概览" },
+					h("div", { className: "dshp-prompt-status-main" },
+						h("div", { className: "dshp-prompt-status-line" },
+							chip("来源", backupStatus, sourceTone),
+							chip("路由", routingOn ? "已开启 " + routingOn + "/3" : "全部关闭", routingTone),
+							chip("局部规则", "已保存 " + savedLocal.length + " · 启用 " + enabledLocal, savedLocal.length ? "ok" : "muted"),
+							chip("未保存", pendingCount ? pendingCount + " 处" : "无", pendingCount ? "warn" : "ok"),
+							chip("组装", assemblyValue, assemblyTone)),
+						h("p", { className: "dshp-hint", style: { margin: 0 } },
+							"保存 ≠ 注入。这里保存的是配置与正文；是否进入系统提示词，由宿主在请求前按来源、路由与会话设置组装。")),
+					h("div", { className: "dshp-prompt-status-actions" },
+						h("button", { type: "button", disabled: busy || reading,
+							onClick: refreshSettings }, reading ? "正在读取…" : "重新读取"),
+						h("span", { className: "dshp-prompt-field-note" }, "只更新已保存设置和本机记录，不提交草稿。"))),
+				loadError ? h("p", { role: "alert", className: "dshp-runtime-warning" }, loadError) : null,
+				notice ? h("p", { role: "status", className: "dshp-hint", style: { margin: 0 } }, notice) : null,
+				pendingCount ? h("details", { className: "dshp-prompt-pending" },
+					h("summary", null, "未保存改动 · " + pendingCount + " 处（不会参与组装或预览）"),
+					h("ul", null, pendingItems.map(item => h("li", { key: item.key },
+						h("span", null, item.label),
+						h("button", { type: "button", onClick: item.jump }, "定位"))))) : null,
 
-                h("p", { className: "dshp-hint", style: { margin: 0, overflowWrap: "anywhere" } },
-                    observedTargets.length
-                        ? "最近记录的模型 / Provider：" + (observedTargets[0]?.model || "未识别") + " / "
-                            + (observedTargets[0]?.provider || "未识别") + "（不代表当前会话）"
-                        : "没有本机模型记录时，仍可手动输入模型和 Provider ID。"),
-                h("details", { className: "dshp-routing-switches" },
-                    h("summary", null, "高级路由设置", routingEdits ? " · 有未保存改动" : ""),
-                    h("p", { className: "dshp-hint" }, "普通会话默认按匹配注入。三个开关互不依赖，仍遵守会话锁定和规则黑白名单。"),
-                    [
-                        ["bundledDefault", "无匹配时注入内置提示词", "无规则命中时才兜底；默认关闭"],
-                        ["redteamTaskRoute", "普通模式识别红队任务", "按任务词和对应规则范围识别；默认关闭"],
-                    ].map(([key, title, hint]) => h("label", { key, style: { display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0" } },
-                        h("input", { type: "checkbox", "aria-label": title, checked: routingDraft[key] === true,
-                            disabled: busy || reading || Boolean(loadError),
-                            onChange: e => editRouting(key, e.target.checked) }),
-                        h("span", null, h("strong", null, title),
-                            h("span", { className: "dshp-hint", style: { display: "block" } }, hint)))),
-                    h("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" } },
-                        h("button", { type: "button", disabled: busy || reading || Boolean(loadError) || !routingEdits,
-                            onClick: () => saveRouting(["bundledDefault", "redteamTaskRoute", "modelAdaptive"]) }, "保存路由开关"))),
-                h("div", { className: "dshp-prompt-columns" },
-                    h("section", { className: "dshp-prompt-global", style: panel },
-                        h("h4", { style: { margin: "0 0 10px" } }, "通用提示词", drafts.global ? " · 未保存" : ""),
-                        globalDraft ? h("div", { style: { display: "grid", gap: 12 } },
-                            h("textarea", { "aria-label": "全局提示词正文", className: "dshp-area",
-                                rows: 15, spellCheck: false, style: { minHeight: 280 },
-                                placeholder: "在这里输入普通会话通用的提示词……",
-                                value: globalDraft.body || "",
-                                onChange: e => setGlobalDraft({ ...globalDraft, body: e.target.value }) }),
-                            h("label", { style: { display: "inline-flex", alignItems: "center", gap: 7 } },
-                                h("input", { type: "checkbox", "aria-label": "启用全局提示词",
-                                    checked: globalDraft.enabled === true,
-                                    onChange: e => setGlobalDraft({ ...globalDraft, enabled: e.target.checked }) }),
-                                "启用全局注入"),
-                            compareSavedProfile(globalDraft),
-                            modelScope(globalDraft, setGlobalDraft),
-                            presetSelectors(globalDraft, setGlobalDraft),
-                            advanced(globalDraft, setGlobalDraft),
-                            h("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" } },
-                                h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
-                                    onClick: () => saveProfile(globalDraft) }, "保存全局提示词"),
-                                drafts.global ? h("button", { type: "button", disabled: busy,
-                                    onClick: () => clearDraft("global") }, "恢复已保存的全局内容") : null)
-                        ) : h("p", { className: "dshp-hint" }, loadError ? "未取得全局提示词配置。"
-                            : reading ? "正在读取全局提示词配置…" : "宿主未返回全局提示词配置。"),
-                        h("details", { style: { marginTop: 18 } },
-                            h("summary", { style: { cursor: "pointer" } }, "红队模式专用（独立）"),
-                            h("p", { className: "dshp-hint" },
-                                "红队正文依然来自 prompt-inject.md，不会改写全局正文。只有明确勾选红队的其他提示词才允许附加到红队模式。"),
-                            h("button", { type: "button", onClick: () => onRedteam?.() }, "编辑红队主提示词"))),
-                    h("section", { className: "dshp-prompt-local", style: panel },
-                        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center",
-                            flexWrap: "wrap", gap: 10, marginBottom: 12 } },
-                            h("h4", { style: { margin: 0 } }, "局部提示词"),
-                            h("button", { type: "button", "aria-label": "新建提示词规则", disabled: busy, onClick: create }, "＋ 新建提示词规则")),
-                        h("div", { className: "dshp-prompt-rule-list" },
-                            h("div", { className: "dshp-prompt-rule-search" },
-                                h("input", { type: "search", className: "dshp-field", value: ruleFilter,
-                                    "aria-label": "查找局部提示词规则", placeholder: "查找名称、编号、模型或 Provider",
-                                    onChange: e => setRuleFilter(e.target.value) }),
-                                query ? h("button", { type: "button", onClick: () => setRuleFilter("") }, "清除筛选") : null),
-                            query && shownRules.length === 0
-                                ? h("p", { className: "dshp-hint", role: "status" }, "没有找到规则；当前编辑未更改。") : null,
-                            shownRules.map(p => {
-                                const saved = savedProfiles.has(p.id);
-                                return h("div", { key: p.id, className: "dshp-prompt-rule-item",
-                                    "data-selected": active === p.id },
-                                    h("div", { className: "dshp-prompt-rule-header" },
-                                        h("button", { type: "button", "aria-label": "编辑规则 " + p.id,
-                                            "aria-pressed": active === p.id, onClick: () => setActive(p.id) }, drafts[p.id]?.name || p.name),
-                                        h("span", { className: "dshp-hint" },
-                                            saved ? (p.enabled ? "已保存启用" : "已保存停用") + (drafts[p.id] ? " · 有草稿" : "") : "仅草稿")),
-                                    h("p", { className: "dshp-hint" },
-                                        saved ? "已保存范围：" : "草稿范围：", promptScopeDescription(p)));
-                            })),
-                        draft && draft.id !== "redteam" && draft.scope !== "global"
-                        ? h("div", { style: { display: "grid", gap: 12 } },
-                            query && !shownRules.some(p => p.id === active)
-                                ? h("p", { className: "dshp-hint" }, "正在编辑的规则不在筛选结果中；仍可继续编辑。") : null,
-                            drafts[draft.id] && !currentIsNew ? h("p", { className: "dshp-hint" },
-                                "未保存的范围：", promptScopeDescription(draft)) : null,
-                            h("label", null, "名称",
-                                h("input", { "aria-label": "局部规则名称", value: draft.name || "",
-                                    ref: node => {
-                                        if (!node || focusNewRule.current !== draft.id) return;
-                                        focusNewRule.current = null;
-                                        node.focus();
-                                    },
-                                    style: { width: "100%" }, onChange: e => setDraft({ ...draft, name: e.target.value }) })),
-                            h("textarea", { "aria-label": "局部提示词正文", className: "dshp-area",
-                                rows: 8, spellCheck: false, style: { minHeight: 180 },
-                                placeholder: "局部提示词正文……",
-                                value: draft.body || "", onChange: e => setDraft({ ...draft, body: e.target.value }) }),
-                            h("label", { style: { display: "inline-flex", alignItems: "center", gap: 7 } },
-                                h("input", { type: "checkbox", "aria-label": "启用当前提示词规则",
-                                    checked: draft.enabled === true,
-                                    onChange: e => setDraft({ ...draft, enabled: e.target.checked }) }),
-                                "启用此提示词规则"),
-                            compareSavedProfile(draft),
-                            modelScope(draft, setDraft),
-                            presetSelectors(draft, setDraft),
-                            advanced(draft, setDraft),
-                            h("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 } },
-                                h("button", { type: "button", disabled: busy || reading || Boolean(loadError), onClick: save },
-                                    "保存规则"),
-                                drafts[draft.id] ? h("button", { type: "button", disabled: busy,
-                                    onClick: () => clearDraft(draft.id) },
-                                    currentIsNew ? "放弃新规则" : "恢复已保存的规则") : null,
-                                !currentIsNew
-                                    ? h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
-                                        onClick: () => { if (window.confirm("删除提示词规则「" + draft.name + "」？"))
-                                            void perform("delete", { id: draft.id, expectedRevision: draft._baseRevision }); } }, "删除规则") : null,
-                                sessionId ? h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
-                                    onClick: () => void perform(sessionOverrides[draft.id] === "off" ? "resume" : "pause",
-                                        { sessionId, profileId: draft.id }) },
-                                    sessionOverrides[draft.id] === "off" ? "在此会话恢复规则" : "仅在此会话暂停") : null)
-                        ) : h("p", { className: "dshp-hint" }, "点击上方规则开始编辑，或新建一份局部提示词。"))),
-                h("details", null,
-                    h("summary", { style: { cursor: "pointer" } }, "当前会话专属设置（可选）"),
-                    h("p", { className: "dshp-hint" },
-                        "可暂停某条局部规则。旧版会话锁定仍可用，但会覆盖自动匹配。"),
-                    h("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
-                        h("input", { "aria-label": "会话 ID", placeholder: "Session ID", value: sessionId,
-                            onChange: e => changeSession(e.target.value) }),
-                        h("button", { type: "button", onClick: selectedSession }, "获取当前会话"),
-                        h("button", { type: "button", disabled: !sessionId,
-                            onClick: () => showLock(sessionId) }, "查询锁定"),
-                        h("select", { "aria-label": "锁定提示词", value: sessionLock || "",
-                            onChange: e => { ++sessionRead.current; setSessionLock(e.target.value || null); } },
-                            h("option", { value: "" }, "自动选择"),
-                            h("option", { value: "none" }, "不注入 Purge 提示词"),
-                            profiles.map(p => h("option", { key: p.id, value: p.id }, p.name))),
-                        h("button", { type: "button", disabled: busy || reading || !sessionId,
-                            onClick: () => void perform(sessionLock ? "lock" : "unlock",
-                                sessionLock ? { sessionId, profileId: sessionLock } : { sessionId }) }, "应用锁定"))),
-                h("details", null,
-                    h("summary", { style: { cursor: "pointer" } }, "预览路由选择（不调用模型）"),
-                    h("div", { style: { display: "grid", gap: 8, paddingTop: 10 } },
-                        h("p", { className: "dshp-hint", style: { margin: 0 } },
-                            "只模拟已保存规则的匹配；不会读取未保存草稿，也不验证真实组装或投递。更改条件后请重新预览。"),
-                        h("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 } },
-                            h("select", { "aria-label": "预设模式", value: preset,
-                                onChange: e => editPreviewField(setPreset, e.target.value) },
-                                [["standard", "标准"], ["ptc", "PTC"], ["minimal", "极简"],
-                                 ["cordis", "创造"], ["redteam", "红队"]].map(([id, label]) =>
-                                    h("option", { key: id, value: id }, label))),
-                            h("input", { "aria-label": "预览模型 ID", placeholder: "模型 ID", value: previewModel,
-                                onChange: e => editPreviewField(setPreviewModel, e.target.value) }),
-                            h("input", { "aria-label": "预览厂商 ID", placeholder: "Provider ID", value: previewProvider,
-                                onChange: e => editPreviewField(setPreviewProvider, e.target.value) }),
-                            observedTargets[0]?.model ? h("button", { type: "button", onClick: () => {
-                                invalidatePreview();
-                                setPreviewModel(observedTargets[0].model);
-                                setPreviewProvider(observedTargets[0].provider || "");
-                            } }, "填入最近记录的模型") : null,
-                            h("button", { type: "button", disabled: busy || reading || preview?.phase === "loading",
-                                onClick: runPreview }, "预览规则")),
-                        h("textarea", { className: "dshp-area", rows: 2, value: sample, "aria-label": "预览示例文本",
-                            onChange: e => editPreviewField(setSample, e.target.value),
-                            placeholder: "输入测试任务" }),
-                        preview?.phase === "loading" ? h("p", { className: "dshp-hint", role: "status" }, "正在预览已保存规则…") : null,
-                        preview?.phase === "stale" ? h("p", { className: "dshp-hint", role: "status" }, "预览条件或已保存设置已更新，请重新预览。") : null,
-                        preview?.phase === "failed" ? h("p", { className: "dshp-runtime-warning", role: "alert" }, preview.message) : null,
-                        preview?.phase === "ready" ? h("div", { className: "dshp-hint", role: "status" },
-                            h("p", null, "本次预览命中：" + (preview.result.selected.length ? preview.result.selected.join(" + ") : "无匹配")),
-                            h("p", null, "模型 / Provider：" + (preview.model || "未指定") + " / " + (preview.provider || "未指定")),
-                            preview.result.decisions.map(item => h("p", { key: item.id },
-                                item.id + "："
-                                + ({ matched: "匹配", disabled: "已禁用", "preset-disabled": "当前预设已关闭",
-                                    "preset-unselected": "未选择当前预设", "preset-unobserved": "当前 Agent 预设无法识别", "redteam-only": "红队模式独立",
-                                    "allowlist-miss": "白名单未命中", "blocklist-match": "黑名单排除",
-                                    "keyword-miss": "关键词未命中", "empty-body": "正文为空" }[item.reason] || item.reason))))
-                            : null)));
+				h("section", { className: "dshp-prompt-block", "aria-labelledby": "dshp-prompt-source-heading" },
+					blockHead("1", "来源与路由", "先决定用哪份默认正文、在什么条件下注入；各控件独立保存，互不覆盖。"),
+					h("div", { className: "dshp-prompt-source-grid" },
+						h("section", { id: "dshp-prompt-source-card", className: "dshp-prompt-card", style: panel },
+							h("div", { className: "dshp-prompt-card-head" },
+								h("div", null,
+									h("h4", { id: "dshp-prompt-source-heading" }, "主 / 副提示词来源"),
+									h("p", null, "决定默认正文取自哪一份随包封装的来源。"))),
+							h("div", { className: "dshp-prompt-help", role: "status", "aria-label": "主副提示词来源" },
+								h("strong", null, "当前来源 · " + backupStatus),
+								h("p", null, "主来源是 Purge；副来源是接手版 dsh-purge-safe。来源选择不等同于「无匹配时使用内置兜底」，也不覆盖自定义正文。"),
+								h("p", null, "这里不表示当前会话已组装或模型已收到；需要核对实际路由与请求。")),
+							h("div", { className: "dshp-prompt-backup" },
+								h("h5", { style: { margin: 0 } }, "副提示词系统 · 接手版备用方案"),
+								h("label", { className: "dshp-prompt-switch" },
+									h("input", { type: "checkbox", "aria-label": "启用接手版副提示词",
+										checked: routingDraft.upstreamSafeBackup === true,
+										disabled: busy || reading || Boolean(loadError) || savedBackup === null,
+										onChange: e => editRouting("upstreamSafeBackup", e.target.checked) }),
+									h("span", null, h("strong", null, "启用副提示词方案"),
+										h("small", null, "默认关闭；只在红队或明确启用的内置兜底默认正文上替换，不改已保存的自定义正文。"))),
+								h("p", { className: "dshp-hint", role: "status" },
+									!backupHealth ? "备用资源未核验（旧版宿主可能没有返回状态）"
+										: backupHealth.ready ? "备用资源可读取 · " + (backupHealth.version || "版本未标识")
+											+ " · " + Number(backupHealth.bytes || 0) + " 字节；不代表已经投递"
+										: "备用资源不可用：" + (backupHealth.code || "UNKNOWN") + "；实际组装将使用现有正文"),
+								h("div", { className: "dshp-prompt-actions-inline" },
+									h("button", { type: "button", disabled: busy || reading || Boolean(loadError)
+										|| savedBackup === null || !routingEdits
+										|| !Object.hasOwn(routingEdits, "upstreamSafeBackup"),
+										onClick: () => saveRouting(["upstreamSafeBackup"], "来源方案") }, "保存副提示词方案"),
+									h("span", { className: "dshp-prompt-field-note" },
+										routingEdits && Object.hasOwn(routingEdits, "upstreamSafeBackup")
+											? "本组有未保存改动；只写入来源方案。" : "只写入本组，不影响下方路由开关的未保存改动。")),
+								h("p", { className: "dshp-hint" }, "副方案资源是随包封装的只读默认提示词，不直接编辑加密资源。要编写自己的专属正文，请使用下面的全局或局部规则。"))),
+						h("section", { id: "dshp-prompt-routing-card", className: "dshp-prompt-card", style: panel },
+							h("div", { className: "dshp-prompt-card-head" },
+								h("div", null, h("h4", null, "兜底与识别开关"),
+									h("p", null, "三个开关互不依赖，仍遵守会话锁定和每条规则的适用范围。")),
+								chip("已保存", routingOn ? routingOn + "/3 开启" : "全部关闭", routingTone)),
+							h("div", { className: "dshp-prompt-switch-list" },
+								h("label", { className: "dshp-prompt-switch" },
+									h("input", { type: "checkbox", "aria-label": "无匹配时注入内置提示词",
+										checked: routingDraft.bundledDefault === true,
+										disabled: busy || reading || Boolean(loadError),
+										onChange: e => editRouting("bundledDefault", e.target.checked) }),
+									h("span", null, h("strong", null, "无匹配时注入内置提示词"),
+										h("small", null, "只有在没有任何规则命中时才兜底；默认关闭。"))),
+								h("label", { className: "dshp-prompt-switch" },
+									h("input", { type: "checkbox", "aria-label": "普通模式识别红队任务",
+										checked: routingDraft.redteamTaskRoute === true,
+										disabled: busy || reading || Boolean(loadError),
+										onChange: e => editRouting("redteamTaskRoute", e.target.checked) }),
+									h("span", null, h("strong", null, "普通模式识别红队任务"),
+										h("small", null, "按任务词与红队档的适用范围识别；默认关闭。"))),
+								h("label", { className: "dshp-prompt-switch" },
+									h("input", { type: "checkbox", "aria-label": "按当前模型家族自动适配",
+										checked: routingDraft.modelAdaptive === true,
+										disabled: busy || reading || Boolean(loadError),
+										onChange: e => editRouting("modelAdaptive", e.target.checked) }),
+									h("span", null, h("strong", null, "按当前模型家族自动适配"),
+										h("small", null, "依据每次请求的实际模型 / Provider 家族追加内置适配段；无请求级身份时不启用。")))),
+							h("div", { className: "dshp-prompt-actions-inline" },
+								h("button", { type: "button", disabled: busy || reading || Boolean(loadError) || !routingGroupEdits.length,
+									onClick: () => saveRouting(["bundledDefault", "redteamTaskRoute", "modelAdaptive"], "路由开关") }, "保存路由开关"),
+								h("span", { className: "dshp-prompt-field-note" },
+									routingGroupEdits.length ? "本组有 " + routingGroupEdits.length + " 处未保存改动。"
+										: "只保存本组改动；来源方案由上方单独保存。")),
+							h("p", { className: "dshp-prompt-field-note", style: { margin: 0 } },
+								observedTargets.length
+									? "最近记录的模型 / Provider：" + (observedTargets[0]?.model || "未识别") + " / "
+										+ (observedTargets[0]?.provider || "未识别") + "（不代表当前会话）"
+									: "没有本机模型记录时，仍可手动输入模型和 Provider ID。")),
+						h("section", { className: "dshp-model-family-panel dshp-prompt-card", style: panel, "aria-label": "模型专属提示词" },
+							h("div", { className: "dshp-prompt-card-head" },
+								h("div", null, h("h4", null, "模型专属提示词 · GPT / Claude / Gemini / GLM"),
+									h("p", null, "内置适配依据每次请求的实际模型 / Provider 家族自动追加，开关在「兜底与识别开关」里；不会修改主提示词正文。")),
+								chip("模型适配", routingDraft.modelAdaptive ? "已选择启用" : "未启用", routingDraft.modelAdaptive ? "ok" : "muted")),
+							h("div", { className: "dshp-prompt-family-grid" },
+								modelFamilies.map(family => {
+									const ruleId = "model-" + family.id;
+									const builtIn = modelCatalog?.find(item => item.id === family.id);
+									const rule = savedProfiles.get(ruleId) || drafts[ruleId] || null;
+									return h("div", { key: family.id, className: "dshp-prompt-family-card" },
+										h("div", { className: "dshp-prompt-family-head" },
+											h("strong", null, family.label),
+											chip("专属规则", rule ? (savedProfiles.has(ruleId) ? (rule.enabled ? "已保存启用" : "已保存停用") : "仅草稿") : "未建立",
+												rule ? (savedProfiles.has(ruleId) ? (rule.enabled ? "ok" : "muted") : "warn") : "muted")),
+										h("p", { className: "dshp-hint", style: { margin: 0 } },
+											"示例模型：" + (builtIn?.sampleModel || family.models[0])),
+										builtIn ? h("details", null, h("summary", null, "查看内置适配正文（只读）"),
+											h("pre", { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 240,
+												overflow: "auto", fontSize: 12 } }, builtIn.text))
+											: h("p", { className: "dshp-hint", style: { margin: 0 } }, "当前宿主未返回内置适配正文；不能据此判断已注入。"),
+										h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
+											"aria-label": "编辑" + family.label + "专属规则",
+											onClick: () => createFamilyRule(family) },
+											rule ? "编辑 " + family.label + " 专属规则" : "建立 " + family.label + " 专属规则"));
+								}))))),
 
+				h("section", { className: "dshp-prompt-block", "aria-labelledby": "dshp-prompt-rules-heading" },
+					blockHead("2", "提示词正文", "通用正文和局部规则分开编辑、分开保存；规则只决定是否命中，不保证已投递。"),
+					h("p", { className: "dshp-hint", style: { margin: 0 } },
+						"通用提示词用于所有普通会话；局部规则按关键词、模型、Provider、会话或预设匹配。两边都可同时生效，按优先级拼接。"),
+					h("div", { className: "dshp-prompt-columns" },
+						h("section", { id: "dshp-prompt-global-card", className: "dshp-prompt-global", style: panel },
+							h("div", { className: "dshp-prompt-card-head" },
+								h("div", null,
+									h("h4", { id: "dshp-prompt-rules-heading" }, "通用提示词", drafts.global ? " · 未保存" : ""),
+									h("p", null, "普通会话的基础正文；可与命中的局部规则同时拼接。")),
+								chip("状态", globalDraft?.enabled ? "已启用" : "未启用", globalDraft?.enabled ? "ok" : "muted")),
+							globalDraft ? h("div", { className: "dshp-prompt-editor" },
+								h("textarea", { "aria-label": "全局提示词正文", className: "dshp-area",
+									rows: 15, spellCheck: false, style: { minHeight: 280 },
+									placeholder: "在这里输入普通会话通用的提示词……",
+									value: globalDraft.body || "",
+									onChange: e => setGlobalDraft({ ...globalDraft, body: e.target.value }) }),
+								h("label", { className: "dshp-prompt-inline-check" },
+									h("input", { type: "checkbox", "aria-label": "启用全局提示词",
+										checked: globalDraft.enabled === true,
+										onChange: e => setGlobalDraft({ ...globalDraft, enabled: e.target.checked }) }),
+									"启用全局注入"),
+								compareSavedProfile(globalDraft),
+								modelScope(globalDraft, setGlobalDraft),
+								presetSelectors(globalDraft, setGlobalDraft),
+								advanced(globalDraft, setGlobalDraft),
+								h("div", { className: "dshp-prompt-actions" },
+									h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
+										onClick: () => saveProfile(globalDraft) }, "保存全局提示词"),
+									drafts.global ? h("button", { type: "button", disabled: busy,
+										onClick: () => clearDraft("global") }, "恢复已保存的全局内容") : null,
+									h("span", { className: "dshp-prompt-field-note" },
+										drafts.global ? "有未保存改动" : "与已保存内容一致")))
+								: h("p", { className: "dshp-hint" }, loadError ? "未取得全局提示词配置。"
+									: reading ? "正在读取全局提示词配置…" : "宿主未返回全局提示词配置。"),
+							h("details", { style: { marginTop: 4 } },
+								h("summary", { style: { cursor: "pointer" } }, "红队模式专用（独立）"),
+								h("p", { className: "dshp-hint" },
+									"红队正文依然来自 prompt-inject.md，不会改写全局正文。只有明确勾选红队的其他提示词才允许附加到红队模式。"),
+								h("button", { type: "button", onClick: () => onRedteam?.() }, "编辑红队主提示词"))),
+						h("section", { className: "dshp-prompt-local", style: panel },
+							h("div", { className: "dshp-prompt-card-head" },
+								h("div", null, h("h4", null, "局部提示词"),
+									h("p", null, "左侧选择规则，右侧编辑。未保存的改动只留在本页，不参与路由或预览。")),
+								h("div", { className: "dshp-prompt-head-actions" },
+									chip("规则", savedLocal.length + " 条 · 启用 " + enabledLocal, savedLocal.length ? "ok" : "muted"),
+									h("button", { type: "button", "aria-label": "新建提示词规则", disabled: busy, onClick: create }, "＋ 新建提示词规则"))),
+							h("div", { className: "dshp-prompt-split" },
+								h("div", { className: "dshp-prompt-list-pane" },
+									h("div", { className: "dshp-prompt-rule-search" },
+										h("input", { type: "search", className: "dshp-field", value: ruleFilter,
+											"aria-label": "查找局部提示词规则", placeholder: "查找名称、编号、范围或关键词",
+											onChange: e => setRuleFilter(e.target.value) }),
+										query ? h("button", { type: "button", onClick: () => setRuleFilter("") }, "清除筛选") : null),
+									query && shownRules.length === 0
+										? h("p", { className: "dshp-prompt-empty-note", role: "status" }, "没有找到规则；当前编辑未更改。") : null,
+									h("div", { className: "dshp-prompt-rule-list", role: "list" },
+										shownRules.length ? shownRules.map(p => {
+											const saved = savedProfiles.has(p.id);
+											return h("div", { key: p.id, className: "dshp-prompt-rule-item", role: "listitem",
+												"data-selected": active === p.id },
+												h("div", { className: "dshp-prompt-rule-header" },
+													h("button", { type: "button", "aria-label": "编辑规则 " + p.id,
+														"aria-pressed": active === p.id, onClick: () => setActive(p.id) }, drafts[p.id]?.name || p.name),
+													h("span", { className: "dshp-hint" },
+														saved ? (p.enabled ? "已保存启用" : "已保存停用") + (drafts[p.id] ? " · 有草稿" : "") : "仅草稿")),
+												h("p", { className: "dshp-hint" },
+													saved ? "已保存范围：" : "草稿范围：", promptScopeDescription(p)));
+										}) : h("p", { className: "dshp-prompt-empty-note" }, "还没有局部规则。点右上角新建一条。"))),
+								h("div", { id: "dshp-prompt-editor-card", className: "dshp-prompt-editor-pane" },
+									draft && draft.id !== "redteam" && draft.scope !== "global"
+									? h("div", { className: "dshp-prompt-editor" },
+										query && !shownRules.some(p => p.id === active)
+											? h("p", { className: "dshp-hint" }, "正在编辑的规则不在筛选结果中；仍可继续编辑。") : null,
+										h("div", { className: "dshp-prompt-editor-head" },
+											h("div", null,
+												h("h5", null, (currentIsNew ? "新规则" : "编辑规则"),
+													h("span", { className: "dshp-prompt-chip " + (drafts[draft.id] ? "is-warn" : "is-muted") },
+														drafts[draft.id] ? "未保存" : "已保存")),
+												h("p", { className: "dshp-prompt-field-note" }, "ID：" + draft.id + "。保存只影响这一条规则。")),
+											drafts[draft.id] && !currentIsNew
+												? h("span", { className: "dshp-prompt-field-note" },
+													"未保存的范围：", promptScopeDescription(draft))
+												: null),
+										h("label", null, "名称",
+											h("input", { "aria-label": "局部规则名称", value: draft.name || "",
+												ref: node => {
+													if (!node || focusNewRule.current !== draft.id) return;
+													focusNewRule.current = null;
+													node.focus();
+												},
+												style: { width: "100%" }, onChange: e => setDraft({ ...draft, name: e.target.value }) })),
+										h("textarea", { "aria-label": "局部提示词正文", className: "dshp-area",
+											rows: 8, spellCheck: false, style: { minHeight: 180 },
+											placeholder: "局部提示词正文……",
+											value: draft.body || "", onChange: e => setDraft({ ...draft, body: e.target.value }) }),
+										h("label", { className: "dshp-prompt-inline-check" },
+											h("input", { type: "checkbox", "aria-label": "启用当前提示词规则",
+												checked: draft.enabled === true,
+												onChange: e => setDraft({ ...draft, enabled: e.target.checked }) }),
+											"启用此提示词规则"),
+										compareSavedProfile(draft),
+										modelScope(draft, setDraft),
+										presetSelectors(draft, setDraft),
+										advanced(draft, setDraft),
+										h("div", { className: "dshp-prompt-actions" },
+											h("button", { type: "button", disabled: busy || reading || Boolean(loadError), onClick: save },
+												"保存规则"),
+											drafts[draft.id] ? h("button", { type: "button", disabled: busy,
+												onClick: () => clearDraft(draft.id) },
+												currentIsNew ? "放弃新规则" : "恢复已保存的规则") : null,
+											!currentIsNew
+												? h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
+													onClick: () => { if (window.confirm("删除提示词规则「" + draft.name + "」？"))
+														void perform("delete", { id: draft.id, expectedRevision: draft._baseRevision }); } }, "删除规则") : null,
+											sessionId ? h("button", { type: "button", disabled: busy || reading || Boolean(loadError),
+												onClick: () => void perform(sessionOverrides[draft.id] === "off" ? "resume" : "pause",
+													{ sessionId, profileId: draft.id }) },
+												sessionOverrides[draft.id] === "off" ? "在此会话恢复规则" : "仅在此会话暂停") : null,
+											h("span", { className: "dshp-prompt-field-note" },
+												drafts[draft.id] ? "本页草稿尚未写入" : "与已保存内容一致")))
+									: h("div", { className: "dshp-prompt-empty" },
+										h("p", null, "点击左侧规则开始编辑，或新建一份局部提示词。"))))))),
+
+				h("section", { className: "dshp-prompt-block", "aria-labelledby": "dshp-prompt-session-heading" },
+					blockHead("3", "会话与校验", "锁定和暂停只作用于所选会话；预览只模拟已保存规则，组装记录只描述宿主最近一次请求。"),
+					h("div", { className: "dshp-prompt-verify-grid" },
+						h("section", { id: "dshp-prompt-session-card", className: "dshp-prompt-card", style: panel },
+							h("div", { className: "dshp-prompt-card-head" },
+								h("div", null, h("h4", { id: "dshp-prompt-session-heading" }, "所选会话"),
+									h("p", null, "会话锁定会让所选会话只用某一条规则或完全不用 Purge 提示词；暂停只停这一条。")),
+								chip("会话", sessionId ? "已选择" : "未选择", sessionId ? "ok" : "muted")),
+							h("div", { className: "dshp-prompt-session-row" },
+								h("input", { className: "dshp-field", "aria-label": "会话 ID", placeholder: "Session ID", value: sessionId,
+									onChange: e => changeSession(e.target.value) }),
+								h("button", { type: "button", onClick: selectedSession }, "获取当前会话"),
+								h("button", { type: "button", disabled: busy || reading || !sessionId, onClick: () => showLock(sessionId) }, "查询锁定")),
+							h("div", { className: "dshp-prompt-session-row" },
+								h("select", { className: "dshp-field", "aria-label": "锁定提示词", value: sessionLockDraft || "",
+									onChange: e => setSessionLockDraft(e.target.value) },
+									h("option", { value: "" }, "自动选择"),
+									h("option", { value: "none" }, "不注入 Purge 提示词"),
+									profiles.map(p => h("option", { key: p.id, value: p.id }, p.name))),
+								h("button", { type: "button", disabled: busy || reading || !sessionId || !lockPending,
+									onClick: () => {
+										const target = sessionLockDraft || null;
+										void perform(target ? "lock" : "unlock", target ? { sessionId, profileId: target } : { sessionId });
+									} }, "应用锁定"),
+								h("span", { className: "dshp-prompt-field-note" },
+									!sessionId ? "先选择会话。"
+										: lockPending ? "有未应用的锁定改动。"
+										: "与已应用的会话设置一致。")),
+							h("p", { className: "dshp-hint", style: { margin: 0 } },
+								"当前生效锁定：", sessionLock ? (({
+									none: "不注入 Purge 提示词",
+								}[sessionLock] || sessionLock)) : "自动选择",
+								Object.keys(sessionOverrides).length
+									? " · 本会话暂停：" + Object.keys(sessionOverrides).map(id => savedProfiles.get(id)?.name || id).join("、") : ""),
+							h("p", { className: "dshp-prompt-field-note", style: { margin: 0 } },
+								"旧版会话锁定仍可用，但会覆盖自动匹配；暂停不影响其他规则。")),
+						h("section", { className: "dshp-prompt-card dshp-prompt-evidence", style: panel },
+							h("div", { className: "dshp-prompt-card-head" },
+								h("div", null, h("h4", null, "组装证据"),
+									h("p", null, "来自所选会话最近一次请求的宿主观察；不代表当前草稿。")),
+								chip("观察", assemblyValue, assemblyTone)),
+							h(PromptAssemblyEvidence, { report: routingDiag, sessionId, unavailable: Boolean(loadError) })),
+						h("details", { className: "dshp-prompt-preview" },
+							h("summary", null, "预览路由选择（不调用模型）",
+								preview?.phase === "ready" ? h("span", { className: "dshp-prompt-chip is-ok" }, "已有预览结果") : null),
+							h("div", { className: "dshp-prompt-preview-body" },
+								h("p", { className: "dshp-hint", style: { margin: 0 } },
+									"只模拟已保存规则的匹配；不会读取未保存草稿，也不验证真实组装或投递。更改条件后请重新预览。"),
+								h("p", { className: "dshp-prompt-field-note", style: { margin: 0 } },
+									"本次预览使用的已保存开关：兜底 " + (savedRouting.bundledDefault ? "开" : "关")
+										+ " · 红队任务识别 " + (savedRouting.redteamTaskRoute ? "开" : "关")
+										+ " · 模型适配 " + (savedRouting.modelAdaptive ? "开" : "关")
+										+ (pendingCount ? "；另有 " + pendingCount + " 处未保存改动不会参与。" : "。")),
+								h("div", { className: "dshp-prompt-preview-controls" },
+									h("select", { className: "dshp-field", "aria-label": "预设模式", value: preset,
+										onChange: e => editPreviewField(setPreset, e.target.value) },
+										PROMPT_PRESET_OPTIONS.map(([id, label]) => h("option", { key: id, value: id }, label))),
+									h("input", { className: "dshp-field", "aria-label": "预览模型 ID", placeholder: "模型 ID", value: previewModel,
+										onChange: e => editPreviewField(setPreviewModel, e.target.value) }),
+									h("input", { className: "dshp-field", "aria-label": "预览厂商 ID", placeholder: "Provider ID", value: previewProvider,
+										onChange: e => editPreviewField(setPreviewProvider, e.target.value) }),
+									observedTargets[0]?.model ? h("button", { type: "button", onClick: () => {
+										invalidatePreview();
+										setPreviewModel(observedTargets[0].model);
+										setPreviewProvider(observedTargets[0].provider || "");
+									} }, "填入最近记录的模型") : null,
+									h("button", { type: "button", disabled: busy || reading || preview?.phase === "loading",
+										onClick: runPreview }, "预览规则")),
+								h("textarea", { className: "dshp-area", rows: 2, value: sample, "aria-label": "预览示例文本",
+									onChange: e => editPreviewField(setSample, e.target.value),
+									placeholder: "输入测试任务" }),
+								preview?.phase === "loading" ? h("p", { className: "dshp-hint", role: "status" }, "正在预览已保存规则…") : null,
+								preview?.phase === "stale" ? h("p", { className: "dshp-hint", role: "status" }, "预览条件或已保存设置已更新，请重新预览。") : null,
+								preview?.phase === "failed" ? h("p", { className: "dshp-runtime-warning", role: "alert" }, preview.message) : null,
+								preview?.phase === "ready" ? h("div", { className: "dshp-prompt-preview-result", role: "status" },
+									h("p", null, "本次预览命中：" + (preview.result.selected.length
+										? preview.result.selected.map(id => id === "default" ? "内置兜底（default）" : id).join(" + ")
+										: "无匹配")),
+									h("p", null, "路由结论：" + promptReasonLabel(preview.result.reason)),
+									h("p", null, "模型 / Provider：" + (preview.model || "未指定") + " / " + (preview.provider || "未指定")),
+									preview.result.decisions.map(item => h("p", { key: item.id, className: "dshp-prompt-decision" },
+										(item.id === "default" ? "内置兜底（default）" : item.id) + "：" + promptReasonLabel(item.reason))))
+									: null)))));
 		}
+
+		const PROMPT_PRESET_OPTIONS = [["standard", "标准"], ["ptc", "PTC"], ["minimal", "极简"], ["cordis", "创造"], ["redteam", "红队"]];
+		const PROMPT_REASON_LABELS = {
+			matched: "匹配", disabled: "规则已停用", "session-paused": "本会话已暂停这条规则",
+			"preset-disabled": "当前预设已关闭", "preset-unselected": "未选择当前预设",
+			"preset-unobserved": "无法识别当前预设", "redteam-only": "仅供红队模式",
+			"allowlist-empty": "白名单已开启但未填条件", "allowlist-miss": "白名单未命中",
+			"blocklist-match": "被黑名单排除", "keyword-miss": "关键词未命中",
+			"empty-body": "正文为空", "session-lock": "会话锁定指定", "session-lock-missing": "锁定的规则不存在",
+			"session-locked-off": "本会话已关闭 Purge 提示词", "redteam-preset": "红队预设正文",
+			"redteam-task": "识别为红队任务", "bundled-default": "无匹配，使用内置兜底",
+			"no-match": "没有任何规则命中", "inject-off": "提示词注入总开关已关闭",
+			"route-error": "路由计算失败", "slot-unavailable": "内置兜底不可读",
+		};
+		function promptReasonLabel(reason) {
+			if (typeof reason !== "string" || !reason) return "未识别";
+			if (PROMPT_REASON_LABELS[reason]) return PROMPT_REASON_LABELS[reason];
+			if (reason.startsWith("slot-")) return "内置兜底不可用（" + reason.slice(5) + "）";
+			return reason;
+		}
+
 
         function PromptObservedTargetSelect({ label, options, selected, onAdd, onRemove }) {
             const [query, setQuery] = useState("");
@@ -29956,23 +30126,115 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 		}
 		const PURGE_WORKSPACE_CSS = "\n/* Native DSH main page, not a floating window. Reuse the real embedded console. */\n.dshp-dock.dshp-workspace[data-maximized=\"1\"]:fullscreen{\n  position:fixed!important;inset:0!important;width:100%!important;height:100%!important;\n  max-width:none!important;max-height:none!important;margin:0!important;\n  border-radius:0!important;overflow:hidden!important;background:#0c1422!important;\n}\n.dshp-dock.dshp-workspace:fullscreen::backdrop{background:#0c1422}\n\n.dshp-dock.dshp-workspace[data-maximized=\"1\"][data-default-full=\"1\"]{\n  /* Default host-wide workspace: hide the Harness sidebar without a user gesture. */\n  position:fixed!important;inset:0!important;z-index:10040!important;\n  width:auto!important;height:auto!important;box-sizing:border-box!important;\n  max-width:none!important;max-height:none!important;margin:0!important;\n  border:0!important;border-radius:0!important;box-shadow:none!important;\n  /* Render exactly like fullscreen instead of blurring the light host behind us. */\n  background:#0c1422!important;color-scheme:dark;\n  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;\n}\n\n/* Portalled workspaces are interactive surfaces, not window drag regions.\n   Electron composes drag rectangles geometrically, ignoring visual z-index. */\nhtml[data-windows-titlebar] .dshp-dock.dshp-workspace[data-default-full=\"1\"],\nhtml[data-windows-titlebar] .dshp-workspace .dshp-workspace-nav,\nhtml[data-windows-titlebar] .dshp-workspace :is(button,input,select,textarea,a,[role=\"button\"]){\n  -webkit-app-region:no-drag;\n}\n/* Windows reserves its top caption row for native drag/menu hit testing.\n   The portalled workspace must start below it, not just paint over it. */\nhtml[data-windows-titlebar]:not([data-fullscreen]) .dshp-dock.dshp-workspace[data-maximized=\"1\"][data-default-full=\"1\"]:not(:fullscreen){\n  top:var(--dsh-windows-titlebar-height,40px)!important;\n}\n.dshp-dock.dshp-workspace[data-maximized=\"1\"]{\n  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;\n  right:auto!important;bottom:auto!important;z-index:1;\n  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;\n  min-width:0!important;min-height:0!important;border:0;border-radius:0;\n  box-shadow:none;overflow:hidden;margin:0;display:flex;flex-direction:column;\n}\n.dshp-workspace .dshp-workspace-nav{\n  display:flex;align-items:center;gap:16px;flex:none;min-height:52px;\n  padding:8px 16px;padding-right:max(16px,calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px));box-sizing:border-box;background:#101c2d;color:#e5eefb;\n  border-bottom:1px solid #30435d;\n}\n/* The native overlay is absent in actual fullscreen. */\nhtml[data-windows-titlebar] .dshp-workspace[data-default-full=\"1\"] .dshp-workspace-nav,\n.dshp-workspace:fullscreen .dshp-workspace-nav{padding-right:16px}\n.dshp-workspace .dshp-workspace-nav strong{font-size:15px;white-space:nowrap}\n.dshp-workspace .dshp-workspace-tabs{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}\n.dshp-workspace .dshp-workspace-tabs button{flex:none}\n.dshp-workspace .dshp-workspace-tabs button,\n.dshp-workspace .dshp-workspace-back,\n.dshp-workspace .dshp-workspace-privacy,\n.dshp-workspace .dshp-workspace-fullscreen{\n  appearance:none;border:1px solid transparent;border-radius:8px;\n  padding:7px 13px;cursor:pointer;font:inherit;font-size:13px;\n  color:#aabed8;background:transparent;white-space:nowrap;\n}\n.dshp-workspace .dshp-workspace-tabs button:hover,\n.dshp-workspace .dshp-workspace-back:hover,\n.dshp-workspace .dshp-workspace-privacy:hover,\n.dshp-workspace .dshp-workspace-fullscreen:hover{background:#1b3049;color:#fff}\n.dshp-workspace .dshp-workspace-nav button:focus-visible{outline:2px solid #78b6ff;outline-offset:-2px}\n.dshp-workspace .dshp-workspace-tabs button[aria-selected=\"true\"]{\n  background:#213a58;border-color:#325782;color:#eaf4ff;font-weight:700;\n}\n.dshp-workspace .dshp-workspace-back{margin-left:auto;border-color:#304663}\n.dshp-workspace .dshp-workspace-privacy{border-color:#365477;color:#d3e5f6;padding:7px 10px}\n.dshp-workspace .dshp-workspace-fullscreen{border-color:#365477}\n.dshp-workspace .dshp-workspace-fullscreen-error{color:#ffcf96;font-size:11px;max-width:250px;overflow-wrap:anywhere}\n.dshp-workspace .dshp-dock-body{\n  display:flex;flex:1;min-width:0;min-height:0;width:100%;height:auto;\n  overflow:hidden;background:transparent;\n}\n.dshp-workspace[data-workspace=\"clean\"] .dshp-dock-body{overflow:auto}\n.dshp-workspace[data-workspace=\"redteam\"] .dshp-dock-body>.rt-dock.rt-embedded{\n  min-width:0;min-height:0;width:100%!important;height:100%;\n}\n@media(max-width:720px){\n  .dshp-workspace .dshp-workspace-nav{flex-wrap:wrap;gap:7px;padding:9px;padding-right:max(9px,calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 9px))}\n  .dshp-workspace .dshp-workspace-back{margin-left:auto}\n}\n\n/* Clean console: distinct navigation and a full-width content pane. */\n.dshp-workspace[data-workspace=\"clean\"] .dshp-dock-body{overflow:hidden;container:purge-clean / inline-size}\n.dshp-workspace[data-workspace=\"clean\"] .dshp-root.dshp-clean-workspace{\n  display:grid;grid-template-columns:216px minmax(0,1fr);gap:0;\n  width:100%;height:100%;min-width:0;min-height:0;max-width:none;\n  padding:0;border:0;border-radius:0;overflow:hidden;\n  background:#0c1422!important;color:#e5eefb;\n  --dsw-alias-bg-layer-1:#15243a;--dsw-alias-bg-layer-2:#1c2d44;\n  --dsw-alias-label-primary:#e5eefb;--dsw-alias-label-secondary:#a2b5cf;\n  --dsw-alias-brand-primary:#78b6ff;--dsw-alias-border-l1:#304663;\n  --dshp-paper:#15243a;--dshp-ink:#e5eefb;--dshp-mute:#a2b5cf;\n  --dshp-line:#304663;--dshp-fill:#223d61;\n  --dshp-accent:#78b6ff;--dshp-accent-soft:#223d61;\n  --dshp-hi:#ffffff12;--dshp-glass:none;\n}\n.dshp-clean-nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;\n  padding:22px 12px;background:#0e1a2b;border-right:1px solid #30435d;\n  min-width:0;min-height:0;overflow:auto}\n.dshp-clean-nav-heading{padding:0 10px 14px;margin-bottom:8px;font-size:13px;\n  color:var(--dshp-ink);letter-spacing:normal;font-weight:700;border-bottom:1px solid var(--dshp-line)}\n.dshp-clean-nav-item{display:flex;flex-direction:column;align-items:flex-start;\n  position:relative;flex-shrink:0;min-height:48px;box-sizing:border-box;\n  gap:4px;padding:13px 12px;background:transparent;color:#aabed8;\n  border:1px solid transparent;border-radius:10px;\n  text-align:left;font:inherit;cursor:pointer}\n.dshp-clean-nav-item strong{font-size:13px;color:inherit}\n.dshp-clean-nav-item small{font-size:11px;line-height:1.45;color:#90a8c6}\n.dshp-clean-nav-item:hover{background:#1b3049;color:#f0f6ff}\n.dshp-clean-nav-item[aria-current=\"page\"]{background:#213a58;color:#eaf4ff;\n  border-color:#325782}\n.dshp-clean-nav-item[aria-current=\"page\"]::before{content:\"\";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--dshp-accent)}\n.dshp-clean-nav-item:focus-visible{outline:2px solid #78b6ff;outline-offset:2px}\n.dshp-clean-content{min-width:0;min-height:0;overflow:auto;box-sizing:border-box;\n  padding:24px;display:block}\n.dshp-clean-page-heading{margin:0 0 18px;padding:0 0 14px;\n  border-bottom:1px solid #304663}\n.dshp-clean-page-heading h2{font-size:20px;color:#eaf4ff;margin:0 0 5px}\n.dshp-clean-page-heading p{font-size:12px;color:#a2b5cf;margin:0}\n.dshp-clean-pane{min-width:0}\n.dshp-clean-pane[hidden],.dshp-clean-subpane[hidden]{display:none!important}\n.dshp-clean-workspace .dshp-panel{max-width:none}\n@container purge-clean (max-width:800px){\n  .dshp-workspace[data-workspace=\"clean\"] .dshp-root.dshp-clean-workspace{\n    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}\n  .dshp-clean-nav{flex-direction:row;align-items:center;gap:6px;\n    overflow-x:auto;overflow-y:hidden;padding:8px 12px;border-right:0;\n    border-bottom:1px solid #30435d}\n  .dshp-clean-nav-heading{display:none}\n  .dshp-clean-nav-item{flex:none;padding:9px 12px;min-height:44px}\n  .dshp-clean-nav-item[aria-current=\"page\"]::before{left:8px;right:8px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}\n  .dshp-clean-nav-item small{display:none}\n  .dshp-clean-content{padding:14px}\n}\n\n.dshp-prompt-advanced-content{display:grid;gap:14px;padding-top:12px;min-width:0}\n.dshp-prompt-help{padding:12px 14px;border:1px solid #304663;border-radius:9px;background:#14243a;font-size:12px;line-height:1.6;color:#b5c8df}\n.dshp-prompt-help strong{display:block;color:#e7f1ff;font-size:13px;margin-bottom:5px}\n.dshp-prompt-help p{margin:5px 0}\n.dshp-prompt-examples{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}\n.dshp-prompt-examples span{white-space:normal}\n.dshp-prompt-examples code{color:#c4e3ff;padding:2px 5px;background:#233b57;border-radius:4px}\n.dshp-prompt-environment{border:1px solid #304663;border-radius:9px;background:#14243a;padding:12px;margin-bottom:15px;min-width:0}\n.dshp-prompt-environment h5{margin:0 0 9px;font-size:13px}\n.dshp-prompt-env-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;font-size:12px;word-break:break-word}\n.dshp-prompt-target-picker{display:grid;gap:8px;min-width:0}\n.dshp-prompt-target-options,.dshp-prompt-target-tags{display:flex;flex-wrap:wrap;gap:5px;min-width:0}\n.dshp-prompt-target-options button,.dshp-prompt-target-tags button{border:1px solid #406487;border-radius:7px;background:#1d3857;color:#e3f0ff;padding:5px 8px;font:inherit;max-width:100%;overflow-wrap:anywhere;text-align:left;cursor:pointer}\n.dshp-prompt-target-options button:disabled{opacity:.45;cursor:default}\n.dshp-prompt-target-tags button{background:#285074}\n.dshp-prompt-manual summary{font-size:12px;color:#a9c5e7;cursor:pointer}\n.dshp-prompt-manual textarea{margin-top:8px}\n.dshp-prompt-criteria,.dshp-prompt-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start;min-width:0}\n.dshp-prompt-criteria>label,.dshp-prompt-targets>label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}\n.dshp-prompt-field-note{display:block;font-size:11px;line-height:1.5;color:#9eb5d1;font-weight:400}\n.dshp-prompt-advanced textarea.dshp-area{display:block;flex:none;width:100%;box-sizing:border-box;min-height:68px;max-width:100%;resize:vertical}\n.dshp-prompt-criteria input[type=number]{max-width:100%;width:150px;box-sizing:border-box}\n.dshp-prompt-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start;gap:12px;min-width:0}\n.dshp-prompt-list-card{padding:12px;border:1px solid #304663;border-radius:10px;min-width:0}\n.dshp-prompt-list-card>summary{cursor:pointer;font-weight:600}\n.dshp-prompt-list-switch{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:12px}\n.dshp-prompt-list-card>.dshp-prompt-field-note{margin:6px 0 12px}\n.dshp-workspace-recovery{padding:24px;color:#e5eefb;overflow:auto}\n.dshp-workspace-recovery button{padding:8px 12px;cursor:pointer}\n\n/* Keep optional settings compact while retaining the original form controls. */\n.dshp-prompt-compact-settings{min-width:0;border:1px solid var(--dshp-line);border-radius:9px;padding:10px 12px}\n.dshp-prompt-compact-settings>summary,.dshp-prompt-help-collapsed>summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}\n.dshp-prompt-compact-settings>summary:focus-visible,.dshp-prompt-help-collapsed>summary:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:3px}\n.dshp-prompt-compact-status{display:block;color:var(--dshp-mute);font-weight:400;font-size:12px;margin:5px 0 0 16px}\n.dshp-prompt-compact-settings[open]>.dshp-prompt-model-scope{margin-top:12px}\n.dshp-prompt-help-collapsed[open]>summary{margin-bottom:8px}\n\n.dshp-prompt-choice-list{display:grid;gap:6px;min-width:0}\n.dshp-prompt-choice-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}\n.dshp-prompt-choice-scroll{max-height:220px;overflow:auto;border:1px solid var(--dshp-line);border-radius:8px;min-width:0}\n.dshp-prompt-choice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;min-height:38px;box-sizing:border-box;cursor:pointer;color:var(--dshp-ink)}\n.dshp-prompt-choice-row+.dshp-prompt-choice-row{border-top:1px solid var(--dshp-line)}\n.dshp-prompt-choice-row>span{min-width:0;overflow-wrap:anywhere}\n.dshp-prompt-choice-row>input{flex:none;accent-color:var(--dshp-accent)}\n.dshp-prompt-choice-row:focus-within{outline:2px solid var(--dshp-accent);outline-offset:-2px}\n";
 		const PURGE_PROMPT_PAGE_CSS = `
+/* Prompt manager: one page, three numbered blocks, one status strip. */
+.dshp-prompt-page{color:var(--dshp-ink);min-width:0}
 .dshp-prompt-page summary{cursor:pointer}
-.dshp-prompt-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;align-items:start;min-width:0}
-.dshp-prompt-page .dshp-routing-switches{padding:9px 12px;border:1px solid var(--dshp-line);border-radius:8px}
-.dshp-prompt-model-scope{min-width:0;margin:0;padding:10px 12px;border:1px solid var(--dshp-line);border-radius:8px}
-.dshp-prompt-model-scope legend{padding:0 4px;font-weight:600}
-.dshp-prompt-scope-switch{display:flex;align-items:center;gap:7px}
-.dshp-prompt-target{display:flex;min-width:0;flex-direction:column;gap:6px;font-size:12px}
-.dshp-prompt-target textarea.dshp-area{width:100%;min-height:52px;resize:vertical;box-sizing:border-box}
-.dshp-prompt-rule-list{display:grid;gap:8px;margin-bottom:16px;min-width:0}
+.dshp-prompt-page :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--dshp-accent);outline-offset:2px}
+
+.dshp-prompt-status{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 18px;padding:14px 16px;border:1px solid var(--dshp-line);border-radius:12px;background:var(--dshp-paper);min-width:0}
+.dshp-prompt-status-main{display:grid;gap:8px;min-width:0;flex:1 1 420px}
+.dshp-prompt-status-line{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.dshp-prompt-status-actions{display:grid;gap:6px;justify-items:start;flex:0 1 auto;min-width:0}
+.dshp-prompt-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px;border:1px solid var(--dshp-line);border-radius:999px;background:color-mix(in srgb,var(--dshp-ink) 6%,transparent);font-size:12px;line-height:1.4;color:var(--dshp-ink)}
+.dshp-prompt-chip em{font-style:normal;color:var(--dshp-mute);white-space:nowrap}
+.dshp-prompt-chip b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.dshp-prompt-chip.is-ok{border-color:color-mix(in srgb,var(--dshp-ok) 50%,var(--dshp-line));color:var(--dshp-ok)}
+.dshp-prompt-chip.is-warn{border-color:color-mix(in srgb,var(--dshp-warn) 55%,var(--dshp-line));color:var(--dshp-warn)}
+.dshp-prompt-chip.is-bad{border-color:color-mix(in srgb,var(--dshp-bad) 55%,var(--dshp-line));color:var(--dshp-bad)}
+.dshp-prompt-chip.is-muted{color:var(--dshp-mute)}
+
+.dshp-prompt-block{display:grid;gap:10px;min-width:0}
+.dshp-prompt-block-head{display:flex;gap:10px;align-items:flex-start;padding:6px 2px 0;min-width:0}
+.dshp-prompt-step{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;border:1px solid color-mix(in srgb,var(--dshp-accent) 45%,var(--dshp-line));background:color-mix(in srgb,var(--dshp-accent) 16%,transparent);color:var(--dshp-accent);font-weight:700;font-size:13px}
+.dshp-prompt-block-head h3{margin:0;font-size:15px;line-height:1.4}
+.dshp-prompt-block-head p{margin:3px 0 0;font-size:12px;line-height:1.5;color:var(--dshp-mute);max-width:80ch}
+
+.dshp-prompt-source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;align-items:start;min-width:0}
+.dshp-prompt-source-grid>.dshp-model-family-panel{grid-column:1/-1}
+.dshp-prompt-card{display:grid;gap:12px;align-content:start;min-width:0;border:1px solid var(--dshp-line);border-radius:12px;padding:16px;background:var(--dshp-paper)}
+.dshp-prompt-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
+.dshp-prompt-card-head h4,.dshp-prompt-card-head h5{margin:0;font-size:13.5px;line-height:1.45}
+.dshp-prompt-card-head p{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--dshp-mute);max-width:72ch}
+.dshp-prompt-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.dshp-prompt-page .dshp-prompt-help{border-color:var(--dshp-line);background:color-mix(in srgb,var(--dshp-accent) 7%,var(--dshp-paper));color:var(--dshp-ink)}
+.dshp-prompt-page .dshp-prompt-help strong{color:var(--dshp-ink)}
+.dshp-prompt-page .dshp-prompt-help p{margin:5px 0}
+.dshp-prompt-page .dshp-prompt-field-note{color:var(--dshp-mute);font-size:11.5px;line-height:1.5}
+.dshp-prompt-page :is(.dshp-prompt-target-options button,.dshp-prompt-target-tags button){background:var(--dshp-fill);border-color:var(--dshp-line);color:var(--dshp-ink)}
+.dshp-prompt-page :is(.dshp-prompt-target-options button,.dshp-prompt-target-tags button):hover:not(:disabled){border-color:var(--dshp-accent)}
+.dshp-prompt-page .dshp-prompt-examples code{background:var(--dshp-fill);color:var(--dshp-ink)}
+.dshp-prompt-page .dshp-prompt-choice-scroll{border-color:var(--dshp-line)}
+.dshp-prompt-page .dshp-prompt-choice-row+.dshp-prompt-choice-row{border-top-color:var(--dshp-line)}
+
+.dshp-prompt-backup{display:grid;gap:8px;padding:12px;border:1px solid var(--dshp-line);border-radius:10px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0}
+.dshp-prompt-backup h5{font-size:13px}
+.dshp-prompt-switch-list{display:grid;gap:8px;min-width:0}
+.dshp-prompt-switch{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--dshp-line);border-radius:10px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0;cursor:pointer}
+.dshp-prompt-switch:hover{border-color:color-mix(in srgb,var(--dshp-accent) 55%,var(--dshp-line))}
+.dshp-prompt-switch>input{flex:none;margin-top:3px;accent-color:var(--dshp-accent)}
+.dshp-prompt-switch>span{display:grid;gap:2px;min-width:0}
+.dshp-prompt-switch strong{font-size:13px;line-height:1.4}
+.dshp-prompt-switch small{font-size:11.5px;line-height:1.5;color:var(--dshp-mute)}
+.dshp-prompt-actions-inline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-width:0}
+.dshp-prompt-verify-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start;min-width:0}
+.dshp-prompt-verify-grid>.dshp-prompt-preview{grid-column:1/-1}
+
+.dshp-prompt-pending{padding:10px 12px;border:1px solid color-mix(in srgb,var(--dshp-warn) 45%,var(--dshp-line));border-radius:10px;background:color-mix(in srgb,var(--dshp-warn) 8%,var(--dshp-paper));min-width:0}
+.dshp-prompt-pending>summary{font-weight:600}
+.dshp-prompt-pending ul{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.dshp-prompt-pending li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+
+.dshp-prompt-page .dshp-prompt-columns{grid-template-columns:minmax(0,1fr);gap:12px}
+.dshp-prompt-page :is(.dshp-prompt-global,.dshp-prompt-local){display:grid;gap:12px;align-content:start;min-width:0;border:1px solid var(--dshp-line);border-radius:12px;padding:16px;background:var(--dshp-paper)}
+.dshp-prompt-split{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+.dshp-prompt-list-pane{display:grid;gap:8px;align-content:start;min-width:0}
+.dshp-prompt-page .dshp-prompt-rule-list{max-height:min(52vh,560px);overflow:auto;margin-bottom:0;padding-right:4px}
 .dshp-prompt-rule-search,.dshp-prompt-rule-header{display:flex;align-items:center;gap:8px;min-width:0}
 .dshp-prompt-rule-search input{flex:1;min-width:0}
 .dshp-prompt-rule-header button{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
 .dshp-prompt-rule-header span{white-space:nowrap}
-.dshp-prompt-rule-item{padding:8px 10px;border:1px solid var(--dshp-line);border-radius:8px;min-width:0}
-.dshp-prompt-rule-item[data-selected="true"]{border-color:var(--dshp-accent)}
+.dshp-prompt-rule-item{padding:9px 10px;border:1px solid var(--dshp-line);border-radius:9px;min-width:0;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);transition:border-color .12s ease,background .12s ease}
+.dshp-prompt-rule-item:hover{border-color:color-mix(in srgb,var(--dshp-accent) 55%,var(--dshp-line))}
+.dshp-prompt-rule-item[data-selected="true"]{border-color:var(--dshp-accent);background:var(--dshp-accent-soft)}
 .dshp-prompt-rule-item p{margin:6px 0 0;overflow-wrap:anywhere}
+.dshp-prompt-editor-pane{display:grid;gap:12px;min-width:0;border-left:1px solid var(--dshp-line);padding-left:14px}
+.dshp-prompt-editor{display:grid;gap:12px;min-width:0}
+.dshp-prompt-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.dshp-prompt-editor-head h5{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;font-size:13.5px}
+.dshp-prompt-inline-check{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.dshp-prompt-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:10px;border-top:1px solid var(--dshp-line);min-width:0}
+.dshp-prompt-empty,.dshp-prompt-empty-note{margin:0;padding:14px;border:1px dashed var(--dshp-line);border-radius:10px;color:var(--dshp-mute);font-size:12px;line-height:1.6;min-width:0}
+
+.dshp-model-family-panel>.dshp-prompt-family-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;min-width:0}
+.dshp-prompt-family-card{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--dshp-line);border-radius:10px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0}
+.dshp-prompt-family-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+
+.dshp-prompt-session-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.dshp-prompt-session-row input.dshp-field{flex:1 1 260px;min-width:0}
+.dshp-prompt-session-row select.dshp-field{flex:1 1 220px;min-width:0}
+
+.dshp-prompt-preview{display:block;padding:0;overflow:hidden;border:1px solid var(--dshp-line);border-radius:12px;background:var(--dshp-paper)}
+.dshp-prompt-preview>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;font-weight:600}
+.dshp-prompt-preview-body{display:grid;gap:10px;padding:0 16px 14px;min-width:0}
+.dshp-prompt-preview-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.dshp-prompt-preview-controls :is(input,select){flex:1 1 180px;min-width:0}
+.dshp-prompt-preview-result{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--dshp-line);border-radius:9px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0}
+.dshp-prompt-preview-result p{margin:0;overflow-wrap:anywhere}
+.dshp-prompt-decision{font-size:12px;color:var(--dshp-mute)}
+
+@media (max-width:900px){
+  .dshp-prompt-split{grid-template-columns:minmax(0,1fr)}
+  .dshp-prompt-editor-pane{border-left:0;border-top:1px solid var(--dshp-line);padding-left:0;padding-top:12px}
+  .dshp-prompt-page .dshp-prompt-rule-list{max-height:300px}
+}
+@media (max-width:720px){
+  .dshp-prompt-status{padding:12px}
+  .dshp-prompt-page :is(.dshp-prompt-global,.dshp-prompt-local){padding:12px}
+  .dshp-prompt-card{padding:12px}
+}
 `;
+
 		const PURGE_WORKSPACE_PAINT_CSS = `
 /* Stop sampling behind the fullscreen shell and its scrolling content.
    Keep the palette, bounded dialogs, and compact Dock unchanged. */
