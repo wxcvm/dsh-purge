@@ -101,7 +101,11 @@ test("Windows launcher rejects command wrappers", () => {
 test("profile verification reads current source and installed version independently", async t => {
   const opts = await fixture(t);
   const cache = await stagePrivateInstallArchive({ home: opts.home, sha, version, fetchArchive: async () => archive() });
-  assert.deepEqual(await inspectPrivateProfileResolution(opts.dir, cache.archivePath, version), { sourceMatch: false, versionMatch: false });
+  const before = await inspectPrivateProfileResolution(opts.dir, cache.archivePath, version);
+  assert.equal(before.sourceMatch, false);
+  assert.equal(before.versionMatch, false);
+  // bundle 计数是独立字段：fixture 没有 dsh.profile.bundles 时为 null，不能当成 0。
+  assert.equal(before.bundleMatch, before.bundleCount === 1);
   const result = await migratePrivateProfile({ ...opts, run: async (_, args, dir) => {
     if (args.includes("--lockfile-only")) await resolveLock(dir);
     else {
@@ -110,9 +114,13 @@ test("profile verification reads current source and installed version independen
       await fs.writeFile(path.join(dest, "package.json"), JSON.stringify({ name: "dsh-purge", version }));
     }
   }});
-  assert.deepEqual(await inspectPrivateProfileResolution(opts.dir, cache.archivePath, version), { sourceMatch: true, versionMatch: true });
+  const after = await inspectPrivateProfileResolution(opts.dir, cache.archivePath, version);
+  assert.equal(after.sourceMatch, true);
+  assert.equal(after.versionMatch, true);
   await fs.writeFile(path.join(opts.dir, "pnpm-lock.yaml"), oldLock);
-  assert.deepEqual(await inspectPrivateProfileResolution(opts.dir, cache.archivePath, version), { sourceMatch: false, versionMatch: true });
+  const stale = await inspectPrivateProfileResolution(opts.dir, cache.archivePath, version);
+  assert.equal(stale.sourceMatch, false);
+  assert.equal(stale.versionMatch, true);
   assert.equal(result.ok, true);
 });
 

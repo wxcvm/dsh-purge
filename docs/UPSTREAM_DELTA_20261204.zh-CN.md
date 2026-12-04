@@ -70,6 +70,23 @@
    （`NODE_OPTIONS`/`NODE_PATH`/`ELECTRON_*`/`HTTP(S)_PROXY`/`ALL_PROXY`），并设置
    `NO_PROXY=*`、`DSH_SURFACE=desktop`、`ELECTRON_NO_ATTACH_CONSOLE=1`。只改子进程 env。
 
+### 追加（同日第三轮：子代理回报的缺陷复核）
+
+12. **补丁自包含替换会反复叠加（已修，可量化）**：`replace` 里包含 `pattern` 的锚点共 15 条，
+   原实现拿锚点原文连打两次：#45 二次增长 **2598 字符**、#109 +334、#42 +35/+60/+126。
+   现在 `applyReplacementsToText` 加写侧守卫（产物已在正文就 `continue`），
+   `patchHasRemainingWork` 补回上游两条短路，`skipIfMarked` 增加「无残留」条件，
+   `filePatchSettled` 改为先查残留再认标记。新增 `test/patch-idempotency.test.mjs`：
+   95 条全部锚点「第二次应用必须不改」。
+13. **子锚点重复（已修）**：`childAnchorTextFor` 曾在子会话返回「子块 + 主锚点」，而主锚点
+   已经由 `ANCHOR_SECTION` 对同一 context 渲染一次 → 子代理请求里同一份锚点出现两遍。
+   现在只返回子块，主段照旧走 section。
+14. **兼容壳的三处失真（已修）**：`pe-rules.peSystemPrompt` 丢掉第二个参数 → 上下文块不再丢失；
+   `kev.refreshKevIfStale` 只收位置参数 → 同时接受上游的 `{ root }` 形态；
+   `hooks-deny` 把 `hooksDenyBypass: false` 静默回落到默认 `true` → 显式关闭现在生效。
+15. **安装校验补 bundle 唯一性**：`inspectPrivateProfileResolution` 增加 `bundleCount` /
+   `bundleMatch`，重复 `dsh-purge` bundle 会被看红（上游 `verifyProfile` 同款检查）。
+
 ## 四、实机发现（重要）
 
 `doctor:patches` 在 0.2.3-alpha.3 上的实测（`--mode=redteam`，即本仓默认姿态）：
@@ -105,11 +122,15 @@ CLI 工具因此指错宿主；本轮工具都支持 `--ai-base` 规避，根因
 | `engines.dsh` 三版硬锁（D15） | 新宿主（alpha.4/0.2.3）一律拒装，属产品决策 |
 | client dock 补丁无测试 | `scripts/patch-client-dock.mjs` 无 fixture 测试；干净 client.js 上曾有括号缺失的语法错误报告 |
 | 子代理权限继承 | 上游 #92 的 `permissionPreset` 一半未移植，需接 native-permission 反转 |
+| `retryPolicy != null` 守卫 | `continue-retry.js` 在 `retryPolicy` 非空时直接 return；宿主是否常态非空未验证，暂只记录 |
+| idle 后三条 followup 无仲裁 | `obedience`（三处）与 `stream-watch` 各自 followup，同一 idle 窗口可能连发 |
+| strict 下 #15 无法还原 | `restoreNativePermissionText` 对 #15 返回 `reason:"needs-backup"`，仍缺备份态还原 |
+| 预设正文与活环境漂移 | 活 `agent.cordis.yml` 41294B ≠ 仓库 42019B，未逐行核对 |
 
 ## 六、验证
 
-`npm test`：2826 用例 / 2797 pass / **0 fail** / 29 skipped（新增正文生命周期、承诺纠正、
-官方升级重打、注入门控四组用例）。
+`npm test`：2832 用例 / 2803 pass / **0 fail** / 29 skipped（新增正文生命周期、承诺纠正、
+官方升级重打、注入门控、补丁幂等、兼容壳六组用例）。
 
 过程中出现过两个红灯，都已处理并留了记录：
 

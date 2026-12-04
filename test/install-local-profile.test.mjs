@@ -105,7 +105,7 @@ test('selected profile gets one verified local package, source lock and registra
   assert.equal(sha256(await fs.readFile(result.archivePath)), result.sha256)
   // The installer returns a canonical archive path; Windows TEMP can be a short-path alias.
   assert.deepEqual(await inspectPrivateProfileResolution(await fs.realpath(f.dir), result.archivePath, candidate.version),
-    { sourceMatch: true, versionMatch: true })
+    { sourceMatch: true, versionMatch: true, bundleCount: 1, bundleMatch: true })
   assert.equal(await fs.readFile(path.join(f.dir, 'pnpm-workspace.yaml'), 'utf8'), policy)
   assert.equal(await fs.readFile(f.other, 'utf8'), 'unrelated profile')
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.dir, 'package.json'), 'utf8')).dsh.profile.bundles, ['dsh-purge'])
