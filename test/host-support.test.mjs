@@ -124,7 +124,6 @@ test('old or unverified bootstrap never changes profile, plugin or data; support
 
 test('running updater refuses a retired profile before changing even its update receipt', async t => {
   const { home, profile, file } = disposable(t);
-  writeHost(profile, '0.2.2-rc.5');
   const old = process.env.DSH_HOME, root = process.env.DSH_PURGE_HOST_ROOT;
   process.env.DSH_HOME = home;
   delete process.env.DSH_PURGE_HOST_ROOT;
@@ -132,9 +131,17 @@ test('running updater refuses a retired profile before changing even its update 
     if (old === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = old;
     if (root !== undefined) process.env.DSH_PURGE_HOST_ROOT = root;
   });
-  const before = hash(file);
-  await assert.rejects(applyUpdate([{ kind: 'dsh', profileDir: profile }], { ref: 'e'.repeat(40) }),
-    { code: 'DSH_HOST_RETIRED' });
-  assert.equal(hash(file), before);
-  assert.equal(existsSync(path.join(home, 'dsh-purge')), false);
+  const lock = path.join(profile, 'pnpm-lock.yaml');
+  const data = path.join(profile, 'user-data.json');
+  put(lock, 'original lockfile');
+  put(data, { marker: 'preserve user data' });
+  const paths = [file, lock, data];
+  const before = paths.map(hash);
+  for (const version of ['0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2']) {
+    writeHost(profile, version);
+    await assert.rejects(applyUpdate([{ kind: 'dsh', profileDir: profile }], { ref: 'e'.repeat(40) }),
+      { code: 'DSH_HOST_RETIRED' });
+    assert.deepEqual(paths.map(hash), before, version);
+    assert.equal(existsSync(path.join(home, 'dsh-purge')), false, version);
+  }
 });
