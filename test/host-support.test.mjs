@@ -33,11 +33,11 @@ function disposable(t) {
   return { home, profile, file };
 }
 
-test('alpha.2 is an inclusive SemVer floor, not a promise for every newer version', () => {
-  for (const v of ['0.2.3-alpha.2', '0.2.3-alpha.3']) {
+test('alpha.3 is an inclusive SemVer floor, not a promise for every newer version', () => {
+  for (const v of ['0.2.3-alpha.3']) {
     assert.equal(requireSupportedHost(v).status, 'supported');
   }
-  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2-rc.6', '0.2.2-rc.10', '0.2.2', '0.2.3-alpha.1']) {
+  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2-rc.6', '0.2.2-rc.10', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.2']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_RETIRED' });
   }
   for (const v of ['0.2.3-alpha.4', '0.2.3', '0.2.4-alpha.1']) {
