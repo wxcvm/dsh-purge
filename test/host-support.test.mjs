@@ -48,6 +48,8 @@ test('alpha.3 is an inclusive SemVer floor, not a promise for every newer versio
   }
   assert.equal(classifyHostSupport('0.2.3-alpha.3', { engines: { dsh: '=0.2.2-rc.5' } }).status, 'unverified');
   assert.equal(classifyHostSupport('0.2.2-rc.4', { engines: { dsh: '=0.2.2-rc.4' } }).status, 'retired');
+  assert.equal(classifyHostSupport('0.2.3-alpha.2', { engines: { dsh: '=0.2.3-alpha.2' } }).status, 'retired');
+  assert.throws(() => requireSupportedHost('0.2.3-alpha.2', { engines: { dsh: '=0.2.3-alpha.2 || =0.2.3-alpha.3' } }), { code: 'DSH_HOST_RETIRED' });
 });
 
 test('read exact candidate engines from GitHub, including a base64 content response', async () => {
@@ -85,7 +87,7 @@ test('reads only the nominated installation/active profile and refuses conflicti
 });
 
 test('old or unverified bootstrap never changes profile, plugin or data; supported hosts activate it', t => {
-  for (const v of ['0.2.2-rc.4', '0.2.2-rc.10', null, '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']) {
+  for (const v of ['0.2.2-rc.4', '0.2.2-rc.10', null, '0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.2.3-alpha.3']) {
     const { home, profile, file } = disposable(t);
     if (v) writeHost(profile, v);
     const plugin = path.join(profile, 'node_modules', 'dsh-purge', 'client.js');
