@@ -22,14 +22,14 @@
 
 desktop-tools 子目录是独立本地包 harness-maintenance-tools。提供显式记录校验、Markdown／JSON 报告、只读回放、普通模板目录，以及只读 CLI 技能索引。不扫描生产记录，不执行历史命令，不自动激活技能，不替换既有插件。
 
-**历史组件已停止维护和新构建。** `harness-maintenance-tools@0.1.2` 的宿主验证仅针对 `0.2.2-rc.1`，低于当前最低维护版本 `0.2.2-rc.5`。`Build-DesktopTools.ps1` 现直接报告退役，不读取宿主或生成新产物。历史源码、已记录的验证和本地记录格式保留；没有宣称该组件已适配 rc.5。独立 CLI 的离线记录处理及第一阶段的诊断、恢复不受此构建退役影响。
+**历史组件已停止维护和新构建。** `harness-maintenance-tools@0.1.2` 的宿主验证仅针对 `0.2.2-rc.1`，低于迁移分支拟定的最低维护版本 `0.2.3-alpha.2`。`Build-DesktopTools.ps1` 现直接报告退役，不读取宿主或生成新产物。历史源码、已记录的验证和本地记录格式保留；没有宣称该组件已适配新基线。独立 CLI 的离线记录处理及第一阶段的诊断、恢复不受此构建退役影响。
 
 ## 桌面更新前后检查
 
 从仓库根目录运行以下只读命令。拿到经过核验的目标版本 ASAR 后，升级前可加上 `--target-archive <绝对路径>` 预先检查插件在目标宿主上的确切依赖版本；省略它只检查当前版本。
 
     node scripts/prepare-official-update.mjs --install-root 'D:\dsh'
-    node scripts/prepare-official-update.mjs --install-root 'D:\dsh' --expect-version 0.2.2-rc.5
+    node scripts/prepare-official-update.mjs --install-root 'D:\dsh' --expect-version 0.2.3-alpha.3
 
 预检会列出缺少的运行时文件、留在安装目录内的旧解包树和目录联接，以及插件声明的版本冲突。退出码 2 表示有问题待处理，退出码 1 表示检查没有完成。旧解包目录应保存在安装目录外。脚本不会移动目录、启动安装器或修改插件。版本范围仍由 DSH 自带校验判断；精确版本相符也要做实际加载验证。
 
