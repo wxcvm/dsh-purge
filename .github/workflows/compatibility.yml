@@ -158,12 +158,12 @@ jobs:
           }
 
   alpha-contracts:
-    # Keep the rc.5 baseline and independent exact-version preview lanes.
+    # Alpha3 is the only declared supported host; retired versions are covered by rejection tests.
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        host: ['0.2.3-alpha.2', '0.2.3-alpha.3']
+        host: ['0.2.3-alpha.3']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
