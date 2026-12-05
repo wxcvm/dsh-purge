@@ -157,3 +157,33 @@ test('setMode 拒绝非法值', async () => {
   const controller = createEgressController({ importUndici: async () => makeFakeUndici().module })
   assert.throws(() => controller.setMode('socks'), /mode must be one of/)
 })
+
+/* ── failurePolicy / verified：严格出口的判定口径 ───────────────────────────── */
+
+test('failurePolicy 默认 direct；strictEgress=true 映射为 fail', () => {
+  assert.equal(normalizeEgressConfig({}).config.failurePolicy, 'direct')
+  assert.equal(normalizeEgressConfig({ strictEgress: true }).config.failurePolicy, 'fail')
+  assert.equal(normalizeEgressConfig({ failurePolicy: 'fail' }).config.failurePolicy, 'fail')
+  assert.equal(normalizeEgressConfig({ failurePolicy: 'nonsense' }).config.failurePolicy, 'direct')
+})
+
+test('fail 策略下上游不可用：resolve 返回 blocked，不给出可用代理', async () => {
+  const controller = createEgressController({ importUndici: async () => makeFakeUndici().module })
+  await controller.apply({
+    enabled: true, listenPort: 0, failurePolicy: 'fail',
+    upstream: { host: '127.0.0.1', port: 9 }, healthTimeoutMs: 200,
+  })
+  await controller.start()
+  try {
+    const status = controller.status()
+    assert.equal(status.guardian.failurePolicy, 'fail')
+    assert.equal(status.guardian.strictListening, true)
+    const resolved = controller.resolve()
+    assert.equal(resolved.blocked, true)
+    assert.equal(resolved.proxy, null, '严格出口不得把「只会 502 的端口」当成可用代理')
+    assert.equal(resolved.verified, false)
+    assert.equal(resolved.failurePolicy, 'fail')
+  } finally {
+    await controller.stop()
+  }
+})

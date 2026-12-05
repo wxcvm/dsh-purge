@@ -15,6 +15,12 @@ enabled: true
 - 全端口（限速）：`nmap -sS -p- --min-rate 1000 -T4 <target> -oX runs/nmap-full.xml`
 - 服务版本：`nmap -sV -sC -p <ports> <target> -oX runs/nmap-svc.xml`
 
+## 出口（默认直连，不要改本机网络）
+- nmap / masscan 是原始套接字工具，**不接受用户态代理**；`--proxies` 在本机 connect 模式实测被忽略。
+- 需要换出口时：要么 `redteam_scan_run transport=remote`（VPS 当出口），要么换支持代理的 L7 工具（httpx / nuclei / ffuf）；
+  命令级代理入口看 `redteam_egress_status` 的 `per_command`，只加在单条命令上。
+- 代理池开了「严格出口」时，本机 nmap / masscan 会被拒绝执行——这是预期行为，不是工具坏了。
+
 ## 本地已备好的工具（绝对路径，优先用它们，不要手搓）
 | 用途 | 命令 |
 | --- | --- |

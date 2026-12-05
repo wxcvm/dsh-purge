@@ -187,6 +187,15 @@ DNS/IPv6、模型 API、外部 MCP、Windows TUN、宿主机防泄露策略
 请求也会失败，而不是直连。手动关闭严格出口后恢复旧的
 `noProxy` 与停池直连行为。
 
+严格出口同时映射为出口层的 `failurePolicy=fail`：
+
+- 扫描侧继承该开关：本机 `nmap` / `masscan` 会被**拒绝执行**（不是悄悄直连），
+  `httpx` / `nuclei` 要么经 `verified` 的代理，要么整次运行返回 `status=egress-blocked`；
+- guardian 在 `fail` 策略下另开严格监听端口，上游不可用时直接 502，
+  `counters.viaFallback` 保持 0；主监听端口仍是 `direct`（harness 自救，不断网）；
+- 扫描子进程会剥离继承的 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`/`NO_PROXY`，
+  manifest 的 `egress.env_proxy_stripped` 记录这一点。
+
 这个策略**不是系统级断网开关**，只覆盖由本插件代理池管理的
 GitHub 查询等显式 HTTP 请求。不覆盖 Harness 模型 API、
 外部 MCP、ARTEX 任务、Windows 原生程序、DNS 或浏览器。
