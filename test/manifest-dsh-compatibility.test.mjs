@@ -8,7 +8,6 @@ import semver from "semver";
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const supported = [
   "0.2.3-alpha.3",
-  "0.2.3-alpha.2",
 ];
 const expectedRange = supported.map(version => "=" + version).join(" || ");
 
@@ -28,7 +27,7 @@ test("DSH compatibility is enforced by engines.dsh, not only informational targe
 });
 
 test("retired hosts and unverified later versions are unsupported", () => {
-  for (const version of ["0.2.1", "0.2.1-rc.2", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.5", "0.2.2-rc.6", "0.2.2-rc.10", "0.2.2", "0.2.3-alpha.4"]) {
+  for (const version of ["0.2.1", "0.2.1-rc.2", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.5", "0.2.2-rc.6", "0.2.2-rc.10", "0.2.2", "0.2.3-alpha.2", "0.2.3-alpha.4"]) {
     assert.equal(semver.satisfies(version, manifest.engines.dsh), false, version);
   }
   for (const version of supported) assert.ok(semver.satisfies(version, manifest.engines.dsh), version);
