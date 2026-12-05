@@ -262,3 +262,55 @@ test('stop 之后 SOCKS5 端口一并释放', async () => {
     /ECONNREFUSED|connect/,
   )
 })
+
+/* ── failurePolicy：严格出口绝不把「代理失败」伪装成「直连成功」 ─────────────── */
+
+test('fail 策略：上游不可达时严格端口 502，主端口仍可直连自救', async () => {
+  const target = await startTarget()
+  const dead = await deadPort()
+  const guardian = createEgressGuardian({
+    listenPort: 0, strictPort: 0, socksPort: 0,
+    upstream: { host: '127.0.0.1', port: dead },
+    mode: 'auto', failurePolicy: 'fail', healthTimeoutMs: 300,
+  })
+  const bound = await guardian.start()
+  try {
+    assert.ok(bound.strictPort > 0, 'fail 策略应额外绑定严格监听端口')
+    assert.equal(guardian.status().failurePolicy, 'fail')
+    assert.equal(await guardian.checkHealth(), false)
+
+    await assert.rejects(
+      () => tunnelGet(bound.strictPort, '127.0.0.1', target.port, '/blocked'),
+      /CONNECT refused: HTTP\/1\.1 502/,
+    )
+    const counters = guardian.status().counters
+    assert.equal(counters.viaFallback, 0, '严格端口不得回落直连')
+    assert.equal(counters.failed, 1)
+
+    /* 主监听永远是 direct 策略：这是 harness 的自救通道。 */
+    const body = await tunnelGet(bound.port, '127.0.0.1', target.port, '/rescue')
+    assert.match(body, /target:\/rescue/)
+    assert.equal(guardian.status().counters.viaFallback, 1)
+  } finally {
+    await guardian.stop()
+    await target.close()
+  }
+})
+
+test('fail 策略：没有配置上游时严格端口直接拒绝，不做任何直连', async () => {
+  const target = await startTarget()
+  const guardian = createEgressGuardian({
+    listenPort: 0, strictPort: 0, upstream: null, mode: 'auto', failurePolicy: 'fail',
+  })
+  const bound = await guardian.start()
+  try {
+    await assert.rejects(
+      () => tunnelGet(bound.strictPort, '127.0.0.1', target.port, '/nope'),
+      /CONNECT refused: HTTP\/1\.1 502/,
+    )
+    assert.equal(guardian.status().counters.viaFallback, 0)
+  } finally {
+    await guardian.stop()
+    await target.close()
+  }
+})

@@ -1,3 +1,47 @@
+# 1.1.92-wxcvm.71
+
+## 中文
+
+出口层回到上游默认：本机执行、直连优先、代理只加在单条命令、内网才用隧道。自建出口层保留为**显式例外**，但补上失败策略与真实出口验证——代理不可用时不再把失败写成直连成功，也不再让「环境变量里有代理」冒充「已验证出口」。
+
+### ✨ 新增
+
+- **`lib/redteam/egress-policy.js`**：工具能力矩阵与 `planToolEgress`
+  - curl / ffuf / nuclei / httpx / sqlmap 走 HTTP；gogo / fscan 只走 SOCKS5（fscan 用 `host:port` 形式）
+  - nmap / masscan / netspy 标注为原始套接字，永不注入代理参数
+  - `planAllTools` / `perCommandExamples` 生成命令级写法，明确禁止 `export` 与改配置文件
+- **`lib/redteam/egress-verify.js` + `scripts/egress-verify.mjs`**：验证**这一次请求**的出口
+  - 按回显站点清单依次尝试，返回第一次拿到的裸 IP，并保留每个站点的 `attempts`
+  - 只证明单次请求，不外推到整机、DNS、浏览器或目标侧
+- **`redteam_egress_status action=verify`**：工具内完成同样的验证；状态新增 `per_command`、`policy`、`host_env`
+- **`redteam_egress_set` 新增 `failurePolicy`（direct / fail）与 `strictListenPort`**
+- **guardian 双监听**：主端口 `direct`（上游挂了回落直连，harness 永不断网）；严格端口 `fail`（上游不可用直接 502，`viaFallback` 保持 0）
+
+### 🔧 改动
+
+- **扫描侧继承严格出口**：`strictEgress` 下本机 nmap / masscan 被拒绝执行（返回 `egress-blocked`，不产出文件）；httpx / nuclei 未 `verified` 即阻断，不再「代理没通所以直连了」
+- **TUN 守卫收紧**：只有 `egress.verified === true` 才跳过；degraded / 未探测一律跑隧道守卫，避免 TUN 伪造的 open 被当成代理结果入库
+- **子进程环境剥离**：扫描子进程剥掉 `HTTP(S)_PROXY / ALL_PROXY / NO_PROXY`（大小写），manifest 记录 `egress.env_proxy_stripped`，命令级代理不再被宿主 env 改写
+- **状态诚实化**：`platformSummary().egress` 标注 `source=process_env / verified=false`；桌面重启的 `NO_PROXY=*` 不算「已验证直连」
+- **侦察提示词**改为按 `per_command` 注入；技能补齐 suo5 非回环强制认证、命令级代理矩阵、`nmap --proxies` 不可用说明
+- **文档**：`UPSTREAM_EGRESS_DEVIATION` 改写为「默认回归上游 + 受控例外」，`proxy-console` 与工具参考同步
+
+### ✅ 验证
+
+- `npm test`：**2899 tests / 2870 pass / 0 fail / 29 skipped**
+- 新增 `test/egress-policy.test.mjs`（11 用例）、`test/egress-verify.test.mjs`（8 用例），扩展 guardian / controller / scan-egress
+- 工具级冒烟 7/7：真实注册、`fail` 绑定严格端口、`per_command` 指向严格端口、上游不可用时 verify 返回 blocked、严格出口下 nmap `egress-blocked`、`stop` 释放三个监听
+- 真实上游（本机 7890）：curl 经 HTTP 与 SOCKS5 入口均 200，`viaUpstream:2 / viaFallback:0`
+- 失败策略实测：主端口上游不可达仍成功（自救）；严格端口 4 个回显站点全部 502，零回落
+- 实测发现 ipify 经隧道 TLS 被重置，验证改为多站点清单并保留每次尝试原因
+
+### 边界
+
+- 默认仍全部关闭：`enabled=false`、`attachHarness=false`、`failurePolicy=direct`、池 `strictEgress=false`
+- 不写系统代理、路由表、DNS、TUN；guardian 只监听 `127.0.0.1`
+- 出口验证只覆盖被验证的那一次请求；桌面端需重新安装并重启后才使用新工具
+- 客户端 UI 未重建；`client.js` 仍与 `lib/redteam/client.js` 源同步，本轮未改 UI 源
+
 # 1.1.92-wxcvm.70
 
 ## 中文
