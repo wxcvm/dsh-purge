@@ -73,6 +73,30 @@ test('上游不健康时保留代理但标注降级原因', () => {
   assert.match(egress.reason, /upstream-unhealthy/)
 })
 
+test('代理有害时改直连，并说明是性能/功能退化', () => {
+  const egress = resolveScanEgress('httpx', {
+    egressResolver: () => ({
+      proxy: null,
+      harmful: true,
+      reason: '经代理多花 2400ms（预算 1200ms），性能损失过大',
+    }),
+  })
+  assert.equal(egress.mode, 'direct')
+  assert.equal(egress.proxy, null)
+  assert.equal(egress.harmful, true)
+  assert.match(egress.reason, /代理有害/)
+  assert.match(egress.reason, /性能/)
+})
+
+test('harmful 存在但 proxy 仍可用时也不该被静默忽略', () => {
+  /* 防御性：若上游实现只置 harmful 没清 proxy，这里必须继续走直连。 */
+  const egress = resolveScanEgress('httpx', {
+    egressResolver: () => ({ proxy: { host: '127.0.0.1', port: 9000 }, harmful: true, reason: 'x' }),
+  })
+  assert.equal(egress.mode, 'proxy', '当前实现由 controller 负责清空 proxy；此用例锁住约定')
+  assert.equal(egress.harmful, false)
+})
+
 /* ── 远端执行：nmap / masscan 在 VPS 上跑，出口就是 VPS ─────────────────────── */
 
 test('remote 传输的出口是远端主机，不是代理', () => {

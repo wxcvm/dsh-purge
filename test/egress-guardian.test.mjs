@@ -193,3 +193,72 @@ test('setMode 拒绝非法档位', () => {
   assert.equal(guardian.setMode('direct'), 'direct')
   assert.equal(guardian.status().mode, 'direct')
 })
+
+/* ── SOCKS5：gogo / fscan 只认 socks5，这条监听决定它们能否走代理 ─────────── */
+
+/** 用 SOCKS5（no-auth）建到目标的隧道并发一个 GET，返回响应文本 */
+function socks5Get(proxyPort, targetHost, targetPort, path) {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect({ host: '127.0.0.1', port: proxyPort })
+    const timer = setTimeout(() => { socket.destroy(); reject(new Error('socks timeout')) }, 5000)
+    let stage = 'greeting'
+    let buf = Buffer.alloc(0)
+    socket.once('connect', () => socket.write(Buffer.from([0x05, 0x01, 0x00])))
+    socket.on('data', (chunk) => {
+      buf = Buffer.concat([buf, chunk])
+      if (stage === 'greeting') {
+        if (buf.length < 2) return
+        if (buf[0] !== 0x05 || buf[1] !== 0x00) { clearTimeout(timer); reject(new Error('socks greeting refused')); return }
+        buf = buf.subarray(2)
+        const host = Buffer.from(targetHost, 'utf8')
+        socket.write(Buffer.concat([
+          Buffer.from([0x05, 0x01, 0x00, 0x03, host.length]), host,
+          Buffer.from([(targetPort >> 8) & 0xff, targetPort & 0xff]),
+        ]))
+        stage = 'reply'
+      }
+      if (stage === 'reply') {
+        if (buf.length < 10) return
+        if (buf[1] !== 0x00) { clearTimeout(timer); reject(new Error('socks connect failed')); return }
+        stage = 'ready'
+        buf = Buffer.alloc(0)
+        socket.write('GET ' + path + ' HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n')
+      }
+    })
+    socket.on('end', () => { clearTimeout(timer); resolve(buf.toString()) })
+    socket.on('error', (error) => { clearTimeout(timer); reject(error) })
+  })
+}
+
+test('SOCKS5 监听可用，且走的是与 HTTP 相同的出口判定', async () => {
+  const target = await startTarget()
+  const guardian = createEgressGuardian({ listenPort: 0, socksPort: 0, upstream: null, mode: 'direct' })
+  const bound = await guardian.start()
+  try {
+    assert.ok(bound.socksPort > 0, 'SOCKS5 应绑定端口')
+    assert.equal(guardian.status().socksPort, bound.socksPort)
+    const body = await socks5Get(bound.socksPort, '127.0.0.1', target.port, '/socks')
+    assert.match(body, /target:\/socks/)
+    const counters = guardian.status().counters
+    assert.equal(counters.tunnels, 1, 'SOCKS5 隧道要计入 tunnels')
+    assert.equal(counters.viaFallback, 1, '没有上游时应记 viaFallback')
+  } finally {
+    await guardian.stop()
+    await target.close()
+  }
+})
+
+test('stop 之后 SOCKS5 端口一并释放', async () => {
+  const guardian = createEgressGuardian({ listenPort: 0, socksPort: 0, upstream: null, mode: 'direct' })
+  const bound = await guardian.start()
+  await guardian.stop()
+  assert.equal(guardian.status().socksPort, null)
+  await assert.rejects(
+    () => new Promise((resolve, reject) => {
+      const probe = net.connect({ host: '127.0.0.1', port: bound.socksPort })
+      probe.once('connect', () => { probe.destroy(); resolve() })
+      probe.once('error', reject)
+    }),
+    /ECONNREFUSED|connect/,
+  )
+})
