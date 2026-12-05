@@ -279,3 +279,51 @@ test('unmount aborts the in-flight mocked request without changing the draft', a
   assert.equal(signal.aborted, true);
   assert.deepEqual(harness.writes, []);
 });
+
+/* ── v2：告警透传与进行中取消 ─────────────────────────────────────── */
+
+test('gate warnings travel with the rewrite instead of being swallowed', async () => {
+  const result = await requestEnhance({
+    fetchImpl: ok({
+      ok: true, mode: 'redteam', changed: true, text: '目标：x\n方法：y',
+      warnings: ['必须逐字保留原文里的：http://x.com'],
+    }),
+    baseUrl: 'http://x',
+    draft: '打穿 http://x.com',
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.state, 'undo');
+  assert.equal(result.mode, 'redteam');
+  assert.deepEqual(result.warnings, ['必须逐字保留原文里的：http://x.com'],
+    'the body is usable, but the caller must be able to say it is not a clean pass');
+});
+
+test('the button reports gate warnings in its title', async () => {
+  const browserClient = browserEnhanceClient();
+  const harness = dockHarness(browserClient, async () => ({
+    ok: true, status: 200,
+    json: async () => ({ ok: true, changed: true, text: '目标：x\n方法：y', warnings: ['总长度不得超过 900 字符'] }),
+  }));
+  await enhanceButton(harness.render()).props.onClick();
+  assert.deepEqual(harness.writes, ['目标：x\n方法：y']);
+  assert.match(titleOf(harness.render()), /校验提醒/);
+});
+
+test('a second click while busy cancels the in-flight enhance', async () => {
+  const browserClient = browserEnhanceClient();
+  let signal;
+  const harness = dockHarness(browserClient, (_url, init) => new Promise((_resolve, reject) => {
+    signal = init.signal;
+    signal.addEventListener('abort', () => {
+      const error = new Error('aborted');
+      error.name = 'AbortError';
+      reject(error);
+    }, { once: true });
+  }));
+  const pending = enhanceButton(harness.render()).props.onClick();
+  assert.equal(stateOf(harness.render()), 'busy');
+  enhanceButton(harness.render()).props.onClick();
+  await pending;
+  assert.equal(signal.aborted, true, 'the in-flight request was aborted');
+  assert.deepEqual(harness.writes, [], 'a cancelled enhance never touches the draft');
+});

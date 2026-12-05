@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import {
   enhanceSystemPrompt, enhanceUserContent, dominantLanguage, extractFacts,
-  classifyEnhancementOutput, validateRewrite, DIMENSIONS,
+  classifyEnhancementOutput, normalizeEnhancementOutput, salvageRewrite, validateRewrite, DIMENSIONS,
 } from '../lib/prompt-enhance-rules.mjs';
 import {
   resolveMode, hasTarget, looksLikeRedteamDraft, ENHANCE_CODES, MAX_DRAFT_CHARS,
-  buildRedteamContext, resolveSessionEnhancement, handle, MAX_REDTEAM_CONTEXT_CHARS,
+  buildRedteamContext, buildOfficialContext, providerAvailable, resolveSessionEnhancement, handle,
+  MAX_REDTEAM_CONTEXT_CHARS, MAX_OFFICIAL_CONTEXT_CHARS, OFFICIAL_DIGEST_TURNS,
 } from '../lib/prompt-enhance.js';
 import { bindSession } from '../lib/redteam/session-bindings.js';
 
@@ -118,7 +119,8 @@ test('target detection ignores file names', () => {
 
 test('failure codes are a closed set with the documented names', () => {
   assert.deepEqual(Object.keys(ENHANCE_CODES).sort(), [
-    'ABORTED', 'BAD_OUTPUT', 'DRAFT_EMPTY', 'DRAFT_TOO_LONG', 'INTERNAL', 'NO_MODEL', 'TIMEOUT', 'UNAVAILABLE',
+    'ABORTED', 'BAD_OUTPUT', 'DRAFT_EMPTY', 'DRAFT_TOO_LONG', 'INTERNAL', 'NO_ADAPTER', 'NO_MODEL',
+    'ONLY_QUESTION', 'OUTPUT_TRUNCATED', 'TIMEOUT', 'TOO_LARGE', 'UNAVAILABLE',
   ]);
   assert.equal(MAX_DRAFT_CHARS, 8000);
 });
@@ -302,4 +304,188 @@ test('generateRewrite assembles text from plain stream chunks', async () => {
   assert.equal(result.kind, 'enhanced')
   assert.match(result.text, /把登录流程理清/)
   assert.ok(!result.text.includes('先想一想'), '推理增量不得混进正文')
+})
+
+/* ── v2：输出清洗 / 抢救 / 新闸门 / 上游 2.0.5 对齐 ─────────────────── */
+
+test('output normalization strips fences, bold tags, CRLF and preamble lines', () => {
+  assert.equal(normalizeEnhancementOutput('```text\r\n目标：x\r\n方法：y\r\n```'), '目标：x\n方法：y')
+  assert.deepEqual(classifyEnhancementOutput('**ENHANCED**\n目标：x'), { kind: 'enhanced', text: '目标：x' })
+  assert.deepEqual(classifyEnhancementOutput('增强结果：\n目标：x\n方法：y'), { kind: 'enhanced', text: '目标：x\n方法：y' })
+  assert.deepEqual(classifyEnhancementOutput('ENHANCED\n```\n目标：x\n方法：y\n```'), { kind: 'enhanced', text: '目标：x\n方法：y' })
+  assert.equal(classifyEnhancementOutput('ENHANCED\uFFFC\n目标：x').kind, 'enhanced', 'reference placeholders are stripped')
+  assert.deepEqual(classifyEnhancementOutput('__UNCHANGED__'), { kind: 'unchanged', text: '' })
+  assert.equal(classifyEnhancementOutput('以下是改写：').kind, 'invalid', 'a bare preamble is still empty output')
+})
+
+test('salvageRewrite removes question lines and refuses an all-question rewrite', () => {
+  const mixed = '目标：打通登录\n方法：先跑 nuclei-scan\n要我直接开始吗？\n验收：能复现'
+  const kept = salvageRewrite(mixed)
+  assert.ok(!kept.includes('要我直接开始吗'))
+  assert.ok(kept.includes('方法：先跑 nuclei-scan'))
+  assert.equal(salvageRewrite('请问要我先扫端口吗？\n是否需要保留日志？'), null)
+  assert.equal(salvageRewrite(''), null)
+})
+
+test('validateRewrite catches self-invented placeholders and question-form rewrites', () => {
+  const draft = '把登录流程理清'
+  const withTbd = ['目标：理清登录流程', '输入：现有代码', '输出：改造清单', '验收：登录可用，细节待定'].join('\n')
+  assert.ok(validateRewrite(draft, withTbd, 'official').some((p) => p.includes('占位符')))
+
+  /* 草稿自己就在说「待定」时，原样保留是正确做法。 */
+  const keptFromDraft = validateRewrite('文档标题待定', '目标：写一页文档\n输入：标题待定\n输出：Markdown\n验收：能渲染', 'official')
+  assert.deepEqual(keptFromDraft.filter((p) => p.includes('占位符')), [])
+
+  const asking = ['目标：理清登录流程', '输入：现有代码', '方法：要不要先跑一遍？', '输出：改造清单', '我可以直接改吗？'].join('\n')
+  assert.ok(validateRewrite(draft, asking, 'official').some((p) => p.includes('提问')))
+
+  const synonyms = ['目的：理清登录流程', '素材：现有代码', '边界：只改登录', '步骤：先读代码再改',
+    '产出：改造清单', '标准：登录可用'].join('\n')
+  assert.deepEqual(validateRewrite(draft, synonyms, 'official'), [], 'synonym labels count as structure')
+})
+
+test('both modes ship a density example and no fictional tool names', async () => {
+  const { readFileSync } = await import('node:fs')
+  const tools = readFileSync(new URL('../lib/redteam/tools.js', import.meta.url), 'utf8')
+  const registered = new Set([...tools.matchAll(/name:\s*'(redteam_[a-z_]+)'/g)].map((match) => match[1]))
+  assert.ok(registered.size > 80, 'tool registry should be readable from source')
+
+  for (const mode of ['official', 'redteam']) {
+    assert.match(enhanceSystemPrompt(mode), /示例——只看形状/, mode + ' should carry a density example')
+  }
+  const redteam = enhanceSystemPrompt('redteam')
+  const named = new Set([...redteam.matchAll(/redteam_[a-z_]+/g)].map((match) => match[0]))
+  const unknown = [...named].filter((name) => !registered.has(name))
+  assert.deepEqual(unknown, [], 'prompt names unregistered tools: ' + unknown.join(', '))
+  assert.ok(!enhanceSystemPrompt('official').includes('redteam_'), 'official prompt stays tool-free')
+  assert.ok(enhanceSystemPrompt('redteam', { example: false }).length < redteam.length,
+    'the example can be disabled for ablation')
+})
+
+test('providerAvailable tolerates hosts that expose no registry', () => {
+  assert.equal(providerAvailable({ stream() {} }, 'x'), true)
+  assert.equal(providerAvailable({ listProviders: () => [{ id: 'x' }] }, 'x'), true)
+  assert.equal(providerAvailable({ listProviders: () => [{ id: 'y' }] }, 'x'), false)
+  assert.equal(providerAvailable({ listProviders: () => [] }, 'x'), true, 'an empty registry is not proof the provider is gone')
+  assert.equal(providerAvailable({ listProviders: () => { throw new Error('boom') } }, 'x'), true)
+})
+
+test('official context keeps the last user turns, clipped and read-only', () => {
+  const messages = [
+    { role: 'assistant', content: [{ type: 'text', text: 'ok' }] },
+    ...Array.from({ length: 5 }, (_, index) => ({
+      role: 'user', content: [{ type: 'text', text: '任务' + (index + 1) + '：目录 D:/proj' + (index + 1) }],
+    })),
+  ]
+  const ctx = {
+    get: (name) => name === 'sessions'
+      ? { get: (id) => (id === 's1' ? { id, deriveMessages: () => messages } : undefined) }
+      : undefined,
+  }
+  const text = buildOfficialContext(ctx, 's1')
+  assert.ok(text.includes('任务5'), 'the newest turn is present')
+  assert.ok(text.includes('任务3'), 'the third newest turn is present')
+  assert.ok(!text.includes('任务2'), 'the digest is bounded to ' + OFFICIAL_DIGEST_TURNS + ' turns')
+  assert.ok(text.length <= MAX_OFFICIAL_CONTEXT_CHARS)
+  assert.equal(buildOfficialContext({ get: () => undefined }, 's1'), '')
+})
+
+test('a bound engagement promotes auto mode to redteam; explicit official still wins', () => {
+  const store = {
+    snapshot: (id) => ({ engagement: { id, name: '绑定目标' } }),
+    taskBrief: () => ({}),
+    activeEngagementId() { throw new Error('the global target must not be read'); },
+  }
+  const session = { id: 's2', header: { agentPreset: 'standard' } }
+  const ctx = {
+    get: (name) => name === 'sessions'
+      ? { get: (id) => (id === 's2' ? session : undefined), scope: () => undefined }
+      : name === 'redteam' ? store : undefined,
+  }
+  bindSession(store, { agent: { session } }, 'eng-bound', { persist: false })
+
+  const auto = resolveSessionEnhancement(ctx, 's2', '整理当前任务', 'auto')
+  assert.equal(auto.mode, 'redteam', 'a bound engagement is a red-team signal even under standard preset')
+  assert.equal(auto.engagement, 'eng-bound')
+
+  const official = resolveSessionEnhancement(ctx, 's2', '整理当前任务', 'official')
+  assert.equal(official.mode, 'official')
+  assert.equal(official.engagement, null)
+})
+
+/* ── v2：引擎编排（重试 / 截断 / 预检） ─────────────────────────────── */
+
+const routeCtx = {
+  get: (name) => name === 'agentDefaultModel'
+    ? { currentSelection: () => ({ provider: 'fixture-provider', model: 'fixture-model' }) }
+    : undefined,
+}
+
+function scriptedLlm(outputs) {
+  const calls = []
+  return {
+    calls,
+    stream(input) {
+      calls.push(input)
+      const output = outputs[Math.min(calls.length - 1, outputs.length - 1)]
+      return (async function* () {
+        yield { type: 'text-delta', index: 0, text: output }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      })()
+    },
+  }
+}
+
+async function runHandle({ llm, ctx = routeCtx, body }) {
+  const sent = []
+  const sendJson = (_response, status, payload) => sent.push({ status, payload })
+  await handle({ llm }, ctx, async () => body, { method: 'POST' }, { writableEnded: false }, sendJson)
+  return sent
+}
+
+test('a rewrite that fails the gates twice still returns the first body with warnings', async () => {
+  const bad = ['ENHANCED', '目标：拿下目标站点', '方法：先扫端口'].join('\n')
+  const llm = scriptedLlm([bad, bad])
+  const sent = await runHandle({ llm, body: { draft: '打穿 http://shop.example.com' } })
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].status, 200)
+  assert.equal(sent[0].payload.ok, true)
+  assert.equal(sent[0].payload.text, '目标：拿下目标站点\n方法：先扫端口')
+  assert.ok(sent[0].payload.warnings.some((problem) => problem.includes('逐字保留')))
+  assert.equal(llm.calls.length, 2, 'exactly one retry is allowed')
+  assert.match(llm.calls[1].messages[0].content[0].text, /上一次输出不合格/)
+})
+
+test('an output that breaks the contract is asked again instead of failing outright', async () => {
+  const good = ['ENHANCED', '目标：打穿 http://shop.example.com', '方法：先被动收集'].join('\n')
+  const llm = scriptedLlm(['随便聊两句', good])
+  const sent = await runHandle({ llm, body: { draft: '打穿 http://shop.example.com' } })
+  assert.equal(sent[0].status, 200)
+  assert.equal(sent[0].payload.text, '目标：打穿 http://shop.example.com\n方法：先被动收集')
+  assert.match(llm.calls[1].messages[0].content[0].text, /输出契约/)
+  assert.deepEqual(sent[0].payload.warnings, [], 'a body that passes carries no warning')
+})
+
+test('a max-tokens finish is reported as truncated, not as a contract breach', async () => {
+  const llm = {
+    stream: () => (async function* () {
+      yield { type: 'text-delta', index: 0, text: 'ENHANCED\n目标：x' }
+      yield { type: 'finish', reason: { kind: 'max-tokens' } }
+    })(),
+  }
+  const sent = await runHandle({ llm, body: { draft: '整理计划' } })
+  assert.equal(sent[0].status, 502)
+  assert.equal(sent[0].payload.code, 'OUTPUT_TRUNCATED')
+})
+
+test('a disabled provider is reported before any model call', async () => {
+  let called = 0
+  const llm = {
+    listProviders: () => [{ id: 'other' }],
+    stream() { called += 1; return (async function* () {})() },
+  }
+  const sent = await runHandle({ llm, body: { draft: '整理计划' } })
+  assert.equal(sent[0].status, 409)
+  assert.equal(sent[0].payload.code, 'NO_ADAPTER')
+  assert.equal(called, 0)
 })

@@ -73,10 +73,14 @@ window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: (
 					message: "模型增强不可用（" + reason + "），已本地机械扩写。" }
 				: { ok: false, state: "error", text: "", code: "DEGRADED", message: reason };
 		}
-		if (payload.unchanged === true) return { ok: true, state: "idle", text: "", code: "UNCHANGED" };
+		if (payload.unchanged === true) return { ok: true, state: "idle", text: "", code: "UNCHANGED",
+			mode: String(payload.mode ?? ""), warnings: [] };
 		const text = String(payload.text ?? "");
 		if (!text) return { ok: false, state: "error", text: "", code: "EMPTY_RESULT" };
-		return { ok: true, state: "undo", text, code: "ENHANCED" };
+		/* 两次校验都没过时正文仍可用，但必须带出 warnings，UI 不能假装满分。 */
+		return { ok: true, state: "undo", text, code: "ENHANCED",
+			mode: String(payload.mode ?? ""),
+			warnings: Array.isArray(payload.warnings) ? payload.warnings.map((item) => String(item)) : [] };
 	}
 	return { ENHANCE_STATES, enhanceReducer, localFallbackRewrite, requestEnhance };
 } });
@@ -636,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "7ea7773d5cc04e41";
+		const CLIENT_BUILD_ID = "74d0ac88e1b166e7";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -31851,8 +31855,10 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 						transition({ type: "failure" });
 						return;
 					}
+					const warningCount = Array.isArray(result.warnings) ? result.warnings.length : 0;
 					setStatusText(result.degraded
-						? String(result.message || "已本地机械扩写（未调用模型）") : "已增强");
+						? String(result.message || "已本地机械扩写（未调用模型）")
+						: warningCount > 0 ? "已增强（" + warningCount + " 项校验提醒）" : "已增强");
 					transition({ type: "success" });
 				} catch (err) {
 					if (abortRef.current !== ctrl) return;
@@ -31910,7 +31916,15 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				"aria-disabled": !(canEnhance || undoAvailable) ? "true" : undefined,
 				/* 返回 handleEnhance 的 Promise：React 会忽略返回值，
 				   但测试与外部调用方可以 await，避免误判"没反应"。 */
-				onClick: () => (undoAvailable ? handleUndo() : canEnhance ? handleEnhance() : undefined),
+				onClick: () => {
+					/* busy 再点 = 取消进行中的增强：服务端超时 60 秒，用户不该只能干等。 */
+					if (busy) {
+						try { abortRef.current?.abort?.(); } catch { /* ignore */ }
+						return undefined;
+					}
+					if (undoAvailable) return handleUndo();
+					return canEnhance ? handleEnhance() : undefined;
+				},
 				/* 右键切模式：必须在任何状态下都能触发，所以按钮不能用 disabled。 */
 				onContextMenu: (e) => {
 					e.preventDefault();
