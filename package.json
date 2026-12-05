@@ -136,11 +136,10 @@
   },
   "engines": {
     "node": ">=18",
-    "dsh": "=0.2.3-alpha.3 || =0.2.3-alpha.2"
+    "dsh": "=0.2.3-alpha.3"
   },
   "dshTarget": "0.2.3-alpha.3",
   "dshTargets": [
-    "0.2.3-alpha.3",
-    "0.2.3-alpha.2"
+    "0.2.3-alpha.3"
   ]
 }
