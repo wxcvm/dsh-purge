@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)</h1>
 
-**Host support (unreleased migration branch):** The minimum version is `0.2.3-alpha.2`; the declared range includes `0.2.3-alpha.2` and `0.2.3-alpha.3`. RC5 is retired from the proposed release. Alpha4 remains an unverified candidate. RC5 release descriptions below are historical.
+**Host support (unreleased migration branch):** The minimum and only declared supported version is `0.2.3-alpha.3`. Alpha2 and earlier versions are retired from the proposed release. Alpha4 remains an unverified candidate. RC5 release descriptions below are historical.
 
 <p align="center"><strong>Version 2.0.0</strong></p>
 
