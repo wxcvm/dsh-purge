@@ -35,7 +35,7 @@ test("retired hosts and unverified later versions are unsupported", () => {
 
 test("fixture builder rejects retired and unverified host versions", () => {
   const script = fileURLToPath(new URL("../scripts/prepare-host-fixture.mjs", import.meta.url));
-  for (const version of ["0.2.1-rc.2", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.6"]) {
+  for (const version of ["0.2.1-rc.2", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.5", "0.2.2-rc.6", "0.2.3-alpha.1", "0.2.3-alpha.2", "0.2.3-alpha.4"]) {
     const result = spawnSync(process.execPath, [script, version], { encoding: "utf8", timeout: 10000 });
     assert.ifError(result.error);
     assert.notEqual(result.status, 0, version);
