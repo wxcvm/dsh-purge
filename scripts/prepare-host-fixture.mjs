@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Default to the supported rc.5 baseline; alpha hosts use their own exact packages.
+// Only Alpha3 remains supported; retain the historical baseline identifier for the legacy branch below.
 const baseHost = '0.2.2-rc.5';
 const previewHost = '0.2.3-alpha.3';
-const supported = new Set([baseHost, '0.2.3-alpha.2', previewHost]);
-const version = process.argv[2] || baseHost;
+const supported = new Set([previewHost]);
+const version = process.argv[2] || previewHost;
 if (!supported.has(version)) {
   throw new Error('Unsupported host fixture: select ' + [...supported].join(', ') + '.');
 }
