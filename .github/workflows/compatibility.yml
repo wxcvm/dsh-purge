@@ -71,8 +71,8 @@ jobs:
       - name: Install isolated fixture dependencies
         # A self-hosted runner can retain packuments from before the rc was published.
         run: npm install --prefix "${{ env.DSH_COMPAT_HOST_ROOT }}" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional
-      - name: Verify installed rc.5 packages and peers
-        run: node .github/scripts/check-host-fixture.mjs 0.2.2-rc.5
+      - name: Verify installed Alpha3 packages and peers
+        run: node .github/scripts/check-host-fixture.mjs 0.2.3-alpha.3
       - name: Exercise rc.5 PowerShell ToolRuntime escalation parameters
         if: runner.os == 'Windows'
         run: node --test test/pwsh-real-tool-host.test.mjs
@@ -158,12 +158,12 @@ jobs:
           }
 
   alpha-contracts:
-    # Keep the rc.5 baseline and independent exact-version preview lanes.
+    # Alpha3 is the only declared supported host; retired versions are covered by rejection tests.
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        host: ['0.2.3-alpha.2', '0.2.3-alpha.3']
+        host: ['0.2.3-alpha.3']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:

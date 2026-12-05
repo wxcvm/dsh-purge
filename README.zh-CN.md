@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-safe）</h1>
 
-**宿主支持：** 最低版本为 `0.2.2-rc.5`；当前声明支持 `0.2.2-rc.5`、`0.2.3-alpha.2` 与 `0.2.3-alpha.3`，其他版本须单独验证。更早版本不再维护。
+**宿主支持（迁移分支，尚未发布）：** 最低且唯一声明支持的版本为 `0.2.3-alpha.3`；Alpha2 及更早版本已退出新版本支持范围。`0.2.3-alpha.4` 为候选目标，尚待验证。下文 RC5 相关发行记录仅供历史参考。
 
 <p align="center"><strong>Version 2.0.0</strong></p>
 
