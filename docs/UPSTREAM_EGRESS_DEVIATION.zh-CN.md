@@ -138,6 +138,45 @@ upstream/main:skills/redteam/opsec-hygiene.md    ← 只有这一处引用
 | 内网横向 | 走隧道（suo5/frp/chisel），出口本来不可路由，无需代理 |
 | FlClash 经常挂、怕断网 | 开 `enabled:true` + `attachHarness:true`——这正是它存在的理由 |
 
+### 6.1 本地工具实测矩阵（本机 Windows）
+
+guardian 同时提供 HTTP 与 SOCKS5 两种入口，按工具能力选用：
+
+| 工具 | 本机可跑 | 代理入口 | 实测 |
+|---|---|---|---|
+| `curl` | ✅ | HTTP `-x` | ✅ 经 guardian 200，`viaUpstream:1` |
+| `ffuf` | ✅ | HTTP `-x` | ✅ |
+| `gogo` | ✅ | **SOCKS5** `--proxy socks5://` | ✅ `Alived:1`，`tunnels:3` |
+| `fscan` | ✅ | **SOCKS5** `-socks5` | ✅ `example.com:443 [http] 开放`，`tunnels:13` |
+| `nmap` | ✅ | ❌ 不支持 | `--proxies` 被完全忽略（指向死端口仍报 open） |
+| `masscan` | ❌ 仅 RAW | ❌ | 只能 `transport=remote` |
+| `httpx` | ⚠️ | HTTP / SOCKS5 | **本机不稳定**：其自有解析器（1.0.0.1/8.8.8.8）在墙内偶发挂起，`tunnels:0`；与代理类型无关。改用 `transport=remote` 稳定 |
+| `nuclei` | ⚠️ | HTTP | 同上，首次运行还要下模板；推荐 remote |
+
+两条与文件权限相关的实测结论，写进 `scanWorkEnv()`：
+
+1. `httpx` / `nuclei` / `fscan` 在 `%TEMP%`（用户目录）下建目录会被拒
+   ——`mkdir ...\Temp\httpxN: Access is denied`；关闭 Defender 防护后依旧。
+2. `fscan` 还会在 CWD 写 `result.txt`，同样被拒。
+
+解法：把子进程的 `cwd` 与 `TEMP`/`TMP` 一起指到工具所在磁盘的 `tmp/`，
+与项目里 `masscan_shim.py` 的做法一致。`fscan` 与 `httpx` 由此可正常启动。
+
+### 6.2 代理代价评估
+
+「代理有害」按操作者口径包含**性能损失与功能受限**，因此引入 `assessCost()`：
+
+- 同一目标分别采样「直连」与「经 guardian」的建连耗时；
+- 找不到直连可达的基线 → `assessable:false`，**不**据此停用代理；
+- 经代理建连失败 → 功能受限，有害；
+- 经代理多花超过预算（默认 1200ms）→ 性能损失，有害。
+
+结论由 controller 缓存并在 `resolve()` 里行使否决票，扫描侧标注 `harmful:true` 与原因。
+
+实测（本机）：`www.baidu.com:443` 直连 **310ms** / 经代理 **51ms**——本环境代理反而更快，
+未触发有害判定，符合墙内直连被限速的实际。要触发该分支，需在网络状况不同时复测。
+
+
 `nmap` 在本机无法走代理（`--proxies` 实测被忽略），`masscan` 依赖 RAW socket，
 两者都只能 `transport=remote`。详情见 `docs/drill-tools-reference.md` 的 `redteam_scan_run` 一节。
 
