@@ -33,14 +33,14 @@ function disposable(t) {
   return { home, profile, file };
 }
 
-test('rc.5 is an inclusive SemVer floor, not a promise for every newer version', () => {
-  for (const v of ['0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']) {
+test('alpha.2 is an inclusive SemVer floor, not a promise for every newer version', () => {
+  for (const v of ['0.2.3-alpha.2', '0.2.3-alpha.3']) {
     assert.equal(requireSupportedHost(v).status, 'supported');
   }
-  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4']) {
+  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2-rc.6', '0.2.2-rc.10', '0.2.2', '0.2.3-alpha.1']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_RETIRED' });
   }
-  for (const v of ['0.2.2-rc.6', '0.2.2-rc.10', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.4']) {
+  for (const v of ['0.2.3-alpha.4', '0.2.3', '0.2.4-alpha.1']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_UNVERIFIED' });
   }
   for (const v of [null, '', 'alpha3', 'development', '0.2.3-alpha.03']) {
@@ -122,7 +122,7 @@ test('old or unverified bootstrap never changes profile, plugin or data; support
 
 test('running updater refuses a retired profile before changing even its update receipt', async t => {
   const { home, profile, file } = disposable(t);
-  writeHost(profile, '0.2.2-rc.4');
+  writeHost(profile, '0.2.2-rc.5');
   const old = process.env.DSH_HOME, root = process.env.DSH_PURGE_HOST_ROOT;
   process.env.DSH_HOME = home;
   delete process.env.DSH_PURGE_HOST_ROOT;
