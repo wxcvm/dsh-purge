@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "72e7be9b0f6dff21";
+		const CLIENT_BUILD_ID = "905244973f93b83d";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -677,6 +677,8 @@ const productTheme = createProductTheme();
 		function apiTimeoutMs(p, init) {
 			const path = String(p || "");
 			const method = String((init && init.method) || "GET").toUpperCase();
+			// 提示词增强可能跑到 180s 以上（大 system + 二次调用），默认 20s 会先把请求 abort 掉。
+			if (path.indexOf("/dsh-purge/prompt-enhance") !== -1) return method === "POST" ? 600000 : 30000;
 			if (path.indexOf("/dsh-purge/repair-center") !== -1 || path.indexOf("/dsh-purge/desktop-runtime") !== -1) return method === "POST" ? 300000 : 20000;
 			if (path.indexOf("/dsh-purge/update-progress") !== -1) return 8000;
 			if (path.indexOf("/dsh-purge/update") !== -1) return method === "POST" ? 180000 : 45000;
@@ -7790,6 +7792,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 			const [mode, setMode] = useState("redteam");
 			const [result, setResult] = useState(null);
 			const [status, setStatus] = useState("");
+			const [elapsed, setElapsed] = useState(0);
 			const [armorText, setArmorText] = useState("");
 			const [redteamText, setRedteamText] = useState("");
 			const [openSystem, setOpenSystem] = useState(false);
@@ -7810,6 +7813,15 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 			}, []);
 
 			useEffect(() => { if (active && !state) load(); }, [active, state, load]);
+
+			useEffect(() => {
+				if (busy !== "enhance") { setElapsed(0); return undefined; }
+				const started = Date.now();
+				const timer = setInterval(() => {
+					setElapsed(Math.max(1, Math.round((Date.now() - started) / 1000)));
+				}, 1000);
+				return () => clearInterval(timer);
+			}, [busy]);
 
 			const post = async (op, patch) => {
 				setBusy(op);
@@ -7920,6 +7932,10 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 							onChange: e => updateSettings({ catalogEnabled: e.target.checked }) })),
 						field("二次调用", h("input", { type: "checkbox", checked: settings.secondPass === true, disabled: !!busy,
 							onChange: e => updateSettings({ secondPass: e.target.checked }) })),
+						field("空闲超时", h("select", { value: String(settings.timeoutMs || 0), disabled: !!busy,
+							onChange: e => updateSettings({ timeoutMs: Number(e.target.value) }) },
+							[[0, "默认 180 秒"], [60000, "60 秒"], [120000, "120 秒"], [300000, "300 秒"], [600000, "600 秒"]]
+								.map(([value, label]) => h("option", { key: value, value: String(value) }, label)))),
 					),
 					h("div", { style: row },
 						field("来源", h("select", { value: settings.source || "core", disabled: !!busy,
@@ -7948,7 +7964,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 						h(Btn, { kind: "primary", disabled: !!busy || !draft.trim(), onClick: runEnhance }, busy === "enhance" ? "增强中…" : "增强"),
 						h(Btn, { tiny: true, disabled: !result || !result.text, onClick: writeToComposer }, "写入当前会话输入框"),
 					),
-					status ? h("p", { className: "dshp-mute" }, status) : null,
+					status ? h("p", { className: "dshp-mute" }, busy === "enhance" ? "增强中… " + (elapsed || 0) + "s" : status) : null,
 					result && result.text ? h("div", null,
 						h("div", { style: row },
 							meta("模式 " + (result.mode || "-")),
@@ -8009,6 +8025,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 							meta((item.provider || "-") + "/" + (item.model || "-"), "p" + index),
 							meta("破甲 " + (item.armorSource || "-") + " " + (item.armorHash || ""), "h" + index),
 							meta("system " + (item.systemChars || 0), "s" + index),
+							item.elapsedMs ? meta("耗时 " + (item.elapsedMs / 1000).toFixed(1) + "s", "e" + index) : null,
 							item.warnings ? meta("告警 " + item.warnings, "w" + index) : null,
 							h("span", { className: "dshp-mute" }, item.head || ""),
 						))),
@@ -31997,6 +32014,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			const [mode, setMode] = useState("");
 			const [undoDraft, setUndoDraft] = useState(null);
 			const [statusText, setStatusText] = useState("");
+			const [elapsed, setElapsed] = useState(0);
 			const abortRef = useRef(null);
 			const draftRef = useRef(draft);
 			const sessionRef = useRef(sessionId);
@@ -32038,6 +32056,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					try { active?.abort(); } catch { /* ignore */ }
 				};
 			}, [sessionId]);
+
+			/* 大 system 下模型可能想很久：给出秒数，用户能看出还在动，而不是"卡住了"。 */
+			useEffect(() => {
+				if (enhanceState !== "busy") { setElapsed(0); return undefined; }
+				const started = Date.now();
+				const timer = setInterval(() => {
+					setElapsed(Math.max(1, Math.round((Date.now() - started) / 1000)));
+				}, 1000);
+				return () => clearInterval(timer);
+			}, [enhanceState]);
 
 			/* 不因解析不到会话就整块不渲染：按钮本身是发现入口，
 			   渲染成禁用态也比"什么都没有"好排查。 */
@@ -32140,7 +32168,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			const MODE_LABEL = { "": "自动", official: "官方", redteam: "红队" };
 			const title = [
 				"提示词增强 · 模式：" + (MODE_LABEL[mode] || "自动"),
-				statusText || (canEnhance ? "点击增强当前草稿" : "先在输入框写点内容"),
+				busy ? "增强中… " + (elapsed || 0) + "s（再点一次取消）"
+					: statusText || (canEnhance ? "点击增强当前草稿" : "先在输入框写点内容"),
 				"右键切换模式（自动 / 官方 / 红队）",
 			].join("\n");
 
@@ -32158,7 +32187,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				/* 返回 handleEnhance 的 Promise：React 会忽略返回值，
 				   但测试与外部调用方可以 await，避免误判"没反应"。 */
 				onClick: () => {
-					/* busy 再点 = 取消进行中的增强：服务端超时 60 秒，用户不该只能干等。 */
+					/* busy 再点 = 取消进行中的增强：服务端默认 180 秒空闲才停，用户不该只能干等。 */
 					if (busy) {
 						try { abortRef.current?.abort?.(); } catch { /* ignore */ }
 						return undefined;
