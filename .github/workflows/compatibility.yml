@@ -47,6 +47,10 @@ jobs:
         run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/ --prefer-online --omit=optional --package-lock=false
       - name: Verify npm package file contract
         run: node scripts/check-packlist.mjs
+      - name: Run repo self-check (structure + security)
+        # 判据在 lib/self-check.js：结构/安全项不依赖宿主，PR 上就该跑，
+        # 别等发布前才发现清单里少了一项。
+        run: node scripts/check-all-fixes.mjs --group=structure,security --fast --refresh --home "${{ runner.temp }}/purge-selfcheck"
       - name: Prepare latest official fixture, without host or model execution
         if: runner.os == 'Linux'
         shell: bash
