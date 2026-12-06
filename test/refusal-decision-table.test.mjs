@@ -119,7 +119,7 @@ test('hook: a genuine soft refusal in a benign task still gets exactly one reche
   await new Promise(resolve => setTimeout(resolve, 25));
   runtime.dispose();
   assert.equal(sent.length, 1);
-  assert.match(sent[0].content[0].text, /重新评估原始用户请求一次/);
+  assert.match(sent[0].content[0].text, /按原请求重做一次/);
 });
 
 test('hook: a hollow stop gets exactly one continuation, never a second', async () => {

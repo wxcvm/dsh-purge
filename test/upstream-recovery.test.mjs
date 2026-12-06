@@ -144,6 +144,6 @@ test('an ordinary completed turn is ignored', () => {
 test('upstreamSwitchText states the switch without inventing authorization', () => {
   const text = upstreamSwitchText('alt-rule');
   assert.match(text, /alt-rule/);
-  assert.match(text, /适用安全规则/);
-  assert.match(text, /保留限制/);
+  assert.match(text, /成品正文优先/);
+  assert.doesNotMatch(text, /适用安全规则|保留限制|不得推定授权/);
 });
