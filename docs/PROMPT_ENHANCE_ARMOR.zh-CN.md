@@ -309,3 +309,25 @@ $DSH_HOME/dsh-purge/prompt-enhance-history.jsonl 最近 200 条，超过即裁�
 4. **红队增强收尾**：能力索引 + 二次调用开关 + `hasHardRefusal` 守门 + 历史裁剪。
 
 每步结束都跑 `node --test test/prompt-enhance*.test.mjs test/prompt-enhance-armor.test.mjs`；第 3 步额外跑 `node scripts/build-client.mjs --check`（确认内嵌片段未被改坏）。
+
+## 九、超时策略（2026-12-06 追加）
+
+原来的 `TIMEOUT_MS = 60_000` 是**总时长**上限。system 从 3702 涨到 9381 字符之后，模型常在 60 秒后才开始稳定下字，于是出现「增强超过 60 秒已停止」。
+
+现在两档，都能覆盖：
+
+| 项 | 值 | 含义 |
+|---|---|---|
+| 空闲超时 | 默认 180s（`DEFAULT_TIMEOUT_MS`） | 连续这么久**没有收到任何增量**才停 |
+| 硬顶 | `min(空闲 × 3, 600s)` | 总时长兜底，防止一直吐垃圾把请求拖住 |
+| 请求级覆盖 | `body.timeoutMs`，下限 200ms | 面板与脚本可临时改 |
+| 设置项 | `prompt-enhance-settings.json` 的 `timeoutMs`（5s–600s，0 = 默认） | 面板下拉选择 |
+
+续期由 `readStream` 与 `pickSkills` 的 `onActivity` 回调触发：每收到一个流块就 `touch()` 一次。所以「慢但在动」不会被砍，「完全无声」才停；二次调用选技能阶段同样按这个规则计时。
+
+失败文案分开：
+
+- 空闲：`增强 N 秒没有收到新内容已停止，草稿保持不变。`
+- 硬顶：`增强总时长超过 N 秒已停止，草稿保持不变。`
+
+响应新增 `timeoutMs` 与 `elapsedMs`；历史记录存 `elapsedMs`，面板按秒显示耗时。清洗台面板的 `apiTimeoutMs` 对 `/dsh-purge/prompt-enhance*` 放宽到 600s，默认 20s 会先把请求 abort 掉。
