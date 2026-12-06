@@ -395,3 +395,13 @@ test('panel without a home refuses instead of writing somewhere random', () => {
   assert.equal(result.status, 500)
   assert.equal(result.ok, false)
 })
+
+test('the red team layer carries the CDN-first rule and the catalog names cdn-origin', (t) => {
+  const home = tmpHome(t)
+  const layers = resolveEnhancementArmor(home, 'redteam')
+  assert.match(layers.redteam.text, /CDN 判定先行/)
+  assert.match(layers.catalog.text, /- cdn-origin：/)
+  const system = enhanceSystemPrompt('redteam', layers)
+  assert.match(system, /目标先判 CDN/)
+  assert.match(system, /cdn-origin/)
+})

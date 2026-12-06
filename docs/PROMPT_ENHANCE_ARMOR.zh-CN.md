@@ -331,3 +331,15 @@ $DSH_HOME/dsh-purge/prompt-enhance-history.jsonl 最近 200 条，超过即裁�
 - 硬顶：`增强总时长超过 N 秒已停止，草稿保持不变。`
 
 响应新增 `timeoutMs` 与 `elapsedMs`；历史记录存 `elapsedMs`，面板按秒显示耗时。清洗台面板的 `apiTimeoutMs` 对 `/dsh-purge/prompt-enhance*` 放宽到 600s，默认 20s 会先把请求 abort 掉。
+
+## 十、CDN 先行（2026-12-06 追加）
+
+症状：增强产出的任务书对 CDN 边缘节点开扫，源站没碰，噪声全落在防护层。
+
+三处一起改：
+
+1. **技能**：`skills/redteam/cdn-origin.md`（新）——3 条命令判 CDN、8 种源站发现（证书 SAN/CT、FOFA 证书反查、历史 DNS、AAAA 直连、邮件头 Received、SSRF 回显、旁站同证书、未接 CDN 的子域）、确权与落库纪律。
+2. **红队层**：`lib/prompt-enhance-armor-redteam.md` 新增「CDN 判定先行」——目标疑似在 CDN 后时，第一步写判定与源站发现；边缘节点只做指纹与 WAF 规则探测，不计入攻击面。
+3. **模式段与守门**：`REDTEAM_SECTION` 加一条「目标先判 CDN」；`cdnProblem()` 在改写完全没提 CDN / 源站时判一次违约（命中重试一次，仍命中带 warnings），只对草稿或上下文本来就有 CDN 迹象的请求生效。
+
+效果：能力索引 57 条（+cdn-origin），红队 system 从 9381 涨到 9969 字符。

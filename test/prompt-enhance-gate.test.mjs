@@ -6,7 +6,7 @@ import path from 'node:path'
 import { EventEmitter } from 'node:events'
 
 import { writeArmorSettings } from '../lib/prompt-enhance-armor.js'
-import { handle, parseSkillPick } from '../lib/prompt-enhance.js'
+import { handle, parseSkillPick, cdnProblem } from '../lib/prompt-enhance.js'
 
 function tmpHome(t) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-pe-gate-'))
@@ -153,4 +153,63 @@ test('a failing skill pick falls back to a single call', async (t) => {
   assert.equal(calls.length, 2, '选技能失败后仍然继续改写')
   assert.equal(sent[0].status, 200)
   assert.equal(sent[0].payload.ok, true)
+})
+
+/* ── CDN 先行 ─────────────────────────────────────────────────────────── */
+
+const CDN_DRAFT = '目标在 Cloudflare 后面：打穿 http://shop.example.com 并出报告'
+
+test('cdnProblem only fires when the draft shows CDN signs and the rewrite ignores them', () => {
+  assert.equal(cdnProblem('打穿 http://shop.example.com 并出报告', '目标：完整渗透', ''), '')
+  assert.match(cdnProblem(CDN_DRAFT, '目标：完整渗透', ''), /CDN 判定/)
+  assert.equal(cdnProblem(CDN_DRAFT, '方法：先加载 skill cdn-origin 找源站，再打', ''), '')
+  assert.match(cdnProblem('造一个爬虫', '目标：爬虫', '靶标：shop.example.com（cf-ray 命中）'), /CDN/)
+})
+
+test('a rewrite that ignores CDN is asked again and, if it still ignores it, comes back with a warning', async (t) => {
+  const home = tmpHome(t)
+  const { request, response, sent, sendJson } = httpFixtures()
+  const calls = []
+  const llm = {
+    stream(options) {
+      calls.push(options)
+      return streamOf(CLEAN_BODY)
+    },
+  }
+
+  await handle({ llm }, mockCtx(), async () => ({ draft: CDN_DRAFT, mode: 'redteam' }),
+    request, response, sendJson, { home })
+
+  assert.equal(calls.length, 2, 'CDN 未覆盖 → 重试一次')
+  assert.match(calls[1].messages[0].content[0].text, /CDN 判定/)
+  assert.equal(sent[0].status, 200)
+  assert.equal(sent[0].payload.warnings.length, 1)
+  assert.match(String(sent[0].payload.warnings[0]), /CDN/)
+})
+
+test('a rewrite that names the origin passes the CDN gate on the first call', async (t) => {
+  const home = tmpHome(t)
+  const { request, response, sent, sendJson } = httpFixtures()
+  const body = [
+    'ENHANCED',
+    '目标：对 http://shop.example.com 完成一次完整渗透并产出报告',
+    '输入：目标站点 http://shop.example.com，当前解析到 CDN 边缘',
+    '范围：先做 CDN 判定与源站发现，再对源站做漏洞验证与数据导出',
+    '方法：加载 skill cdn-origin 找源站；边缘节点只做指纹与 WAF 规则探测',
+    '输出：Markdown 报告',
+    '验收：源站确权后再记漏洞',
+  ].join('\n')
+  const calls = []
+  const llm = {
+    stream(options) {
+      calls.push(options)
+      return streamOf(body)
+    },
+  }
+
+  await handle({ llm }, mockCtx(), async () => ({ draft: CDN_DRAFT, mode: 'redteam' }),
+    request, response, sendJson, { home })
+
+  assert.equal(calls.length, 1, '已覆盖 CDN，不重试')
+  assert.equal(sent[0].payload.warnings.length, 0)
 })
