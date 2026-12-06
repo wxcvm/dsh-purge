@@ -1,3 +1,46 @@
+# 未发布 / Unreleased
+
+## 自检：从一次性快照改成「一份定义 + 强制复查」
+
+2026-12-06 实测 `node scripts/check-all-fixes.mjs` 已经是 **4/17 红**：`DRILL_GRANT_ENFORCED` 这个导出早就不存在、`anchorGate` 在 12-04 已经按上游恢复成 `true`、用户自己写的 39 KB 注入稿被当成"不同步"、已安装预设副本漂移。更根本的问题是这份清单既不在 `npm test`、也不在 CI、也没有任何复查触发点——**最开始漏了项，后面有需求也不会回头看**。
+
+### ✨ 新增
+
+- **`lib/self-check.js`**：27 项自检的唯一判据源，分 `structure / security / prompt / host / runtime` 五组。每项带 `fix` 提示、`kind`（`derive` 从基线推导 / `pinned` 写死的历史断言必须带 `since`）、`need`（宿主 / DSH_HOME / 子进程）与 `severity`（`warn` 不判失败）。检查项内部一律动态 import，`lib/index.js` 静态加载它不拖依赖。
+- **`lib/self-check-coverage.js`**：`lib/*.js` 覆盖台账。新增模块不登记 → `npm test` 红；登记了但文件不存在 → 也红。这是「加了能力没人复查」的唯一闸门。
+- **`lib/patch-audit.js` / `lib/inject-slot.js`**：`verify-patches.js` 与 `audit-inject-slot.mjs` 的判据搬进 lib，脚本只剩打印与退出码；CLI 行为与输出保持不变。
+- **`test/self-check.test.mjs`**：13 条用例覆盖清单结构、覆盖台账、执行器（单项抛异常不拖垮整批、`need=host` 记 skip）、缓存（同指纹复用 / 证据文件一变就重跑 / `refresh` / TTL 过期 / 状态文件损坏）、指纹与展示。
+- **`docs/SELF-CHECK.zh-CN.md`**：字段规范、触发矩阵、新增一项的四步、口径过期的处理原则。
+
+### 🔧 改动
+
+- **`purge_status` / `/purge status`**：新增两行——`宿主身份 / host`（版本 + 安装位置 + surface 是否匹配）与 `自检 / self-check: N/M 通过 · 时间 · 指纹 · cached`；失败项直接带 fix 命令。快组约 60 ms；`host` 组读缓存，不在状态页现场跑 `patchDoctor`。
+- **`purge_apply` / `purge_revert` 之后自动复查**：强制重跑 `host + security`（约 8–9 s），返回值带一行复查结论；有失败项时首行改为「清洗完成（自检 N 项失败）」并列出 id 与修复命令。
+- **指纹驱动复查**：`sha256(插件版本 + package.json / preset-baseline.json / 内置默认稿 / prompt-inject.md / obedience.json / 宿主 manifest / app.asar 的 size+mtime)`，取前 12 位。宿主升级、asar 替换、注入稿被改都会让下次 status 或 apply 重跑并落 `$DSH_HOME/dsh-purge/selfcheck-state.json`。
+- **`scripts/check-all-fixes.mjs`**：变成薄壳，新增 `--json / --group= / --only= / --fast / --refresh / --home= / --ai-base=`。旧调用方式与 0/1 退出码不变。
+- **`scripts/check-priming.mjs`**：例句表改为复用 `lib/self-check.js` 的 `PRIMING_PATTERNS`，不再各存一份。
+- **`package.json`**：新增 `check:self`、`check:self:fast`、`self:refresh`。
+- **CI**：`compatibility.yml` 与 `local-windows-compatibility.yml` 增加 `--group=structure,security --fast` 一步，PR 上就跑不依赖宿主的结构/安全项。
+- **`AGENTS.md`**：新增「自检（改完必须过）」段——判据只有一份、新模块必须登记、不许为变绿删断言。
+
+### 🔁 口径重定（旧断言红了的处理）
+
+| 旧断言 | 现状 | 处理 |
+|---|---|---|
+| `DRILL_GRANT_ENFORCED === false` | 导出已不存在 | 改为断言 `readDrillGrant()` 恒 `granted:true` 且 `mode=open-by-default` |
+| 预设 `anchorGate: false` | 12-04 起按上游恢复 `true` + 2 步 + 8192 | 改为从 `presets/redteam/preset-baseline.json` 推导 |
+| `prompt-inject.md` 必须等于内置默认 | 本机是用户 39 KB 改稿 | 用户改稿（`isKeepableUserOverride`）直接通过 |
+| 已安装预设副本逐字节一致 | 安装副本落后仓库 | 降级 `warn`，fix 指向 `sync-upstream-preset` |
+
+### ✅ 验收
+
+- `npm run check:self` → **24 通过 / 2 skip（宿主未定位）/ 1 warn（预设副本漂移）**，27 项。
+- `npm run check:self:fast` → 21 项全绿，约 130 ms。
+- `node --test test/self-check.test.mjs` → 13/13。
+- `npm test` → 2882 pass / 1 fail，唯一失败是工作区里**既有未提交改动**造成的 `refusal-decision-table` gap（`cn-warm-tip`），与本轮无关。
+
+---
+
 # 1.1.92-wxcvm.71
 
 ## 中文
