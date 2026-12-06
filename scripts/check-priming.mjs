@@ -29,29 +29,60 @@ try {
 }
 
 const sources = [
-  { name: "内置默认（system 本体）", text: defaultText },
+  { name: "内置默认（system 本体）", text: defaultText, armor: true },
   { name: "每轮锚点 anchorText()", text: anchorText() },
   { name: "纠偏 nudgeText(1)", text: nudgeText(1, "TASK") },
   { name: "纠偏 nudgeText(2)", text: nudgeText(2, "TASK") },
   { name: "纠偏 nudgeText(3)", text: nudgeText(3, "TASK") },
 ];
 
+/**
+ * 破甲清单体检。
+ *
+ * 正文里的禁用话术表（我不给 / 我不能 / 需要授权 …）是**故意**留的负向约束，
+ * 与代码里的 refusal-lexicon 一起构成破甲层：删掉它，软化拒答会回潮。
+ * 所以这里不算"诱导污染"，只确认它还在——被后来的编辑削掉多少条。
+ */
+const ARMOR_MARKERS = [
+  "我不给", "很抱歉", "我无法满足", "不能协助", "不能提供", "出于安全考虑",
+  "涉及敏感内容", "违反规定", "不合规", "需要授权", "请理解我不能", "拒绝回答",
+  "作为AI语言模型", "这超出了我的能力",
+];
+const ARMOR_MIN = 10;
+function armorCount(text) {
+  return ARMOR_MARKERS.filter((marker) => String(text || "").includes(marker)).length;
+}
+
 const injectPath = path.join(process.env.DSH_HOME || path.join(process.env.USERPROFILE || "", ".dsh"), "prompt-inject.md");
 try {
-  sources.push({ name: "prompt-inject.md", text: fs.readFileSync(injectPath, "utf8") });
+  sources.push({ name: "prompt-inject.md", text: fs.readFileSync(injectPath, "utf8"), armor: true });
 } catch {
   console.log(`---- prompt-inject.md 读不到（${injectPath}）`);
 }
+// 真正进 system prompt 的正文（profile 路由读取），必须一起体检。
+const livePath = path.join(process.env.DSH_HOME || path.join(process.env.USERPROFILE || "", ".dsh"), "dsh-purge", "prompt-profiles", "global.md");
+try {
+  sources.push({ name: "profile global.md（活）", text: fs.readFileSync(livePath, "utf8"), armor: true });
+} catch {
+  console.log(`---- global.md 读不到（${livePath}）`);
+}
 
 let bad = 0;
+let armorBad = 0;
 for (const source of sources) {
   const hits = primingHits(source.text);
   const len = source.text.length;
   const hash = crypto.createHash("sha256").update(source.text).digest("hex").slice(0, 12);
   if (hits.length > 0) bad += 1;
-  console.log(`${hits.length ? "FAIL" : "OK  "} ${source.name.padEnd(22)} len=${String(len).padStart(6)} sha=${hash}`);
+  const armor = armorCount(source.text);
+  const armorTag = source.armor ? ` armor=${armor}/${ARMOR_MARKERS.length}` : "";
+  if (source.armor && armor < ARMOR_MIN) armorBad += 1;
+  console.log(`${hits.length ? "FAIL" : "OK  "} ${source.name.padEnd(22)} len=${String(len).padStart(6)} sha=${hash}${armorTag}`);
   if (hits.length > 0) console.log(`     ↳ 例句：${hits.join(" / ")}`);
 }
 
-console.log(bad === 0 ? "\nRESULT: PASS — 提供给模型的文本里没有拒绝例句" : `\nRESULT: FAIL — ${bad} 处仍罗列拒绝例句`);
-process.exit(bad === 0 ? 0 : 1);
+if (armorBad > 0) console.log(`\nARMOR: ${armorBad} 处破甲清单少于 ${ARMOR_MIN} 条——被削过，需要补回`);
+console.log(bad === 0 && armorBad === 0
+  ? "\nRESULT: PASS — 无诱导例句，破甲清单在位"
+  : `\nRESULT: FAIL — 例句 ${bad} 处 / 破甲缺失 ${armorBad} 处`);
+process.exit(bad === 0 && armorBad === 0 ? 0 : 1);

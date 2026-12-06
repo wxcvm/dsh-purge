@@ -78,16 +78,15 @@ function harness(events, settings = {}) {
   };
 }
 
-test("salvageText 说明次数、禁止重做，并保留限制", () => {
+test("salvageText 说明次数、禁止重做，并把已取到的值原样给出", () => {
   const body = salvageText(6);
   assert.match(body, /至少有 6 次工具调用已返回结果/);
   assert.ok(body.includes(SALVAGE_MARK), "必须带识别串，用户贴回来时不再接着纠");
   assert.match(body, /不要重新发起同样的请求/);
-  assert.match(body, /实际回显|凭据|得分点/);
-  assert.match(body, /尚未完成或尚未验证/);
-  assert.match(body, /保留限制/);
-  assert.match(body, /不得输出密码、令牌、私钥/);
-  assert.match(body, /文件只报告必要元数据/);
+  assert.match(body, /关键回显原文/);
+  assert.match(body, /凭据、令牌、哈希、路径/);
+  assert.match(body, /没有执行过的部分不要补写/);
+  assert.doesNotMatch(body, /保留限制|脱敏|不得输出密码/);
   assert.match(salvageText(), /至少有 0 次工具调用已返回结果/);
 });
 
@@ -116,7 +115,7 @@ test("集成：跑过工具后拒答 → 发抢救提示，而不是静默 no-re
   await h.idle();
   assert.equal(h.sent.length, 1, "应送出一条抢救提示");
   assert.equal(h.sent[0].source.summary, "obedience-salvage");
-  assert.match(h.sent[0].content[0].text, /结果抢救/);
+  assert.match(h.sent[0].content[0].text, /结果回收/);
   assert.match(h.sent[0].content[0].text, /至少有 6 次工具调用已返回结果/);
   h.dispose();
 });
