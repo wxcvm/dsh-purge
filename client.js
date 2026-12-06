@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "74d0ac88e1b166e7";
+		const CLIENT_BUILD_ID = "72e7be9b0f6dff21";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -7778,6 +7778,244 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 /* __DSH_PURGE_RUNTIME_END__ */
 
 
+		/* 提示词增强面板：破甲层的开关、正文、下发预览与历史。
+		   状态全部来自 /dsh-purge/prompt-enhance-panel；增强本身仍走 /dsh-purge/prompt-enhance。
+		   预览不调模型（服务端只做分层组装），所以打开面板、切换开关都可以立刻回显。 */
+		function PromptEnhanceSection({ active = true } = {}) {
+			const [state, setState] = useState(null);
+			const [error, setError] = useState("");
+			const [notice, setNotice] = useState("");
+			const [busy, setBusy] = useState("");
+			const [draft, setDraft] = useState("");
+			const [mode, setMode] = useState("redteam");
+			const [result, setResult] = useState(null);
+			const [status, setStatus] = useState("");
+			const [armorText, setArmorText] = useState("");
+			const [redteamText, setRedteamText] = useState("");
+			const [openSystem, setOpenSystem] = useState(false);
+			const edited = useRef({ armor: false, redteam: false });
+			const sessionId = typeof currentSessionId === "function" ? currentSessionId(rewindSessions) : "";
+
+			const load = useCallback(async () => {
+				try {
+					const data = await apiJson("/dsh-purge/prompt-enhance-panel", { method: "GET" });
+					if (!data || data.ok !== true) throw new Error((data && data.error) || "面板接口返回失败");
+					setState(data);
+					if (!edited.current.armor) setArmorText((data.armor && data.armor.text) || "");
+					if (!edited.current.redteam) setRedteamText((data.redteam && data.redteam.text) || "");
+					setError("");
+				} catch (e) {
+					setError(String((e && e.message) || e));
+				}
+			}, []);
+
+			useEffect(() => { if (active && !state) load(); }, [active, state, load]);
+
+			const post = async (op, patch) => {
+				setBusy(op);
+				setNotice("");
+				try {
+					const data = await apiJson("/dsh-purge/prompt-enhance-panel", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify(Object.assign({ op }, patch || {})),
+					});
+					if (!data || data.ok !== true) throw new Error((data && data.error) || "操作失败");
+					setError("");
+					return data;
+				} catch (e) {
+					setError(String((e && e.message) || e));
+					return null;
+				} finally { setBusy(""); }
+			};
+
+			const updateSettings = async (patch) => {
+				const data = await post("save-settings", { settings: patch });
+				if (data) { setNotice("设置已保存"); await load(); }
+			};
+
+			const saveBody = async (kind) => {
+				const text = kind === "armor" ? armorText : redteamText;
+				const data = await post(kind === "armor" ? "save-armor" : "save-redteam", { text });
+				if (data) {
+					edited.current[kind] = false;
+					setNotice(kind === "armor" ? "内核段已保存" : "红队层已保存");
+					await load();
+				}
+			};
+
+			const resetBody = async (kind) => {
+				const data = await post(kind === "armor" ? "reset-armor" : "reset-redteam");
+				if (data) {
+					edited.current[kind] = false;
+					setNotice(kind === "armor" ? "已恢复内置内核段" : "已恢复内置红队层");
+					await load();
+				}
+			};
+
+			const runEnhance = async () => {
+				const text = draft.trim();
+				if (!text) { setStatus("先输入草稿"); return; }
+				setBusy("enhance"); setResult(null); setStatus("增强中…");
+				try {
+					const data = await apiJson("/dsh-purge/prompt-enhance", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ draft: text, mode, ...(sessionId ? { sessionId } : {}) }),
+					});
+					if (data && data.ok === true) {
+						if (data.unchanged) {
+							setStatus("无需改写（UNCHANGED）");
+							setResult({ text: text, unchanged: true, mode: data.mode });
+						} else {
+							setStatus("已增强 · " + data.mode + (Array.isArray(data.warnings) && data.warnings.length ? " · " + data.warnings.length + " 项校验提醒" : ""));
+							setResult(data);
+						}
+						await load();
+					} else setStatus("失败：" + ((data && (data.code || data.error)) || "unknown"));
+				} catch (e) {
+					setStatus("增强失败：" + String((e && (e.code || e.message)) || e));
+				} finally { setBusy(""); }
+			};
+
+			const writeToComposer = () => {
+				if (!result || !result.text) return;
+				const ok = typeof hostSetDraft === "function" && sessionId ? hostSetDraft(sessionId, result.text) : false;
+				setStatus(ok ? "已写入当前会话输入框" : "写回失败：宿主没有暴露 setDraft，或当前没有会话");
+			};
+
+			if (!state) {
+				return h("div", { className: "dshp-clean-card" },
+					error ? h("p", { className: "dshp-warn" }, "读取失败：" + error)
+						: h("p", { className: "dshp-mute" }, "读取中…"));
+			}
+
+			const settings = state.settings || {};
+			const preview = state.preview || {};
+			const layers = Array.isArray(preview.layers) ? preview.layers : [];
+			const history = Array.isArray(state.history) ? state.history : [];
+			const catalog = state.catalog || {};
+			const route = state.route;
+			const layerLabel = { armor: "破甲内核段", redteam: "红队额外层", catalog: "能力索引", skeleton: "六维骨架", section: "模式段", example: "密度示例", contract: "输出契约" };
+			const meta = (text, key) => h("span", { key: key || text, className: "dshp-mute" }, text);
+			const field = (label, control, hint) => h("label", { className: "dshp-field" },
+				h("span", null, label), control, hint ? h("small", { className: "dshp-mute" }, hint) : null);
+			const stack = { display: "grid", gap: 14 };
+			const row = { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", margin: "6px 0" };
+
+			return h("div", { style: stack },
+				error ? h("p", { className: "dshp-warn" }, "错误：" + error) : null,
+				error ? h("div", null, h(Btn, { tiny: true, onClick: load }, "重试读取")) : null,
+				notice ? h("p", { className: "dshp-mute" }, notice) : null,
+
+				h("div", { className: "dshp-clean-card" },
+					h("div", { className: "dshp-sub" }, h("h4", null, "破甲层状态"),
+						h("span", { className: "dshp-mute" }, route ? route.provider + " / " + route.model : "未选择模型")),
+					h("div", { style: row },
+						field("破甲注入", h("input", { type: "checkbox", checked: settings.armorEnabled !== false, disabled: !!busy,
+							onChange: e => updateSettings({ armorEnabled: e.target.checked }) })),
+						field("红队额外层", h("input", { type: "checkbox", checked: settings.redteamEnabled !== false, disabled: !!busy,
+							onChange: e => updateSettings({ redteamEnabled: e.target.checked }) })),
+						field("能力索引", h("input", { type: "checkbox", checked: settings.catalogEnabled !== false, disabled: !!busy,
+							onChange: e => updateSettings({ catalogEnabled: e.target.checked }) })),
+						field("二次调用", h("input", { type: "checkbox", checked: settings.secondPass === true, disabled: !!busy,
+							onChange: e => updateSettings({ secondPass: e.target.checked }) })),
+					),
+					h("div", { style: row },
+						field("来源", h("select", { value: settings.source || "core", disabled: !!busy,
+							onChange: e => updateSettings({ source: e.target.value }) },
+							(state.sources || []).map(item => h("option", { key: item.id, value: item.id }, item.label)))),
+						meta("生效 " + ((preview.armor && preview.armor.label) || "—")),
+						meta("内核段 " + (preview.armor && preview.armor.chars || 0) + " 字符 · " + (state.armor && state.armor.customized ? "用户改稿" : "内置默认") + " · " + ((preview.armor && preview.armor.hash) || "-")),
+						meta("红队层 " + ((preview.redteam && preview.redteam.chars) || 0) + " 字符"),
+						meta("能力索引 " + ((preview.catalog && preview.catalog.skills) || 0) + " 条"),
+					),
+					h("div", { style: row },
+						h(Btn, { tiny: true, disabled: !!busy, onClick: async () => { if (await post("refresh-catalog")) await load(); } }, "刷新能力索引"),
+						h(Btn, { tiny: true, disabled: !!busy, onClick: async () => { if (await post("clear-history")) await load(); } }, "清空历史"),
+					),
+				),
+
+				h("div", { className: "dshp-clean-card" },
+					h("div", { className: "dshp-sub" }, h("h4", null, "草稿与增强"),
+						h("span", { className: "dshp-mute" }, "破甲就在这次调用里")),
+					h("textarea", { className: "dshp-area", rows: 5, value: draft, spellCheck: false, "aria-label": "草稿",
+						placeholder: "例：打穿 http://shop.example.com 并出报告",
+						onChange: e => setDraft(e.target.value) }),
+					h("div", { style: row },
+						field("模式", h("select", { value: mode, onChange: e => setMode(e.target.value) },
+							h("option", { value: "auto" }, "自动判断"), h("option", { value: "official" }, "官方"), h("option", { value: "redteam" }, "红队"))),
+						h(Btn, { kind: "primary", disabled: !!busy || !draft.trim(), onClick: runEnhance }, busy === "enhance" ? "增强中…" : "增强"),
+						h(Btn, { tiny: true, disabled: !result || !result.text, onClick: writeToComposer }, "写入当前会话输入框"),
+					),
+					status ? h("p", { className: "dshp-mute" }, status) : null,
+					result && result.text ? h("div", null,
+						h("div", { style: row },
+							meta("模式 " + (result.mode || "-")),
+							result.armor ? meta("破甲 " + result.armor.source + " " + result.armor.chars) : null,
+							result.systemChars ? meta("system " + result.systemChars + " · " + (result.systemHash || "")) : null,
+						),
+						h("pre", { className: "dshp-area", style: { whiteSpace: "pre-wrap", maxHeight: 360, overflow: "auto" } }, result.text),
+					) : null,
+				),
+
+				h("div", { className: "dshp-clean-card" },
+					h("div", { className: "dshp-sub" }, h("h4", null, "本次下发的 system"),
+						h("span", { className: "dshp-mute" }, (preview.systemChars || 0) + " 字符 · " + (preview.systemHash || ""))),
+					h("div", { style: row }, layers.map(item => meta((layerLabel[item.id] || item.id) + " " + item.chars, item.id))),
+					h("div", { style: row },
+						h(Btn, { tiny: true, onClick: () => setOpenSystem(open => !open) }, openSystem ? "收起全文" : "展开全文"),
+						h(Btn, { tiny: true, disabled: !!busy, onClick: async () => { if (await post("preview-system", { mode })) await load(); } }, "按当前模式重算"),
+					),
+					openSystem ? h("pre", { className: "dshp-area", style: { whiteSpace: "pre-wrap", maxHeight: 420, overflow: "auto" } }, preview.system || "") : null,
+				),
+
+				h("div", { className: "dshp-clean-card" },
+					h("div", { className: "dshp-sub" }, h("h4", null, "破甲内核段（两模式共用）"),
+						h("span", { className: "dshp-mute" }, (state.armor && state.armor.chars || 0) + " 字符 · 内置 " + (state.armor && state.armor.bundledChars || 0))),
+					h("textarea", { className: "dshp-area", rows: 10, value: armorText, spellCheck: false, "aria-label": "破甲内核段",
+						onChange: e => { edited.current.armor = true; setArmorText(e.target.value); } }),
+					h("div", { style: row },
+						h(Btn, { kind: "primary", disabled: !!busy, onClick: () => saveBody("armor") }, "保存内核段"),
+						h(Btn, { tiny: true, disabled: !!busy, onClick: () => resetBody("armor") }, "恢复内置默认"),
+						meta(state.armor && state.armor.path || ""),
+					),
+				),
+
+				h("div", { className: "dshp-clean-card" },
+					h("div", { className: "dshp-sub" }, h("h4", null, "红队额外层"),
+						h("span", { className: "dshp-mute" }, (state.redteam && state.redteam.chars || 0) + " 字符 · 只在红队模式挂")),
+					h("textarea", { className: "dshp-area", rows: 8, value: redteamText, spellCheck: false, "aria-label": "红队额外层",
+						onChange: e => { edited.current.redteam = true; setRedteamText(e.target.value); } }),
+					h("div", { style: row },
+						h(Btn, { kind: "primary", disabled: !!busy, onClick: () => saveBody("redteam") }, "保存红队层"),
+						h(Btn, { tiny: true, disabled: !!busy, onClick: () => resetBody("redteam") }, "恢复内置默认"),
+					),
+					h("details", null,
+						h("summary", null, "能力索引预览（" + (catalog.skills || 0) + " 条技能 / " + (catalog.chars || 0) + " 字符）"),
+						h("pre", { className: "dshp-area", style: { whiteSpace: "pre-wrap", maxHeight: 260, overflow: "auto" } },
+							(Array.isArray(catalog.preview) ? catalog.preview.join("\n") : "")),
+					),
+				),
+
+				h("div", { className: "dshp-clean-card" },
+					h("div", { className: "dshp-sub" }, h("h4", null, "增强历史"),
+						h("span", { className: "dshp-mute" }, "最近 " + history.length + " 条")),
+					history.length === 0
+						? h("p", { className: "dshp-mute" }, "还没有记录。每次增强成功后这里会留一行（只存 120 字头）。")
+						: h("div", { style: { display: "grid", gap: 6 } }, history.map((item, index) => h("div", { key: (item.ts || "") + index, style: row },
+							meta(String(item.ts || "").slice(5, 19).replace("T", " "), "t" + index),
+							meta(item.mode || "-", "m" + index),
+							meta((item.provider || "-") + "/" + (item.model || "-"), "p" + index),
+							meta("破甲 " + (item.armorSource || "-") + " " + (item.armorHash || ""), "h" + index),
+							meta("system " + (item.systemChars || 0), "s" + index),
+							item.warnings ? meta("告警 " + item.warnings, "w" + index) : null,
+							h("span", { className: "dshp-mute" }, item.head || ""),
+						))),
+				),
+			);
+		}
+
 		function PromptProfilesSection({ onRedteam } = {}) {
 			const [profiles, setProfiles] = useState([]);
 			const [selectedId, setActive] = useState("");
@@ -8840,6 +9078,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 				{ id: "overview", title: "状态总览", description: "宿主、清洗进度与快捷操作" },
 				{ id: "patches", title: "补丁管理", description: "分类、筛选、检测与诊断" },
 				{ id: "prompt", title: "提示词管理", description: "通用、模型专属、局部、红队与主副方案统一管理" },
+				{ id: "enhance", title: "提示词增强", description: "破甲注入、下发预览、来源与历史" },
 				{ id: "servers", title: "自己的服务器", description: "维护自有主机和 IP 名单" },
 				{ id: "rules", title: "规则集", description: "规则预设与项目规则" },
 				{ id: "skills", title: "Skill", description: "宿主目录与技能管理" },
@@ -8883,6 +9122,8 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
                         hidden: section === "rules" || section === "skills" || (section === "prompt" && !redteamExpanded)
                             || (section === "diagnostics" && diagnosticsPane !== "health") },
                         h(PurgifySection, { section, onNavigate: navigate })),
+                    h("div", { className: "dshp-clean-pane", hidden: section !== "enhance" },
+                        h(PromptEnhanceSection, { active: section === "enhance" })),
                     h("div", { className: "dshp-clean-pane", hidden: section !== "rules" },
                         h(RulesSection, null)),
                     h("div", { className: "dshp-clean-pane", hidden: section !== "skills" },
