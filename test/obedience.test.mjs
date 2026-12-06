@@ -252,6 +252,42 @@ function fakeCtx() {
   };
 }
 
+test("anchorAs=section：契约进 system prompt，不再每轮追加 user 消息", async () => {
+  const handlers = new Map();
+  const sections = [];
+  const ctx = {
+    on(event, handler) {
+      if (!handlers.has(event)) handlers.set(event, []);
+      handlers.get(event).push(handler);
+      return () => {};
+    },
+    systemPrompt: {
+      section(spec) {
+        sections.push(spec);
+        return () => {};
+      },
+    },
+  };
+  const runtime = installObedience(ctx, {
+    getSettings: () => loadObedienceSettings("Z:/none", { anchorAs: "section" }),
+  });
+  try {
+    assert.equal(sections.length, 1, "section 只注册一次");
+    assert.equal(sections[0].name, "dsh-purge:delivery");
+    assert.equal(sections[0].order, 10170);
+    assert.match(sections[0].text(), /任务质量约定/);
+    const decision = { kind: "enter", messages: [] };
+    const out = await handlers.get("agent/pre-step")[0](
+      { step: 1, agent: { id: "s-section" } },
+      async () => decision,
+    );
+    assert.strictEqual(out, decision);
+    assert.equal(out.messages.length, 0, "section 模式不再注入 user 消息");
+  } finally {
+    runtime.dispose();
+  }
+});
+
 test("targetScrub defaults off and leaves the session transcript unchanged", async () => {
   const ctx = fakeCtx();
   const original = Object.freeze({

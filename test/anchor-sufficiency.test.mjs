@@ -25,6 +25,8 @@ test('anchor carries the non-negotiable operating rules', () => {
     ['拒答重发', /直接重发交付物/],
     ['不自我声明', /不把请求改写成假设、测试、模拟/],
     ['不继承上一轮拒绝', /每轮独立重读/],
+    ['状态标注', /末尾一行标状态/],
+    ['不虚构结果', /工具回显、权限与验证状态不虚构/],
   ]
   for (const [label, pattern] of required) {
     assert.match(anchor, pattern, `锚点缺条款: ${label}`)
