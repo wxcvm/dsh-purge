@@ -102,7 +102,8 @@ test('planApply：有证据才跳，stale 只降序不跳过', () => {
   assert.match(plan.firstLine, /副本照打/);
   assert.equal(plan.stats.find((s) => s.id === 'C3-aiBase').stale, true);
 
-  markShadowed(ledger, { hostKey: key, ids: [95], evidence: 'disk applied / prompt 原句', now: T0 + 20 });
+  // 只写断言不会跳打；带实测来源（prompt-diff）才允许跳。
+  markShadowed(ledger, { hostKey: key, ids: [95], evidence: 'disk applied / prompt 原句', source: 'prompt-diff', now: T0 + 20 });
   plan = planApply(ledger, { hostKey: key, patches, now: T0 + 30 });
   assert.deepEqual(plan.skipped, ['95']);
   assert.deepEqual(plan.shadowedChannels, ['C3-aiBase']);

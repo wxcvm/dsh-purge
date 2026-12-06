@@ -132,3 +132,32 @@ statusLine  ledgerOverview
 3. `npm test`：2966 条，2937 通过 / 0 失败 / 29 跳过（2026-12-06 实测），其中 `test/experience-ledger.test.mjs` 13 条、`test/experience-influence.test.mjs` 5 条。
 4. `node scripts/check-all-fixes.mjs --fast`：23 项全绿。
 5. `purge_status` 首轮显示 `经验 / ledger: 无记录（首次运行会建段）`；跑过一次 `purge_apply` 后变成 `原站命中 x/y · 副本 shadowed 0 · stale 通道 n`。
+
+## 十、正确性检验：经验是声明，不是结论
+
+一个会自动跳过 patch 的系统，如果经验是错的，它就会稳定地少打补丁、并且看不出来。所以每条经验带一个 `claim`，四态：
+
+| 状态 | 含义 | 允许驱动什么 |
+|---|---|---|
+| `asserted` | 有人写了，没有任何独立复核 | **不允许跳打**，只降序 |
+| `verified` | 至少一次独立探针与它一致，且在 TTL 内 | 允许 `skip` / `priority` |
+| `expired` | 过了 `recheckAfter`（默认 7 天）没再复核 | 不驱动任何动作 |
+| `superseded` | 被反证、或被新观测覆盖 | 永久失效（历史保留） |
+
+三道闸，缺一不可：
+
+1. **写入方只是断言就不许动**：`markShadowed()` 不带 `source` 时 `checks=0`；只有写入方本身就是一次实测（`source: 'prompt-diff'`）才记一次复核。
+2. **复核必须是独立探针**：`verifyClaims()` 的 `probe` 回磁盘重新判（`patchStatus`），不读经验库自己的字段。探针抛错或返回非法值一律 `unknown`，不动声明。
+3. **过期即降权**：`claimState()` 每次读时算，不依赖清理任务；`expireClaims()` 只做标记与统计。
+
+矛盾处理：`recordRuntimeConfirmation()` 命中同一条时，旧 claim 立刻 `superseded`，`runtime` 回到 `confirmed`——新观测永远压过旧结论，旧结论留档不删。
+
+台账：`validateLedger()` 逐条回答「这条经验现在允许驱动什么、为什么」：
+
+```js
+{ id, runtime, state, action: 'skip' | 'priority' | 'none', reason, evidence }
+```
+
+`ledgerHealth()` 给出 `verified/asserted/expired/superseded/driving/blocked/clean`。`clean === true` 的条件是「每个 `skip` 都是 `verified`」——这条断言就是防止经验系统自欺的那道锁。
+
+接线：`core.experiencePlanForApply()` 在每轮计划前先跑 `verifyExperienceClaims()`（探针 = `patchStatus` 重新读盘），复核结果写回经验库；探针不可用就整段退回原样，不清洗也不猜。
