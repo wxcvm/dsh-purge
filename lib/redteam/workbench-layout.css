@@ -175,3 +175,24 @@
   font-size:var(--ui-text-section);
   font-weight:600;
 }
+
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
+}

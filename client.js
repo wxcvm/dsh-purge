@@ -3837,6 +3837,27 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   font-weight:600;
 }
 
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
+}
+
 /* __DSH_PRODUCT_SHELL_END__ */
 `;
 
@@ -19862,6 +19883,27 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 :is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h3,h4) {
   font-size:var(--ui-text-section);
   font-weight:600;
+}
+
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
 }
 
 /* __DSH_PRODUCT_SKIN_END__ */
