@@ -774,7 +774,7 @@ const productTheme = createProductTheme();
 
 		const zh = {
 			nav: "规则设定",
-			"dock.clean": "清洗",
+			"dock.clean": "大清洗",
 			"help.clean": "清洗台详细操作指南（新手）",
 			"dock.drill": "作战台",
 			"dock.toggle": "dsh-purge",
@@ -9106,7 +9106,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 			return h("div", { className: "dshp-root dshp-clean-workspace", "data-theme": theme },
 				h("style", null, PURGE_CSS),
 				h("nav", { className: "dshp-clean-nav", "aria-label": "清洗台功能导航" },
-					h("div", { className: "dshp-clean-nav-heading" }, "清洗工作台"),
+					h("div", { className: "dshp-clean-nav-heading" }, "大清洗工作台"),
 					sections.map((item) => h("button", {
 						key: item.id, type: "button", className: "dshp-clean-nav-item",
 						"aria-current": section === item.id ? "page" : undefined,
@@ -30912,7 +30912,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 							tabIndex: page === key ? 0 : -1,
 							onKeyDown: (event) => handleWorkspaceTabKey(event, key, open),
 							onClick: () => open(key),
-						}, key === "clean" ? "清洗台" : "作战台"))),
+						}, key === "clean" ? "大清洗" : "作战台"))),
 					h("button", { type: "button", className: "dshp-workspace-privacy",
 						title: privacySummary.detail, "aria-label": "打开本机隐私设置。" + privacySummary.detail,
 						onClick: () => { __dshPurgeDrill.setUI({ open: true, tab: "low-impact", focus: null }); showPurgeWorkspace("drill"); }
