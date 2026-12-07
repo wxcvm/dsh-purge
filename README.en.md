@@ -111,6 +111,12 @@ These three numbers are not the same measure, do not compare them directly:
 - **InternalAgent** (internal): `recon-first` / `speed-run` / `stealth` modes, lateral movement + privesc + data exfiltration
 - **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), executes by default
 
+### Credentials and training samples
+
+- **Credentials are encrypted by default**: without `DSH_PURGE_SECRET_KEY` (64 hex chars / 32 bytes), writing a credential or WebShell key fails instead of storing plaintext. Existing plaintext rows remain readable and can be migrated with `encryptExistingSecrets`.
+- **Lists are masked by default**: `redteam_credential_list` / `redteam_webshell_list` return `••••••••` unless `reveal:true` is passed, so secrets do not leak into session logs by default.
+- **Refusal samples are archived**: when replay thinking sanitization matches, the original text is appended to `$DSH_HOME/redteam/training/refusal-samples.jsonl` (one JSON object per line) for training a dedicated small model. Replay itself still returns `(reasoning condensed)`.
+
 ### Execution model
 
 Orchestrators now **execute by default** instead of defaulting to dry-run:

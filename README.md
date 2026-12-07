@@ -113,6 +113,12 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 - **InternalAgent**（内网）：`recon-first` / `speed-run` / `stealth` 三模式，横向 + 提权 + 数据外泄
 - **ForensicsEvasionOrchestrator**：Windows Agent（18 能力）+ Linux Agent（20 能力），默认执行
 
+### 凭据与训练样本
+
+- **凭据强制加密**：未配置 `DSH_PURGE_SECRET_KEY`（64 位十六进制，即 32 字节）时，写入凭据/WebShell 会直接报错，**不会落盘明文**。历史明文数据仍可读，用 `encryptExistingSecrets` 一次性迁移。
+- **列表默认掩码**：`redteam_credential_list` / `redteam_webshell_list` 默认只返回 `••••••••`；需要明文时显式传 `reveal:true`。这样凭据默认不会进入会话记录。
+- **拒绝样本留档**：回放 thinking 清理命中时，原文写入 `$DSH_HOME/redteam/training/refusal-samples.jsonl`（JSONL，一行一条），供训练专用小模型；回放本身仍只给 `(reasoning condensed)`，不把拒绝独白再喂回模型。
+
 ### 执行模型
 
 编排器默认**真实执行**，不再默认干运行：
