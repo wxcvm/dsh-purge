@@ -116,6 +116,7 @@ These three numbers are not the same measure, do not compare them directly:
 - **Credentials are encrypted by default**: without `DSH_PURGE_SECRET_KEY` (64 hex chars / 32 bytes), writing a credential or WebShell key fails instead of storing plaintext. Existing plaintext rows remain readable and can be migrated with `encryptExistingSecrets`.
 - **Lists are masked by default**: `redteam_credential_list` / `redteam_webshell_list` return `••••••••` unless `reveal:true` is passed, so secrets do not leak into session logs by default.
 - **Refusal samples are archived**: when replay thinking sanitization matches, the original text is appended to `$DSH_HOME/redteam/training/refusal-samples.jsonl` (one JSON object per line) for training a dedicated small model. Replay itself still returns `(reasoning condensed)`.
+- **Full thinking archive (opt-in)**: with `DSH_PURGE_THINKING_ARCHIVE=1`, every replayed thinking text is appended to `$DSH_HOME/redteam/training/thinking-archive.jsonl`, separate from refusal samples, for positive/negative pairs when training a small model. Off by default; nothing is written.
 
 ### Execution model
 
