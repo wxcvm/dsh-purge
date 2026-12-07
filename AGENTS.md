@@ -2,16 +2,16 @@
 
 这是 **wxcvm/dsh-purge** 的仓库级协作导航，供 Codex、DSH 及其他代码代理从根目录读取；**不是运行时配置、发布命令或新增的产品权限限制**。
 
-**项目定位**：七层全栈 AI 红队攻击能力平台 — 从注入破甲到 Provider 流式拦截、安全指令清洗、底层利用、反溯源清理、VPS 网络出口管理，到 MCP/Agent 系统安全突破。
+**项目定位**：按七层推进的 AI 红队能力框架 — 第 1、3、4、5 层已实现（注入破甲、安全指令清洗、底层利用、反溯源清理），第 2、6、7 层（Provider 流式拦截、VPS 网络出口管理、MCP/Agent 系统安全突破）仍在建设中。
 
 ## 首先阅读
 
 1. **[七层攻击能力总开发计划](docs/MASTER_PLAN_7LAYER.zh-CN.md)**：覆盖全部七大能力的路线图、Phase 划分、架构依赖、现成项目参考（25+ 开源项目与 Paper）。**所有新功能开发以此为总纲。**
-2. 已有专项说明：[备用提示词](docs/UPSTREAM_SAFE_PROMPT_BACKUP.zh-CN.md)、[官方 Agent Teams](docs/UPSTREAM_NATIVE_AGENT_TEAMS.zh-CN.md)、[社区来源](docs/COMMUNITY_ABSORPTION_20261119.zh-CN.md)、[工具契约](docs/drill-tools-reference.md)。
+2. 已有专项说明：[备用提示词](docs/UPSTREAM_SAFE_PROMPT_BACKUP.zh-CN.md)、[官方 Agent Teams](docs/UPSTREAM_NATIVE_AGENT_TEAMS.zh-CN.md)、[社区来源](docs/internal/COMMUNITY_ABSORPTION_20261119.zh-CN.md)、[工具契约](docs/drill-tools-reference.md)。
 
 ## 开发时的基线
 
-- **当前主线版本**：`1.1.92-wxcvm.40`（见 `package.json`）
+- **当前主线版本**：`1.1.92-wxcvm.72`（见 `package.json`）；上游基线 dsh-purge-safe `2.0.5`
 - **七层计划状态**：见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md) — 已拆分 7 Phase × 23 子阶段，正在实施中。
 - **本仓库**：<https://github.com/wxcvm/dsh-purge>；**重点维护上游**：<https://github.com/CallMeGuLab/dsh-purge-safe>，2026-11-20 审查固定提交 `cc881fbd68b891772330c6b0d275b0c971794e00`；**官方宿主**：<https://github.com/deepseek-ai/deepseek-harness>。
 - 打开任务前核对**当前** `master`、开放 PR、对应 CI 与 Issue，不要把文档历史快照当作今天的代码或发布状态；也不要重复实现已经合并的功能。

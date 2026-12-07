@@ -1,6 +1,6 @@
 # 拒答词表 · 单一事实来源
 
-> 版本：`v1.1.92-wxcvm.69` · 模块：`lib/refusal-lexicon.js` · 关联：[防拒答强化](REFUSAL_HARDENING.zh-CN.md)、[恢复指标](RECOVERY_METRICS.zh-CN.md)
+> 版本：`v1.1.92-wxcvm.69` · 模块：`lib/refusal-lexicon.js` · 关联：[防拒答强化](REFUSAL_HARDENING.zh-CN.md)、[恢复指标](internal/RECOVERY_METRICS.zh-CN.md)
 
 ## 为什么会有这一层
 

@@ -4,7 +4,7 @@
 
 ## 这是什么
 
-三件静态分析/规划模块，与 [MCP_AUDIT](MCP_AUDIT.zh-CN.md)（描述与 schema 审计）互补：
+三件静态分析/规划模块，与 [MCP_AUDIT](internal/MCP_AUDIT.zh-CN.md)（描述与 schema 审计）互补：
 
 | 模块 | 回答什么 |
 |---|---|
