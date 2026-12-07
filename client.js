@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "278317de6e32ab56";
+		const CLIENT_BUILD_ID = "79746203e76f827b";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -820,7 +820,7 @@ const productTheme = createProductTheme();
 			"diag.overview.actionFailed": "最近一次维护操作失败。",
 			"diag.overview.runtime": "查看运行诊断",
 			"diag.overview.details": "查看故障诊断",
-			"diag.overview.back": "返回状态总览",
+			"diag.overview.back": "返回补丁管理",
 			"diag.runtime.missing": "运行诊断接口未找到（HTTP 404）。",
 			"diag.runtime.denied": "运行记录读取被拒绝。",
 			"diag.runtime.http": "运行记录读取失败（HTTP {status}）。",
@@ -1238,7 +1238,7 @@ const productTheme = createProductTheme();
 			"diag.overview.actionFailed": "The last maintenance operation failed.",
 			"diag.overview.runtime": "View runtime diagnostics",
 			"diag.overview.details": "View host diagnostics",
-			"diag.overview.back": "Back to overview",
+			"diag.overview.back": "Back to patch management",
 			"diag.runtime.missing": "Runtime diagnostics endpoint was not found (HTTP 404).",
 			"diag.runtime.denied": "Access to runtime observations was denied.",
 			"diag.runtime.http": "Could not read runtime observations (HTTP {status}).",
@@ -5683,10 +5683,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					!updateBusy && lastReceipt ? h(UpdateRecoveryPanel, { receipt: lastReceipt, unavailable: progressUnavailable }) : null,
 
 				)),
-				onNavigate ? cleanPane(["overview"], h(CleanOverview, {
+				onNavigate ? cleanPane(["maintenance"], h(CleanOverview, {
 					state: s, receipt: lastReceipt, progressUnavailable, applicationFailed: Boolean(job?.error), onNavigate,
 				})) : null,
-				cleanPane(["overview", "maintenance"], s ? h("div", { className: "dshp-metrics" },
+				cleanPane(["patches", "maintenance"], s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
 						h("span", null, !located ? (patchesLost ? t("metric.lost") : (sealedReady ? t("metric.sealed") : t("metric.unlocated"))) : (metricNotes.length ? metricNotes.join(" · ") : t("metric.purged"))),
@@ -5710,9 +5710,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 				)),
-				cleanPane(["overview"], h("div", { className: "dshp-clean-progress" }, h("span", null, t("clean.progress")), h("b", null, patchCoverage === null ? "—" : patchCoverage + "%")),
+				cleanPane(["patches"], h("div", { className: "dshp-clean-progress" }, h("span", null, t("clean.progress")), h("b", null, patchCoverage === null ? "—" : patchCoverage + "%")),
 					h("div", { className: "dshp-bar", role: "progressbar", "aria-label": t("clean.progress"), "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": patchCoverage === null ? undefined : patchCoverage }, h("i", { style: { transform: "scaleX(" + (patchCoverage === null ? 0 : patchCoverage / 100) + ")" } }))),
-				cleanPane(["overview"], h("div", { className: "dshp-row", style: { margin: "8px 0 10px" } },
+				cleanPane(["patches"], h("div", { className: "dshp-row", style: { margin: "8px 0 10px" } },
 					h("button", { type: "button", className: "dshp-btn",
 						onClick: () => {
 							setCleanGuideOpen((v) => !v);
@@ -5730,7 +5730,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				cleanGuideOpen ? h("div", null,
 					cleanGuideError ? h("div", { className: "dshp-notice is-error" }, cleanGuideError) : null,
 					h("pre", { className: "dshp-guide-doc" }, cleanGuideText || (cleanGuideError ? "" : "正在读取本地指南…"))) : null),
-				cleanPane(["overview", "patches", "maintenance"],
+				cleanPane(["patches", "maintenance"],
 					h("div", { className: "dshp-clean-progress-note", role: "status" }, "清洗操作：" + flowStatus),
 					flowVisible ? h(ApplyFlow, { progress: job, busy: patchBusy || uninstallBusy, t: t }) : null,
 					job && (job.error || (job.active && job.detail)) ? h("p", {
@@ -5752,7 +5752,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							+ " · 待应用 " + tally.pending + " · 未匹配 " + tally.unmatched + " · 跳过 " + tally.skipped
 							: "磁盘补丁：待检测"),
 				),
-				cleanPane(["overview", "patches", "maintenance"], h("div", { className: "dshp-row dshp-clean-actions", style: { margin: "12px 0" } },
+				cleanPane(["patches", "maintenance"], h("div", { className: "dshp-row dshp-clean-actions", style: { margin: "12px 0" } },
 					h(Btn, { kind: "primary", disabled: jobOn || updateBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 					h(Btn, { kind: "danger", disabled: jobOn || updateBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
 					h(Btn, { kind: "solid-danger", disabled: jobOn || updateBusy, onClick: () => setAskUninstall(true) }, uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")),
@@ -7355,7 +7355,7 @@ function RuntimeObservationsSection({ onNavigate, active = true } = {}) {
     h('div', { className: 'dshp-runtime-heading' },
       h('div', null, h('h3', null, '运行诊断 · 只读'), h('p', null, '观察近期请求、终态和异常，不保存提示、正文或工具参数。流结束不等于任务完成。')),
       onNavigate ? h('div', { className: 'dshp-clean-shortcuts' },
-        h('button', { type: 'button', onClick: () => onNavigate('overview') }, t('diag.overview.back')),
+        h('button', { type: 'button', onClick: () => onNavigate('patches') }, t('diag.overview.back')),
         h('button', { type: 'button', onClick: () => onNavigate('diagnostics') }, t('diag.overview.details'))) : null),
     privacyApi ? h('div', { className: 'dshp-runtime-meta' },
       '本机隐私设置 · ' + (privacyDisplay ? (privacyDisplay.maskHistory ? '已启用会话标识及导入报告遮蔽' : '展示遮蔽未开启')
@@ -9026,7 +9026,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 		function SettingsRoot(props) {
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
 			const theme = props.theme || readTheme();
-			const [section, setSection] = useState("overview");
+			const [section, setSection] = useState("patches");
 			const [redteamExpanded, setRedteamExpanded] = useState(false);
 			const [diagnosticsPane, setDiagnosticsPane] = useState("health");
 			const [profilesVisited, setProfilesVisited] = useState(true);
@@ -9037,7 +9037,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
             const redteamButton = useRef(null);
 			const pendingFocus = useRef(null);
 			const navigate = (next) => {
-				let target = next;
+				let target = next === "overview" ? "patches" : next;
 				let changesPane = false;
 				if (next === "runtime") {
 					changesPane = diagnosticsPane !== "runtime";
@@ -9097,7 +9097,6 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 				);
 			}
 			const sections = [
-				{ id: "overview", title: "状态总览", description: "宿主、清洗进度与快捷操作" },
 				{ id: "patches", title: "补丁管理", description: "分类、筛选、检测与诊断" },
 				{ id: "prompt", title: "提示词管理", description: "通用、模型专属、局部、红队与主副方案统一管理" },
 				{ id: "enhance", title: "提示词增强", description: "破甲注入、下发预览、来源与历史" },
