@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "905244973f93b83d";
+		const CLIENT_BUILD_ID = "278317de6e32ab56";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -805,6 +805,7 @@ const productTheme = createProductTheme();
 			"saved.own": "已保存自己的服务器",
 			"saved.own.dropped": "已保存。有 {n} 行不是单个 IP 或主机名，已丢掉",
 			"metric.purged": "已写入",
+			"clean.progress": "已写入补丁占比",
 			"diag.overview.title": "当前安装与运行",
 			"diag.overview.host": "宿主",
 			"diag.overview.disk": "磁盘插件版本",
@@ -1222,6 +1223,7 @@ const productTheme = createProductTheme();
 			"saved.own": "Own servers saved",
 			"saved.own.dropped": "Saved. {n} lines were not a single IP or hostname and were dropped",
 			"metric.purged": "Written",
+			"clean.progress": "Patches written",
 			"diag.overview.title": "Current installation and runtime",
 			"diag.overview.host": "Host",
 			"diag.overview.disk": "Plugin version on disk",
@@ -5551,6 +5553,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const tally = located ? tallyPatches(patchRowsOf(s)) : { applied: 0, pending: 0, unmatched: 0, skipped: 0, total: 0 };
 			const total = tally.total;
 			const applied = tally.applied;
+			const patchCoverage = located && total > 0 ? Math.round(applied / total * 100) : null;
 			const job = s && s.apply_progress;
 			const jobOn = Boolean(patchBusy || uninstallBusy || (job && job.active));
 			const jobSteps = FLOW_STEPS[(job && job.kind) || "apply"] || FLOW_STEPS.apply;
@@ -5707,6 +5710,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 				)),
+				cleanPane(["overview"], h("div", { className: "dshp-clean-progress" }, h("span", null, t("clean.progress")), h("b", null, patchCoverage === null ? "—" : patchCoverage + "%")),
+					h("div", { className: "dshp-bar", role: "progressbar", "aria-label": t("clean.progress"), "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": patchCoverage === null ? undefined : patchCoverage }, h("i", { style: { transform: "scaleX(" + (patchCoverage === null ? 0 : patchCoverage / 100) + ")" } }))),
 				cleanPane(["overview"], h("div", { className: "dshp-row", style: { margin: "8px 0 10px" } },
 					h("button", { type: "button", className: "dshp-btn",
 						onClick: () => {
