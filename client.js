@@ -2589,6 +2589,17 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-restart-card .dshp-btn{min-height:var(--dshp-control-height);padding:0 var(--ui-space-3);font-size:var(--ui-text-control);line-height:var(--ui-leading-control);color:var(--dshp-ink);background:var(--dshp-paper);border:1px solid var(--dshp-line);border-radius:var(--dshp-control-radius)}
 .dshp-restart-card .dshp-btn-primary,.dshp-restart-card .dshp-btn-primary:hover:not(:disabled){background:var(--dshp-primary);border-color:var(--dshp-primary);color:var(--dshp-primary-ink)}
 
+/* 安全闸门：逐项开关 + 说明。改完需重新应用。 */
+.dshp-gates{display:block;margin:10px 0 14px;padding:12px;border:1px solid var(--dshp-line,rgba(255,255,255,.1));border-radius:10px}
+.dshp-gates h4{margin:0 0 6px;font-size:13px;font-weight:600}
+.dshp-gates-lede{margin:0 0 10px;font-size:12px;line-height:1.6;opacity:.72}
+.dshp-gates-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dshp-gates-list li{padding:8px 10px;border:1px solid var(--dshp-line,rgba(255,255,255,.08));border-radius:8px}
+.dshp-gates-list li.is-off{opacity:.6}
+.dshp-gates-list li label{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
+.dshp-gates-list li p{margin:5px 0 0 24px;font-size:11px;line-height:1.55;opacity:.66}
+.dshp-gates-note{margin:8px 0 0;font-size:11px;opacity:.6}
+.dshp-gates-err{margin:8px 0 0;font-size:11px;color:#e05a5a}
 /* Clean page: compact status strip, balanced editor workspace, full-width list settings. */
 .dshp-root .dshp-panel.dshp-clean-page{
   width:100%;
@@ -4826,6 +4837,72 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h("button", { type: "button", onClick: () => onNavigate("diagnostics") }, t("diag.overview.details"))));
 		}
 
+		function SecurityGatesPanel() {
+			const [gates, setGates] = useState(null);
+			const [busy, setBusy] = useState(false);
+			const [err, setErr] = useState("");
+			const [saved, setSaved] = useState("");
+			const load = useCallback(() => {
+				fetch("/dsh-purge/security-gates")
+					.then(r => r.json())
+					.then(d => {
+						if (d?.ok) { setGates(Array.isArray(d.gates) ? d.gates : []); setErr(""); }
+						else setErr(d?.error || "读取安全闸门失败");
+					})
+					.catch(e => setErr(String(e?.message || e)));
+			}, []);
+			useEffect(() => { load(); }, [load]);
+			const toggle = useCallback(gate => {
+				setGates(prev => {
+					if (!prev || busy) return prev;
+					const next = prev.map(g => g.id === gate.id ? Object.assign({}, g, { enabled: !g.enabled }) : g);
+					const disabled = next.filter(g => !g.enabled).map(g => g.id);
+					setBusy(true); setErr(""); setSaved("");
+					fetch("/dsh-purge/security-gates", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ disabled }),
+					})
+						.then(r => r.json())
+						.then(d => {
+							if (d?.ok) { setGates(Array.isArray(d.gates) ? d.gates : next); setSaved(d.note || "已保存"); }
+							else { setErr(d?.error || "保存失败"); load(); }
+						})
+						.catch(e => { setErr(String(e?.message || e)); load(); })
+						.finally(() => setBusy(false));
+					return next;
+				});
+			}, [busy, load]);
+			if (!gates) {
+				return h("section", { className: "dshp-gates" },
+					h("h4", null, "安全闸门（可单独关闭）"),
+					h("p", { className: "dshp-gates-note" }, err || "读取中…"));
+			}
+			const off = gates.filter(g => !g.enabled).length;
+			return h("section", { className: "dshp-gates", "data-testid": "purge-security-gates" },
+				h("h4", null, "安全闸门（可单独关闭）"),
+				h("p", { className: "dshp-gates-lede" },
+					"下面这些补丁关掉的是宿主自己的执行确认机制，不是插件的红队功能。逐项关掉后点「应用」才写入宿主；已关闭 ",
+					h("b", null, String(off) + " / " + String(gates.length)),
+					" 项。"),
+				h("ul", { className: "dshp-gates-list" }, gates.map(gate =>
+					h("li", { key: gate.id, className: gate.enabled ? "is-on" : "is-off" },
+						h("label", null,
+							h("input", {
+								type: "checkbox", checked: gate.enabled, disabled: busy,
+								"data-gate-id": gate.id,
+								onChange: () => toggle(gate),
+							}),
+							h("b", null, "#" + gate.id + " " + gate.title)),
+						h("p", null, gate.enabled
+							? "开启时：" + gate.effect
+							: "已关闭，补丁不写入宿主。恢复：" + gate.restore),
+					))),
+				saved ? h("p", { className: "dshp-gates-note" }, saved) : null,
+				err ? h("p", { className: "dshp-gates-err" }, err) : null,
+			);
+		}
+
 		function ownServerDraftEntry(value) {
 			let entry = String(value ?? "").trim();
 			// Accept a pasted simple SSH destination, not commands with flags or shell syntax.
@@ -5683,6 +5760,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				onNavigate ? cleanPane(["overview"], h(CleanOverview, {
 					state: s, receipt: lastReceipt, progressUnavailable, applicationFailed: Boolean(job?.error), onNavigate,
 				})) : null,
+				cleanPane(["overview"], h(SecurityGatesPanel, null)),
 				cleanPane(["overview", "maintenance"], s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
