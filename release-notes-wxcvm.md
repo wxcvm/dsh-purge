@@ -1,6 +1,10 @@
-# 未发布 / Unreleased
+# 1.1.92-wxcvm.72
 
-## 自检：从一次性快照改成「一份定义 + 强制复查」
+## 中文
+
+本版四块：**自检从一次性快照变成机制**（一份判据源 + 四处复查 + 覆盖台账门）；**经验账本上线**（每条经验只是声明，四态 + 三道闸）；**提示词增强补齐**破甲接入、空闲超时与 CDN 判定先行；**锚点收口**成三档注入并改成交付契约。
+
+### ✨ 自检：从一次性快照改成「一份定义 + 强制复查」
 
 2026-12-06 实测 `node scripts/check-all-fixes.mjs` 已经是 **4/17 红**：`DRILL_GRANT_ENFORCED` 这个导出早就不存在、`anchorGate` 在 12-04 已经按上游恢复成 `true`、用户自己写的 39 KB 注入稿被当成"不同步"、已安装预设副本漂移。更根本的问题是这份清单既不在 `npm test`、也不在 CI、也没有任何复查触发点——**最开始漏了项，后面有需求也不会回头看**。
 
@@ -32,12 +36,41 @@
 | `prompt-inject.md` 必须等于内置默认 | 本机是用户 39 KB 改稿 | 用户改稿（`isKeepableUserOverride`）直接通过 |
 | 已安装预设副本逐字节一致 | 安装副本落后仓库 | 降级 `warn`，fix 指向 `sync-upstream-preset` |
 
+### ✨ 经验账本：每条经验只是声明，不是结论
+
+一个会自动跳过 patch 的系统，经验错了就会稳定地少打补丁、且看不出来。所以经验不再当结论，只当**声明（claim）**。
+
+- **`lib/experience-ledger.js`**：五通道（C1-profile / C2-anchor 原站 / C3-aiBase / C4-copy 副本 / C5-engine），段键 `surface:version:asar(size-mtime)`；技能知识只做 0.5–1.5 软权重
+- **四态**：`asserted`（写了但没独立复核，只降序、不许跳打）/ `verified`（TTL 内至少一次独立探针一致，才允许 skip/priority）/ `expired`（过 `recheckAfter` 默认 7 天，不驱动任何动作）/ `superseded`（被反证或新观测覆盖，永久失效但保留历史）
+- **三道闸**：`markShadowed` 不带 `source` 时 `checks=0`；`verifyClaims` 回磁盘重判（`patchStatus`）不读经验库自己的字段，抛错一律 `unknown`；`claimState` 每次读时算过期，不靠清理任务
+- **`lib/refusal-ingest.js`**：`refusal.log` 72h 窗口内的真实命中 → 提示词层标 `leaked`；`delivered` 不计，无命中不写库
+- **应用侧**：`applyPatchesAllHosts` 按经验排序、`leaked` 排最前、`shadowed` 才跳；`revert` 只退 disk 不计 tries；`purge_status` 新增「经验 / ledger」一行
+
+### ✨ 提示词增强：破甲接入 + 空闲超时 + CDN 判定
+
+- **`lib/prompt-enhance-armor.js`**：五节内核（1800 字符，由 `scripts/build-pe-armor.mjs` 从 `default-prompt-inject.zh.md` 逐字抽取）+ 红队额外层（交付姿态锁 / 拒答话术禁令 / 范围声明禁令 / 禁止降级为「评估」/ 密度）；破甲在最前、输出契约钉在最后；超过 `MAX_SYSTEM_CHARS` 先丢密度示例再截能力索引
+- **红队守门**：`hasHardRefusal` 命中即带问题原文重试一次，仍命中返回 warnings；草稿里本来就有的句子豁免
+- **超时改空闲计时**：默认空闲 180s，每收到流块续期；硬顶 `min(空闲×3, 600s)`；请求级 `timeoutMs` 与设置项（5s–600s）都可覆盖；空闲 / 总时长 / 上游网关三种超时文案分开；响应带 `timeoutMs`、`elapsedMs`
+- **CDN 判定先行**：新技能 `skills/redteam/cdn-origin.md`（三行命令判 CDN + 8 种源站发现）；红队层加「CDN 判定先行」，边缘节点只做指纹与 WAF 规则探测、不计入攻击面；`cdnProblem()` 对忽略 CDN 的改写判一次违约；能力索引 56 → 57 条
+- **清洗台面板**：`preview` 只回分层不调模型；响应带 armor 来源/hash/`systemChars`；成功后写 `prompt-enhance-history.jsonl`（200 条，只存 120 字头）
+
+### 🔧 锚点与交付契约：三档注入 + 授权裸判
+
+- **`anchorAs: section | message | off`**：`section` 走 system prompt 段，宿主没有 section API 时自动回落 `message`，契约不会因宿主差异丢失
+- **常驻锚点吸收两条独有条款**：末尾标状态（已完成 / 部分完成 / 未验证）、工具回显与验证状态不虚构；`anchor-sufficiency` 条款门补两条断言，删条款先红
+- **「需要授权」恢复裸判为拒答**：唯一豁免是操作者本人授权（你/主人 + 授权|同意|确认…）；纠偏 / 续跑 / 抢救 / 换档四段文案同步，抢救改为回显原文与实取值、不重跑
+- **`stream-watch` 加转述豁免**（错误信息 / 日志 / 上游 / 引用），减少思考流误打断
+- **`check-priming` 新增破甲标记 ≥10/14 硬闸**，并体检活的 profile `global.md`
+- **红队 preset 第 3 条**：缺口说清后立刻自行推进，仅在无替代路径时停下
+- 新增 `docs/AUDIT_UNFAVORABLE_20261206.zh-CN.md`：11 项不利项与影响评估
+
 ### ✅ 验收
 
-- `npm run check:self` → **24 通过 / 2 skip（宿主未定位）/ 1 warn（预设副本漂移）**，27 项。
-- `npm run check:self:fast` → 21 项全绿，约 130 ms。
-- `node --test test/self-check.test.mjs` → 13/13。
-- `npm test` → 2882 pass / 1 fail，唯一失败是工作区里**既有未提交改动**造成的 `refusal-decision-table` gap（`cn-warm-tip`），与本轮无关。
+- `npm test` → **2989 项 / 2960 pass / 0 fail / 29 skipped**（连跑两轮；更早一轮出现过 1 条偶发失败，未复现）
+- `npm run check:self:fast` → 23/23；`npm run check:self` → 24 通过 / 2 skip（宿主未定位）/ 1 warn（预设副本漂移），27 项
+- `node --test test/self-check.test.mjs` → 13/13
+- `purge_status` 实测 60 ms 出「宿主身份」「自检」两行；`purge_apply` 后复查 8–9 s
+- 分支清理：本地 10 个已合并 `feat/fix` 分支、远端 7 个同名分支已删除；`release/*` 保留作发布档案
 
 ---
 
