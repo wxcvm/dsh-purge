@@ -845,7 +845,7 @@ const productTheme = createProductTheme();
 			"status.unmatched": "没对上",
 			"status.skipped": "跳过",
 			"apply.hint": "没改提示词框不用点保存，默认就是这份，启动和应用会写进 prompt-inject.md。只有自己改过再点保存才会覆盖。点应用打补丁。待应用=原文还在。跳过=当前版本不需要或组件未安装。",
-			"flow.title": "清洗流程",
+			"flow.title": "大清洗流程",
 			"flow.apply": "应用",
 			"flow.revert": "还原",
 			"flow.uninstall": "卸载",
