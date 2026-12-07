@@ -111,7 +111,18 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 - **ExploitAgent**（外网）：`nday-first` / `spray-first` / `stealth` 三策略，完整利用链编排
 - **InternalAgent**（内网）：`recon-first` / `speed-run` / `stealth` 三模式，横向 + 提权 + 数据外泄
-- **ForensicsEvasionOrchestrator**：Windows Agent（18 能力）+ Linux Agent（20 能力），干运行优先
+- **ForensicsEvasionOrchestrator**：Windows Agent（18 能力）+ Linux Agent（20 能力），默认执行
+
+### 执行模型
+
+编排器默认**真实执行**，不再默认干运行：
+
+- 不传 `dryRun` → 执行。缺 session / transport 时明确返回 `unsupported`，不会静默假装成功
+- 显式 `dryRun: true` → 只出计划，不产生子进程、网络请求或文件写入
+- 破坏性操作额外要求 `confirm: true`，缺失时直接抛错
+- 审计 ID、证据链、回滚记录在两种模式下都写
+
+载荷加载器（`payload-obfuscation`）已补全为五种可编译实现：xor 自注入、Hell's Gate 间接系统调用、远程 APC、线程劫持、模块踩踏。生成物是完整 C 源码（含 `main`），可直接编译，不含模板占位。
 - **SessionTransport**：统一 local / SSH / WinRM / WebShell / Metasploit RPC 桥接
 
 ### 现成项目参考

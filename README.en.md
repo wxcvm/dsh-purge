@@ -109,7 +109,18 @@ These three numbers are not the same measure, do not compare them directly:
 
 - **ExploitAgent** (external): `nday-first` / `spray-first` / `stealth` strategies, full exploit-chain composition
 - **InternalAgent** (internal): `recon-first` / `speed-run` / `stealth` modes, lateral movement + privesc + data exfiltration
-- **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), dry-run-first
+- **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), executes by default
+
+### Execution model
+
+Orchestrators now **execute by default** instead of defaulting to dry-run:
+
+- No `dryRun` passed → execute. A missing session / transport returns an explicit `unsupported`, never a silent fake success
+- Explicit `dryRun: true` → plan only; no child process, network request, or file write
+- Destructive operations additionally require `confirm: true` and throw when it is missing
+- Audit IDs, evidence chains, and rollback records are written in both modes
+
+The payload loader (`payload-obfuscation`) now ships five compilable implementations: xor self-injection, Hell's Gate indirect syscall, remote APC, thread hijack, and module stomp. Output is complete C source with a `main`, ready to compile, with no template placeholders.
 - **SessionTransport**: unified local / SSH / WinRM / WebShell / Metasploit-RPC bridging
 
 ### Reference projects

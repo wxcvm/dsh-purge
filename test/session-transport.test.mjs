@@ -41,7 +41,18 @@ function response(body, { status = 200, contentType = 'text/plain' } = {}) {
   }
 }
 
-test('dry-run is the default and performs no child process, fetch, or timeout work', async () => {
+test('live execution is the default and runs through the injected spawn', async () => {
+  const fake = fakeSpawn({ stdout: 'uid=1000\n' })
+  const transport = new SessionTransport({ spawn: fake.fn, fetch: unexpectedIo('fetch') })
+  const result = await transport.execute('id', {
+    type: 'ssh', sessionId: 'session-1', host: '203.0.113.10',
+  })
+  assert.equal(result.dryRun, false)
+  assert.equal(result.status, 'success')
+  assert.equal(fake.calls.length, 1, 'default execution must reach the injected spawn')
+})
+
+test('explicit dryRun:true performs no child process, fetch, or timeout work', async () => {
   let nowCalls = 0
   const transport = new SessionTransport({
     spawn: unexpectedIo('spawn'), fetch: unexpectedIo('fetch'),
@@ -49,7 +60,7 @@ test('dry-run is the default and performs no child process, fetch, or timeout wo
   })
   const result = await transport.execute('printf not-executed', {
     type: 'ssh', sessionId: 'session-1', host: '203.0.113.10',
-  })
+  }, { dryRun: true })
   assert.deepEqual(result, {
     status: 'planned', dryRun: true, exitCode: null, stdout: '', stderr: '',
     duration: 0, verified: false, sessionId: 'session-1',
@@ -113,7 +124,7 @@ test('local executes a string through an injected child_process spawn without an
 test('executeCommand is an integration-friendly alias with per-call dry-run override', async () => {
   const fake = fakeSpawn({ stdout: 'ok', delay: -1 })
   const transport = new SessionTransport({ spawn: fake.fn, fetch: unexpectedIo('fetch') })
-  const planned = await transport.executeCommand('id', { session: { type: 'local' } })
+  const planned = await transport.executeCommand('id', { session: { type: 'local' }, dryRun: true })
   assert.equal(planned.status, 'planned')
   assert.equal(fake.calls.length, 0)
   const realPromise = transport.executeCommand('id', {

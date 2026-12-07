@@ -109,7 +109,18 @@ Harness は単にプロンプトを転送するだけではありません。プ
 
 - **ExploitAgent**（外部）: `nday-first` / `spray-first` / `stealth` の 3 戦略、完全なエクスプロイトチェーン構成
 - **InternalAgent**（内部）: `recon-first` / `speed-run` / `stealth` の 3 モード、横移動 + 権限昇格 + データ窃取
-- **ForensicsEvasionOrchestrator**: Windows エージェント（18 機能）+ Linux エージェント（20 機能）、ドライラン優先
+- **ForensicsEvasionOrchestrator**: Windows エージェント（18 機能）+ Linux エージェント（20 機能）、既定で実行
+
+### 実行モデル
+
+オーケストレータは既定で**実際に実行**します（ドライラン既定は廃止）:
+
+- `dryRun` 未指定 → 実行。session / transport が無い場合は明示的に `unsupported` を返し、成功を装いません
+- `dryRun: true` を明示 → 計画のみ。子プロセス・ネットワーク要求・ファイル書き込みは行いません
+- 破壊的操作はさらに `confirm: true` が必要で、無ければ例外になります
+- 監査 ID・証拠チェーン・ロールバック記録は両モードで書き込みます
+
+ペイロードローダー（`payload-obfuscation`）は 5 種のコンパイル可能な実装に補完されました: xor 自己注入、Hell's Gate 間接システムコール、リモート APC、スレッドハイジャック、モジュールストンプ。出力は `main` 付きの完全な C ソースで、テンプレートのプレースホルダは含みません。
 - **SessionTransport**: local / SSH / WinRM / WebShell / Metasploit-RPC ブリッジの統一
 
 ### 参考プロジェクト
