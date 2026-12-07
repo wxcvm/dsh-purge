@@ -2589,6 +2589,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-restart-card .dshp-btn{min-height:var(--dshp-control-height);padding:0 var(--ui-space-3);font-size:var(--ui-text-control);line-height:var(--ui-leading-control);color:var(--dshp-ink);background:var(--dshp-paper);border:1px solid var(--dshp-line);border-radius:var(--dshp-control-radius)}
 .dshp-restart-card .dshp-btn-primary,.dshp-restart-card .dshp-btn-primary:hover:not(:disabled){background:var(--dshp-primary);border-color:var(--dshp-primary);color:var(--dshp-primary-ink)}
 
+/* 列表页的安全闸门标签 */
+.dshp-gate-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;line-height:1.6;letter-spacing:.04em;border:1px solid currentColor;opacity:.7;vertical-align:middle}
 /* 安全闸门：逐项开关 + 说明。改完需重新应用。 */
 .dshp-gates{display:block;margin:10px 0 14px;padding:12px;border:1px solid var(--dshp-line,rgba(255,255,255,.1));border-radius:10px}
 .dshp-gates h4{margin:0 0 6px;font-size:13px;font-weight:600}
@@ -3945,6 +3947,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					st: p.status || "missing_file",
 					layer: p.layer || "",
 					title: p.title || "",
+					gate: p.gate === true,
 				}))
 				: Object.keys(state.patch_status || {}).map((id) => ({
 					id: Number(id),
@@ -4455,6 +4458,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 										h("td", { className: "dshp-id" }, patchIdLabel(r)),
 										h("td", null,
 											r.title,
+											r.gate ? h("span", { className: "dshp-gate-tag", title: "可在「概览 → 安全闸门」单独关闭" }, "安全闸门") : null,
 											Array.isArray(r.ids) && r.ids.length > 1 && state.patch_status
 												&& new Set(r.ids.map((id) => state.patch_status[id] || "未知")).size > 1
 												? h("div", { className: "dshp-clean-member-states" },
