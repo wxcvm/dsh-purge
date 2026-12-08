@@ -5093,6 +5093,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 
 		function SkillSyncPanel() {
 			const [state, setState] = useState(null);
+			const [preview, setPreview] = useState(null);
 			const [busy, setBusy] = useState(false);
 			const [err, setErr] = useState("");
 			const load = useCallback(() => {
@@ -5107,30 +5108,50 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				const timer = setInterval(load, 2500);
 				return () => clearInterval(timer);
 			}, [state?.running, load]);
+			const check = () => {
+				setBusy(true); setErr(""); setPreview(null);
+				fetch("/dsh-purge/skill-sync/preview")
+					.then(r => r.json())
+					.then(d => { if (d?.ok) setPreview(d.preview); else setErr(d?.error || "检查失败"); })
+					.catch(e => setErr(String(e?.message || e)))
+					.finally(() => setBusy(false));
+			};
 			const start = () => {
 				setBusy(true); setErr("");
 				fetch("/dsh-purge/skill-sync", {
 					method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}),
 				})
 					.then(r => r.json())
-					.then(d => { if (d?.ok) load(); else setErr(d?.error || "启动失败"); })
+					.then(d => { if (d?.ok) { setPreview(null); load(); } else setErr(d?.error || "启动失败"); })
 					.catch(e => setErr(String(e?.message || e)))
 					.finally(() => setBusy(false));
 			};
 			const synced = state?.state;
 			const result = state?.job?.result;
+			const short = (sha) => (sha ? String(sha).slice(0, 8) : "—");
+			const listNames = (items) => items.slice(0, 10).join("、") + (items.length > 10 ? " … 共 " + items.length + " 个" : "");
 			return h("section", { className: "dshp-toolkit", "data-testid": "purge-skill-sync" },
 				h("h4", null, "技能库（从仓库更新）"),
 				h("p", { className: "dshp-gates-lede" },
 					"随包技能是本地的。同步会从 wxcvm/dsh-purge 拉 manifest，按 sha256 增量下载到 ",
-					"redteam/skills/remote/，同名技能覆盖随包版本；hash 对不上的内容直接丢弃。"),
+					"redteam/skills/remote/；同名技能覆盖随包版本，hash 对不上的内容直接丢弃。",
+					"先点「检查更新」看这次改了什么，再决定要不要落盘。"),
 				h("div", { className: "dshp-toolkit-actions" },
+					h("button", { type: "button", disabled: busy || state?.running, onClick: check }, "检查更新"),
 					h("button", { type: "button", disabled: busy || state?.running, onClick: start },
-						state?.running ? "同步中…" : "从仓库同步技能"),
+						state?.running ? "同步中…" : "确认同步"),
 					h("span", { className: "dshp-toolkit-state" },
 						synced
-							? ("上次 " + String(synced.syncedAt || "—") + " · 下载 " + (synced.downloaded ?? 0) + " / 跳过 " + (synced.skipped ?? 0) + " / 失败 " + ((synced.failed || []).length))
+							? ("上次 " + String(synced.syncedAt || "—") + " @ " + short(synced.commit) + " · 下载 " + (synced.downloaded ?? 0) + " / 跳过 " + (synced.skipped ?? 0) + " / 失败 " + ((synced.failed || []).length))
 							: "尚未同步")),
+				preview ? h("div", { className: "dshp-gates-note" },
+					h("div", null, "仓库提交 " + short(preview.fromCommit) + " → " + short(preview.toCommit) + (preview.commitChanged ? "（有新提交）" : "（同一提交）")),
+					h("div", null, "待同步 " + preview.pending + " 项：新增 " + preview.added.length + " · 修改 " + preview.changed.length + " · 删除 " + preview.removed.length),
+					preview.added.length ? h("div", null, "新增：" + listNames(preview.added)) : null,
+					preview.changed.length ? h("div", null, "修改：" + listNames(preview.changed)) : null,
+					preview.removed.length ? h("div", null, "远程已删：" + listNames(preview.removed)) : null,
+					preview.pending === 0 ? h("div", null, "已是最新，无需同步。") : null,
+				) : null,
 				result ? h("p", { className: "dshp-gates-note" },
 					"本次结果：下载 " + result.downloaded + "，跳过 " + result.skipped + "，失败 " + result.failed.length) : null,
 				state?.job?.error ? h("p", { className: "dshp-gates-err" }, state.job.error) : null,

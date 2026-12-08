@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   fetchSkillManifest,
+  previewSkillSync,
   isSkillFileName,
   readSkillSyncState,
   remoteSkillsDir,
@@ -109,4 +110,47 @@ test('manifest 结构与状态文件', async (t) => {
 test('manifest 拉取失败时报错而不是静默返回空', async () => {
   const impl = async () => ({ ok: false, status: 403, text: async () => '' })
   await assert.rejects(() => fetchSkillManifest({ fetchImpl: impl }), /HTTP 403/)
+})
+
+/** 带 commit 的 fake，用来验证差异预览。 */
+function fakeFetchWithCommit(files, commit) {
+  return async (url) => {
+    if (url.endsWith('/manifest.json')) {
+      const skills = {}
+      for (const [name, body] of Object.entries(files)) skills[name] = sha(body)
+      return { ok: true, status: 200, text: async () => JSON.stringify({ version: 1, commit, skills }) }
+    }
+    const name = url.split('/').pop()
+    if (!(name in files)) return { ok: false, status: 404 }
+    return { ok: true, status: 200, arrayBuffer: async () => Buffer.from(files[name]) }
+  }
+}
+
+test('预演：首次全新增，同步后归零，内容变化与远程删除都能列出来', async (t) => {
+  const home = tempHome(t)
+  const v1 = { 'a.md': '# A\n', 'b.md': '# B\n' }
+  const first = await previewSkillSync({ home, fetchImpl: fakeFetchWithCommit(v1, 'c1') })
+  assert.equal(first.pending, 2)
+  assert.deepEqual(first.added.sort(), ['a.md', 'b.md'])
+  assert.equal(first.commitChanged, true, '没同步过应视为有新提交')
+
+  await syncSkills({ home, fetchImpl: fakeFetchWithCommit(v1, 'c1') })
+  const clean = await previewSkillSync({ home, fetchImpl: fakeFetchWithCommit(v1, 'c1') })
+  assert.equal(clean.pending, 0)
+  assert.equal(clean.commitChanged, false)
+
+  // 远程改了 a、删了 b、加了 c
+  const v2 = { 'a.md': '# A changed\n', 'c.md': '# C\n' }
+  const diff = await previewSkillSync({ home, fetchImpl: fakeFetchWithCommit(v2, 'c2') })
+  assert.equal(diff.fromCommit, 'c1')
+  assert.equal(diff.toCommit, 'c2')
+  assert.equal(diff.commitChanged, true)
+  assert.deepEqual(diff.changed, ['a.md'])
+  assert.deepEqual(diff.removed, ['b.md'])
+  assert.deepEqual(diff.added, ['c.md'])
+
+  await syncSkills({ home, fetchImpl: fakeFetchWithCommit(v2, 'c2') })
+  const state = readSkillSyncState(home)
+  assert.equal(state.commit, 'c2')
+  assert.equal(existsSync(join(remoteSkillsDir(home), 'a.md')), true)
 })

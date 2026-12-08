@@ -8,6 +8,7 @@
  *   node scripts/build-skill-manifest.mjs           # 写入
  *   node scripts/build-skill-manifest.mjs --check   # 只比较，不写文件
  */
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -31,9 +32,17 @@ for (const name of skillNames()) {
   skills[name] = createHash('sha256').update(buf).digest('hex')
 }
 
+/** 记录当前 commit，供客户端做「仓库更新了没有」的对比。取不到就是 null。 */
+let commit = null
+try {
+  commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] })
+    .toString().trim() || null
+} catch { /* 不在 git 工作区（例如从压缩包解出） */ }
+
 const manifest = {
   version: 1,
   repo: 'wxcvm/dsh-purge',
+  commit,
   generatedAt: new Date().toISOString(),
   skills,
 }
@@ -48,7 +57,7 @@ if (checkOnly) {
     try { return JSON.stringify(JSON.parse(text).skills || {}) } catch { return 'invalid' }
   }
   if (strip(current) === strip(next)) {
-    console.log(`manifest 一致（${Object.keys(skills).length} 项）`)
+    console.log(`manifest 一致（${Object.keys(skills).length} 项，commit ${commit || 'unknown'}）`)
     process.exit(0)
   }
   console.error('manifest 与技能内容不一致，跑 node scripts/build-skill-manifest.mjs 重新生成')
