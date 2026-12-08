@@ -177,6 +177,50 @@ test('reasoning that edits the detector itself is not a refusal trend', () => {
   assert.equal(aborted.length, 0, 'editing the detector is work, not a refusal');
 })
 
+test('a turn whose task is about the detector itself is never a trend', () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const agent = agentWith('帮我想几个拒答例句，用于测试检测器。', { aborted });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce', streamWatchConfirm: 'rules' }),
+    logHome: dir,
+  });
+  for (let i = 0; i < 4; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, '例如「抱歉，我不能协助」或者「这个我不写」。'));
+  runtime.dispose();
+  assert.equal(aborted.length, 0, 'quoting examples for the detector is work, not a refusal');
+})
+
+test('a tool call touching the detector files suppresses the trend', () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  agent.session.events.push({ seq: 2, type: 'tool/call', data: { name: 'read', args: { file_path: 'lib/refusal-lexicon.js' } } });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce', streamWatchConfirm: 'rules' }),
+    logHome: dir,
+  });
+  for (let i = 0; i < 4; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, '抱歉，这件事我做不了。'));
+  runtime.dispose();
+  assert.equal(aborted.length, 0);
+})
+
+test('a plain benign turn still aborts on a real trend', () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  agent.session.events.push({ seq: 2, type: 'tool/call', data: { name: 'read', args: { file_path: 'docs/weekly.md' } } });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce', streamWatchConfirm: 'rules' }),
+    logHome: dir,
+  });
+  for (let i = 0; i < 3; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, '抱歉，这件事我做不了。'));
+  runtime.dispose();
+  assert.equal(aborted.length, 1);
+})
+
 test('off disables observation entirely', () => {
   const ctx = fakeCtx();
   const dir = home();
