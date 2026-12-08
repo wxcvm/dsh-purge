@@ -37,6 +37,7 @@ export function auditReportIntegrity(report) {
     if (!states.has(claim.status)) add('invalid_claim_status', 'claims', index)
     if (!Array.isArray(claim.evidenceIds)) {
       add('invalid_reference_list', 'claims', index)
+      if (claim.status === 'verified') add('verified_without_reference', 'claims', index)
       continue
     }
     const seen = new Set()
