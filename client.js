@@ -2589,6 +2589,12 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-restart-card .dshp-btn{min-height:var(--dshp-control-height);padding:0 var(--ui-space-3);font-size:var(--ui-text-control);line-height:var(--ui-leading-control);color:var(--dshp-ink);background:var(--dshp-paper);border:1px solid var(--dshp-line);border-radius:var(--dshp-control-radius)}
 .dshp-restart-card .dshp-btn-primary,.dshp-restart-card .dshp-btn-primary:hover:not(:disabled){background:var(--dshp-primary);border-color:var(--dshp-primary);color:var(--dshp-primary-ink)}
 
+/* 工具箱安装 */
+.dshp-toolkit{display:block;margin:10px 0 14px;padding:12px;border:1px solid var(--dshp-line,rgba(255,255,255,.1));border-radius:10px}
+.dshp-toolkit h4{margin:0 0 6px;font-size:13px;font-weight:600}
+.dshp-toolkit-actions{display:flex;align-items:center;gap:10px;margin-top:8px}
+.dshp-toolkit-state{font-size:11px;opacity:.6}
+.dshp-toolkit-log{max-height:220px;overflow:auto;margin:8px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.22);font-size:11px;line-height:1.5;white-space:pre-wrap}
 /* 列表页的安全闸门标签 */
 .dshp-gate-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;line-height:1.6;letter-spacing:.04em;border:1px solid currentColor;opacity:.7;vertical-align:middle}
 /* 安全闸门：逐项开关 + 说明。改完需重新应用。 */
@@ -4907,6 +4913,46 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			);
 		}
 
+		function ToolkitInstallPanel() {
+			const [state, setState] = useState(null);
+			const [busy, setBusy] = useState(false);
+			const [err, setErr] = useState("");
+			const load = useCallback(() => {
+				fetch("/dsh-purge/toolkit/status")
+					.then(r => r.json())
+					.then(d => { if (d?.ok) { setState(d); setErr(""); } else setErr(d?.error || "读取失败"); })
+					.catch(e => setErr(String(e?.message || e)));
+			}, []);
+			useEffect(() => { load(); }, [load]);
+			useEffect(() => {
+				if (!state?.running) return undefined;
+				const timer = setInterval(load, 3000);
+				return () => clearInterval(timer);
+			}, [state?.running, load]);
+			const start = () => {
+				setBusy(true); setErr("");
+				fetch("/dsh-purge/toolkit/install", { method: "POST" })
+					.then(r => r.json())
+					.then(d => { if (d?.ok) load(); else setErr(d?.error || "启动失败"); })
+					.catch(e => setErr(String(e?.message || e)))
+					.finally(() => setBusy(false));
+			};
+			const running = state?.running === true;
+			return h("section", { className: "dshp-toolkit", "data-testid": "purge-toolkit-install" },
+				h("h4", null, "外部工具（点一下装）"),
+				h("p", { className: "dshp-gates-lede" },
+					"技能库引用的 fscan / gogo / suo5 / nuclei 等二进制不在包里。点下面的按钮跑 setup.sh，",
+					"从各自 GitHub releases 拉到 toolkit/；幂等，可重跑，已装的不重下。"),
+				h("div", { className: "dshp-toolkit-actions" },
+					h("button", { type: "button", disabled: busy || running, onClick: start },
+						running ? "安装中…" : (state?.done ? "检查并补齐" : "安装缺失工具")),
+					h("span", { className: "dshp-toolkit-state" },
+						running ? ("PID " + state.pid) : (state?.done ? "上次已完成" : "尚未安装"))),
+				err ? h("p", { className: "dshp-gates-err" }, err) : null,
+				state?.tail ? h("pre", { className: "dshp-toolkit-log" }, state.tail.slice(-2200)) : null,
+			);
+		}
+
 		function ownServerDraftEntry(value) {
 			let entry = String(value ?? "").trim();
 			// Accept a pasted simple SSH destination, not commands with flags or shell syntax.
@@ -5765,6 +5811,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					state: s, receipt: lastReceipt, progressUnavailable, applicationFailed: Boolean(job?.error), onNavigate,
 				})) : null,
 				cleanPane(["overview"], h(SecurityGatesPanel, null)),
+				cleanPane(["overview"], h(ToolkitInstallPanel, null)),
 				cleanPane(["overview", "maintenance"], s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
