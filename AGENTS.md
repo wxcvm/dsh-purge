@@ -8,6 +8,7 @@
 
 1. **[七层攻击能力总开发计划](docs/MASTER_PLAN_7LAYER.zh-CN.md)**：覆盖全部七大能力的路线图、Phase 划分、架构依赖、现成项目参考（25+ 开源项目与 Paper）。**所有新功能开发以此为总纲。**
 2. 已有专项说明：[备用提示词](docs/UPSTREAM_SAFE_PROMPT_BACKUP.zh-CN.md)、[官方 Agent Teams](docs/UPSTREAM_NATIVE_AGENT_TEAMS.zh-CN.md)、[社区来源](docs/internal/COMMUNITY_ABSORPTION_20261119.zh-CN.md)、[工具契约](docs/drill-tools-reference.md)。
+3. **[工具选择策略](docs/TOOLING_POLICY.zh-CN.md)**：fastsh MCP 是默认的文本处理与命令执行入口；Windows 系统面（注册表/ACL/服务/WMI/CIM/对象管道）必须用 PowerShell。含批量与 `jobs` DAG 用法、失败与退出码的报告格式、性能测试的四项口径。
 
 ## 开发时的基线
 

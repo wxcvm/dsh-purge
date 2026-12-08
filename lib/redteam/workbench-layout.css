@@ -157,3 +157,107 @@
   backdrop-filter:var(--ui-glass-blur);
   -webkit-backdrop-filter:var(--ui-glass-blur);
 }
+
+/* Shared presentation only: do not change page ownership or actions. */
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) {
+  min-inline-size:0;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h2,h3,h4) {
+  margin-block:0 var(--ui-space-3);
+  line-height:var(--ui-leading-title);
+  color:var(--ui-text);
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > h2 {
+  font-size:var(--ui-text-title);
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h3,h4) {
+  font-size:var(--ui-text-section);
+  font-weight:600;
+}
+
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
+}
+
+/* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
+   五个入口一行放不下时，按钮会互相压住（现场：知识库 / 技能库 / 情报 重叠）。
+   允许换行 + 按钮自己截断，不靠父级 overflow 硬撑。 */
+:is(.rt-dock,.rt-full) > .rt-subnav,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav{
+  flex-wrap:wrap;
+  row-gap:6px;
+  min-width:0;
+}
+:is(.rt-dock,.rt-full) > .rt-subnav .rt-tab,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav .rt-tab{
+  white-space:nowrap;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* ── 访问会话卡：5 个字段，5 列；窄屏改成两行 ─────────────────────────────── */
+.rt-access-card{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto minmax(0,.8fr) minmax(0,1.2fr);
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-bottom:1px solid var(--rt-border,var(--dsw-alias-border-l1));
+  font-size:12px;
+}
+.rt-access-card:hover{background:var(--rt-bg-subtle,var(--dsw-alias-bg-layer-2))}
+@media (max-width:720px){
+  .rt-access-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}
+}
+
+/* 凭据列表：卡片之间留白，不靠 .rt-cred 的 margin-bottom 撑 */
+.rt-credential-list{display:flex;flex-direction:column;gap:8px;padding:14px 18px}
+
+/* ── 页签栏：五个入口不要把按钮压扁 ───────────────────────────────────────
+   .rt-tabs 是 nowrap + overflow-x:auto，按钮默认会被压缩，文字互相压住。 */
+.rt-tabs .rt-tab-group{flex:none;min-width:0}
+.rt-tabs .rt-tab{flex:none;white-space:nowrap}
+
+/* ── 凭据卡 ────────────────────────────────────────────────────────────────
+   一行「主机 + 账号/类型标签 + 复制」，值单独一行；窄屏时标签换行，不撑破卡片。 */
+.rt-credential-header{flex-wrap:wrap;row-gap:4px;min-width:0}
+.rt-credential-host{min-width:0;overflow-wrap:anywhere}
+.rt-credential-copy{flex:none}
+.rt-credential-secret{min-width:0}
+.rt-credential-secret .rt-secret{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+.rt-credential-secret .rt-secret > span{min-width:0;overflow-wrap:anywhere}
+.rt-access-card{min-width:0;overflow-wrap:anywhere}
+/* summary 允许换行：折叠箭头是绝对定位，overflow:hidden 会把它裁掉。 */
+
+/* ── 概览：仪表盘下方的回顾区 ──────────────────────────────────────────────
+   OverviewWorkReview 自带 .rt-pane（内部滚动）。放进 .rt-ov-scroll 后
+   会出现两条滚动条，这里让它跟随外层一起滚。 */
+.rt-ov-workreview{display:block;min-width:0}
+.rt-ov-workreview>.rt-pane,
+.rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
+.rt-ov-workreview .rt-ops-hero{margin-top:12px}

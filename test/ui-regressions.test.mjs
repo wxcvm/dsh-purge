@@ -16,8 +16,20 @@ const client = readFileSync(fileURLToPath(new URL('../lib/redteam/client.js', im
 const shell = readFileSync(fileURLToPath(new URL('../client.js', import.meta.url)), 'utf8')
 
 test('注册状态说明只渲染一次', () => {
-  const hits = client.match(/meta\.note/g) || []
-  assert.equal(hits.length, 1, 'meta.note 出现了 ' + hits.length + ' 次，会在面板上重复显示')
+  /* 技能库分成两个 pane（目录浏览 / 外挂包管理），同一时刻只挂一个；
+     判据是「每个 pane 各自最多一次」+「两 pane 互斥」，不是全文件只能出现一次。 */
+  const sliceFn = (name) => {
+    const start = client.indexOf('function ' + name + '(props) {')
+    const next = client.indexOf('\n    function ', start + 10)
+    return start < 0 ? '' : client.slice(start, next < 0 ? client.length : next)
+  }
+  for (const name of ['SkillsTab', 'SkillCatalogTab']) {
+    const body = sliceFn(name)
+    assert.ok(body, name + ' 必须存在')
+    const hits = body.match(/meta\.note/g) || []
+    assert.ok(hits.length <= 1, name + ' 里 meta.note 出现了 ' + hits.length + ' 次')
+  }
+  assert.match(client, /skillPane === 'catalog'\s*\? h\(SkillCatalogTab/, '两个 pane 必须互斥挂载')
 })
 
 test('信息性区块使用中性样式 rt-note，且样式已定义', () => {

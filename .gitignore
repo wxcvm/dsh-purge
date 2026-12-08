@@ -53,6 +53,12 @@ dsh-image-gen/
 tmp/
 /runs/
 
+# 外部交接包的审阅产物（zip 与其审阅笔记），不进仓库
+Summer-RC-*.zip
+Summer-RC-*.md
+# 插件在仓库根目录留下的运行时状态
+/dsh-purge/
+
 # 扫描产物（out/*.csv、目标清单等原始素材），永远不进仓库
 # 必须带前导斜杠：裸 `redteam/` 会连 lib/redteam/ 一起忽略。
 /redteam/

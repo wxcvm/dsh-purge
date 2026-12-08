@@ -13,7 +13,6 @@
     "./redteam/store": "./lib/redteam/store.js",
     "./redteam/ui": "./lib/redteam/ui.js",
     "./redteam/tools": "./lib/redteam/tools.js",
-    "./attack-core/memory-reinforced": "./lib/attack-core/memory-reinforced/index.js",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -77,7 +76,11 @@
     "baseline:refusal": "node scripts/refusal-baseline.mjs",
     "metrics:refusal": "node scripts/refusal-metrics.mjs",
     "scan:refusal": "node scripts/refusal-scan.mjs",
-    "test:refusal": "node --test test/refusal-lexicon.test.mjs test/refusal-decision-table.test.mjs"
+    "test:refusal": "node --test test/refusal-lexicon.test.mjs test/refusal-decision-table.test.mjs",
+    "check:skin": "node scripts/check-skin-coverage.mjs",
+    "check:parity": "node scripts/check-page-parity.mjs",
+    "deploy:local": "node scripts/deploy-local.mjs",
+    "deploy:check": "node scripts/deploy-local.mjs --check"
   },
   "license": "Apache-2.0",
   "keywords": [
@@ -139,12 +142,10 @@
   },
   "engines": {
     "node": ">=18",
-    "dsh": "=0.2.3-alpha.3 || =0.2.3-alpha.2 || =0.2.2-rc.5"
+    "dsh": "=0.2.3-alpha.3"
   },
-  "dshTarget": "0.2.2-rc.5",
+  "dshTarget": "0.2.3-alpha.3",
   "dshTargets": [
-    "0.2.3-alpha.3",
-    "0.2.3-alpha.2",
-    "0.2.2-rc.5"
+    "0.2.3-alpha.3"
   ]
 }

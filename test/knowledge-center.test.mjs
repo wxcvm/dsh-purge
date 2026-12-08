@@ -32,8 +32,8 @@ test('knowledge page and authorized bridge are wired into generated client', () 
   const generated = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   const ui = readFileSync(new URL('../lib/redteam/ui.js', import.meta.url), 'utf8')
   for (const text of [src, generated]) {
-    assert.ok(text.includes("['knowledge-center', '技能与知识库']"))
-    assert.ok(text.includes("else if (st.tab === 'knowledge-center' || st.tab === 'skills') body = h(LibraryTab,"))
+    assert.ok(text.includes("['knowledge-center', '知识库']"), '资源中心里的知识库入口')
+    assert.match(text, /else if \(st\.tab === 'knowledge-center'[^\n]*st\.tab === 'skills'\) body = h\(LibraryTab,/, '知识库与技能库都走 LibraryTab')
     assert.ok(text.includes("page('knowledge', h(KnowledgeCenterTab, { embeddedLibrary: true }))"))
     assert.ok(text.includes("h(UnifiedKnowledgeTab, { initialSource: 'bundled' })"))
   }
