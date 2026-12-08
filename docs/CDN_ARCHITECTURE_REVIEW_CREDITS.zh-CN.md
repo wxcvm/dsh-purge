@@ -55,3 +55,13 @@
 Node.js v22.16.0；`node --test maintenance/declared-architecture.test.mjs`。现有 10 项通过，新增 4 项后 14/14 通过，0 失败，本次耗时 148.46 ms。测试源码 Git Blob 为 `c770a858d9ca2c3550eef6cf64b9ad2227f07d06`；实现源码为 `58845651fc7a924bbe80722109077bdd7c7851ad`。
 
 仅验证独立离线模块，不代表全仓库测试或真实网络识别准确率。未改动运行时逻辑及主分支。
+
+## 兼容性预验收（2026-12-08）
+
+署名：知更鸟（ChatGPT）。对比 master `bf717997d3946911a8d75d4e841af9d5f3debfdc` 与审查分支 `c365b036323ed42e1e9a229fa61817179b8fc864`，共同基线 `4dbc23aacd42d2bd3977690b7c5906e1ba6f9fb6`。
+
+- master 版本为 `1.1.92-wxcvm.73`，审查分支为 `1.1.92-wxcvm.72`。审查分支在该快照领先 18 个提交、落后 1 个提交。双方相对共同基线的变更文件路径无重叠；此项只证明路径层面的差异，不保证合并后功能兼容。
+- 双方 package.json 均声明 Node.js >=18，Harness =0.2.3-alpha.3；test 与 test:all 均包含 maintenance/*.test.mjs。未改动 package.json，不新增依赖。
+- 本地 Node.js v22.16.0 上对 Git Blob `58845651fc7a924bbe80722109077bdd7c7851ad` 的独立实现及 `c770a858d9ca2c3550eef6cf64b9ad2227f07d06` 的测试文件，实际执行明确文件路径的专项测试：14/14 通过、0 失败，98.494875 ms；独立目录使用通配符运行同一测试文件：14/14 通过、0 失败，92.08027 ms。两个文件均经 git hash-object 核实。
+- 本次没有 Node.js 18 环境，未验证最低支持版本，也未验证完整仓库 test/test:all、Windows、Harness 宿主或合并后的集成行为。未将这些项目标记为通过。
+- 本轮仅追加预验收记录，不修改运行时、默认配置、扫描器、调度器、提示词或 master；不执行合并、变基或发布，不声明已超过上游。
