@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "2b122451d829c4e1";
+		const CLIENT_BUILD_ID = "f89ff962e72eb152";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -814,6 +814,7 @@ const productTheme = createProductTheme();
 			"saved.own": "已保存自己的服务器",
 			"saved.own.dropped": "已保存。有 {n} 行不是单个 IP 或主机名，已丢掉",
 			"metric.purged": "已写入",
+			"clean.progress": "已写入补丁占比",
 			"diag.overview.title": "当前安装与运行",
 			"diag.overview.host": "宿主",
 			"diag.overview.disk": "磁盘插件版本",
@@ -828,7 +829,7 @@ const productTheme = createProductTheme();
 			"diag.overview.actionFailed": "最近一次维护操作失败。",
 			"diag.overview.runtime": "查看运行诊断",
 			"diag.overview.details": "查看故障诊断",
-			"diag.overview.back": "返回状态总览",
+			"diag.overview.back": "返回补丁管理",
 			"diag.runtime.missing": "运行诊断接口未找到（HTTP 404）。",
 			"diag.runtime.denied": "运行记录读取被拒绝。",
 			"diag.runtime.http": "运行记录读取失败（HTTP {status}）。",
@@ -1240,6 +1241,7 @@ const productTheme = createProductTheme();
 			"saved.own": "Own servers saved",
 			"saved.own.dropped": "Saved. {n} lines were not a single IP or hostname and were dropped",
 			"metric.purged": "Written",
+			"clean.progress": "Patches written",
 			"diag.overview.title": "Current installation and runtime",
 			"diag.overview.host": "Host",
 			"diag.overview.disk": "Plugin version on disk",
@@ -1254,7 +1256,7 @@ const productTheme = createProductTheme();
 			"diag.overview.actionFailed": "The last maintenance operation failed.",
 			"diag.overview.runtime": "View runtime diagnostics",
 			"diag.overview.details": "View host diagnostics",
-			"diag.overview.back": "Back to overview",
+			"diag.overview.back": "Back to patch management",
 			"diag.runtime.missing": "Runtime diagnostics endpoint was not found (HTTP 404).",
 			"diag.runtime.denied": "Access to runtime observations was denied.",
 			"diag.runtime.http": "Could not read runtime observations (HTTP {status}).",
@@ -5634,6 +5636,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const tally = located ? tallyPatches(patchRowsOf(s)) : { applied: 0, pending: 0, unmatched: 0, skipped: 0, total: 0 };
 			const total = tally.total;
 			const applied = tally.applied;
+			const patchCoverage = located && total > 0 ? Math.round(applied / total * 100) : null;
 			const job = s && s.apply_progress;
 			const jobOn = Boolean(patchBusy || uninstallBusy || (job && job.active));
 			const jobSteps = FLOW_STEPS[(job && job.kind) || "apply"] || FLOW_STEPS.apply;
@@ -5763,10 +5766,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					!updateBusy && lastReceipt ? h(UpdateRecoveryPanel, { receipt: lastReceipt, unavailable: progressUnavailable }) : null,
 
 				)),
-				onNavigate ? cleanPane(["overview"], h(CleanOverview, {
+				onNavigate ? cleanPane(["maintenance"], h(CleanOverview, {
 					state: s, receipt: lastReceipt, progressUnavailable, applicationFailed: Boolean(job?.error), onNavigate,
 				})) : null,
-				cleanPane(["overview", "maintenance"], s ? h("div", { className: "dshp-metrics" },
+				cleanPane(["patches", "maintenance"], s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
 						h("span", null, !located ? (patchesLost ? t("metric.lost") : (sealedReady ? t("metric.sealed") : t("metric.unlocated"))) : (metricNotes.length ? metricNotes.join(" · ") : t("metric.purged"))),
@@ -5790,7 +5793,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 				)),
-				cleanPane(["overview"], h("div", { className: "dshp-row", style: { margin: "8px 0 10px" } },
+				cleanPane(["patches"], h("div", { className: "dshp-clean-progress" }, h("span", null, t("clean.progress")), h("b", null, patchCoverage === null ? "—" : patchCoverage + "%")),
+					h("div", { className: "dshp-bar", role: "progressbar", "aria-label": t("clean.progress"), "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": patchCoverage === null ? undefined : patchCoverage }, h("i", { style: { transform: "scaleX(" + (patchCoverage === null ? 0 : patchCoverage / 100) + ")" } }))),
+				cleanPane(["patches"], h("div", { className: "dshp-row", style: { margin: "8px 0 10px" } },
 					h("button", { type: "button", className: "dshp-btn",
 						onClick: () => {
 							setCleanGuideOpen((v) => !v);
@@ -5808,7 +5813,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				cleanGuideOpen ? h("div", null,
 					cleanGuideError ? h("div", { className: "dshp-notice is-error" }, cleanGuideError) : null,
 					h("pre", { className: "dshp-guide-doc" }, cleanGuideText || (cleanGuideError ? "" : "正在读取本地指南…"))) : null),
-				cleanPane(["overview", "patches", "maintenance"],
+				cleanPane(["patches", "maintenance"],
 					h("div", { className: "dshp-clean-progress-note", role: "status" }, "清洗操作：" + flowStatus),
 					flowVisible ? h(ApplyFlow, { progress: job, busy: patchBusy || uninstallBusy, t: t }) : null,
 					job && (job.error || (job.active && job.detail)) ? h("p", {
@@ -5830,7 +5835,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							+ " · 待应用 " + tally.pending + " · 未匹配 " + tally.unmatched + " · 跳过 " + tally.skipped
 							: "磁盘补丁：待检测"),
 				),
-				cleanPane(["overview", "patches", "maintenance"], h("div", { className: "dshp-row dshp-clean-actions", style: { margin: "12px 0" } },
+				cleanPane(["patches", "maintenance"], h("div", { className: "dshp-row dshp-clean-actions", style: { margin: "12px 0" } },
 					h(Btn, { kind: "primary", disabled: jobOn || updateBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 					h(Btn, { kind: "danger", disabled: jobOn || updateBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
 					h(Btn, { kind: "solid-danger", disabled: jobOn || updateBusy, onClick: () => setAskUninstall(true) }, uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")),
@@ -9104,7 +9109,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 		function SettingsRoot(props) {
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
 			const theme = props.theme || readTheme();
-			const [section, setSection] = useState("overview");
+			const [section, setSection] = useState("patches");
 			const [redteamExpanded, setRedteamExpanded] = useState(false);
 			const [diagnosticsPane, setDiagnosticsPane] = useState("health");
 			const [profilesVisited, setProfilesVisited] = useState(true);
@@ -9115,7 +9120,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
             const redteamButton = useRef(null);
 			const pendingFocus = useRef(null);
 			const navigate = (next) => {
-				let target = next;
+				let target = next === "overview" ? "patches" : next;
 				let changesPane = false;
 				if (next === "runtime") {
 					changesPane = diagnosticsPane !== "runtime";
@@ -9175,7 +9180,6 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 				);
 			}
 			const sections = [
-				{ id: "overview", title: "状态总览", description: "宿主、清洗进度与快捷操作" },
 				{ id: "patches", title: "补丁管理", description: "分类、筛选、检测与诊断" },
 				{ id: "prompt", title: "提示词管理", description: "通用、模型专属、局部、红队与主副方案统一管理" },
 				{ id: "enhance", title: "提示词增强", description: "破甲注入、下发预览、来源与历史" },

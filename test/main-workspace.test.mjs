@@ -32,7 +32,7 @@ test('regenerating the embedded redteam component does not overwrite the main wo
 })
 
 test('native clean workspace has separate navigation without discarding edits', () => {
-  assert.match(client, /const \[section, setSection\] = useState\("overview"\)/)
+  assert.match(client, /const \[section, setSection\] = useState\("patches"\)/)
   assert.match(client, /"aria-label": "清洗台功能导航"/)
   assert.match(client, /"aria-current": section === item.id \? "page" : undefined/)
   assert.match(client, /hidden: section === "rules" \|\| section === "skills" \|\| \(section === "prompt" && !redteamExpanded\)/)
@@ -47,9 +47,10 @@ test('native clean workspace has separate navigation without discarding edits', 
 test('clean pages reuse one state owner and keep hidden editors mounted', () => {
   assert.match(client, /h\(PurgifySection, \{ section, onNavigate: navigate \}\)/)
   assert.match(client, /function PurgifySection\(\{ section, onNavigate \} = \{\}\)/)
-  for (const id of ['overview', 'patches', 'prompt', 'servers', 'maintenance', 'rules', 'skills']) {
+  for (const id of ['patches', 'prompt', 'servers', 'maintenance', 'rules', 'skills']) {
     assert.ok(client.includes('{ id: "' + id + '", title:'))
   }
+  assert.ok(!client.includes('{ id: "overview", title:'), 'removed overview page must not come back as a nav item')
   const helper = client.match(/const cleanPane = ([\s\S]*?\}, \.\.\.children\));/)
   assert.ok(helper)
   const makePane = new Function('h', 'section', 'return (' + helper[1] + ')')
@@ -63,7 +64,7 @@ test('clean pages reuse one state owner and keep hidden editors mounted', () => 
   assert.match(client, /cleanPane\(\["patches"\], h\(PatchGroups/)
   assert.match(client, /cleanPane\(\["prompt"\], h\(InjectSwitchSection\)/)
   assert.match(client, /cleanPane\(\["maintenance"\], h\("div", \{ className: "dshp-rel"/)
-  assert.match(client, /cleanPane\(\["overview", "maintenance"\], s \? h\("div", \{ className: "dshp-metrics"/)
+  assert.match(client, /cleanPane\(\["patches", "maintenance"\], s \? h\("div", \{ className: "dshp-metrics"/)
 })
 
 test('closed legacy Dock does not mount duplicate forms or run hidden API effects', () => {
