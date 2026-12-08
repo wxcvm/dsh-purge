@@ -158,6 +158,45 @@
   -webkit-backdrop-filter:var(--ui-glass-blur);
 }
 
+/* Shared presentation only: do not change page ownership or actions. */
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) {
+  min-inline-size:0;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h2,h3,h4) {
+  margin-block:0 var(--ui-space-3);
+  line-height:var(--ui-leading-title);
+  color:var(--ui-text);
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > h2 {
+  font-size:var(--ui-text-title);
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h3,h4) {
+  font-size:var(--ui-text-section);
+  font-weight:600;
+}
+
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
+}
+
 /* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
    五个入口一行放不下时，按钮会互相压住（现场：知识库 / 技能库 / 情报 重叠）。
    允许换行 + 按钮自己截断，不靠父级 overflow 硬撑。 */

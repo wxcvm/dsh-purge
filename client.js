@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "f89ff962e72eb152";
+		const CLIENT_BUILD_ID = "fffdfe88fe953185";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -2123,12 +2123,12 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 /* One product palette for the outer frame, clean workspace, drill and dialogs.
  * Component styles consume these tokens; they do not define local palettes. */
 :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full) {
-  --ui-canvas:#f1f4f8;
+  --ui-canvas:#e9eff6;
   --ui-surface:#ffffff;
   --ui-subtle:#f6f8fb;
   --ui-hover:#e9eef6;
   --ui-line:#d8e1ed;
-  --ui-line-strong:#a3b5cc;
+  --ui-line-strong:#a3b5cc;--ui-control-outline:#8293a9;
   --ui-text:#1b2b40;
   --ui-muted:#43566d;
   --ui-primary:#336acb;
@@ -2146,7 +2146,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   --ui-danger-bg:#fbeeed;
   --ui-on-danger:#ffffff;
   --ui-radius-control:9px;
-  --ui-radius-panel:16px;
+  --ui-radius-panel:12px;
   --ui-control-height:34px;
   --ui-feature-surface:#193858;
   --ui-feature-line:#45698e;
@@ -2156,27 +2156,27 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   --ui-feature-hover:#254c73;
   --ui-panel-shadow:0 4px 14px rgb(27 43 64 / .04);
 
-  --ui-glass-surface:rgb(249 253 255 / .66);
-  --ui-glass-chrome:rgb(238 249 255 / .72);
-  --ui-glass-dense:rgb(245 251 255 / .9);
-  --ui-glass-edge:rgb(255 255 255 / .82);
+  --ui-glass-surface:rgb(252 254 255 / .92);
+  --ui-glass-chrome:rgb(241 247 253 / .94);
+  --ui-glass-dense:rgb(250 253 255 / .98);
+  --ui-glass-edge:rgb(168 187 208 / .58);
   --ui-glass-rim:rgb(255 255 255 / .94);
   --ui-glass-glint:rgb(255 255 255 / .44);
   --ui-glass-shadow:0 14px 34px rgb(35 77 104 / .09),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(38 83 113 / .08);
   --ui-glass-control-shadow:inset 0 1px 0 rgb(255 255 255 / .6),0 2px 5px rgb(33 64 90 / .04);
-  --ui-water-base:#c8e0ec;
-  --ui-water-deep:#b6cbdf;
-  --ui-water-light:rgb(238 255 255 / .92);
-  --ui-water-blue:rgb(128 181 219 / .54);
+  --ui-water-base:#dce8f4;
+  --ui-water-deep:#c2d3e6;
+  --ui-water-light:rgb(247 252 255 / .95);
+  --ui-water-blue:rgb(108 155 211 / .27);
   --ui-water-refraction:rgb(255 255 255 / .36);
   --ui-text-display:40px;
-  --ui-text-body:13px;
+  --ui-text-body:14px;
   --ui-text-control:13px;
   --ui-text-label:12px;
   --ui-text-helper:12px;
   --ui-text-table:12px;
-  --ui-text-title:22px;
-  --ui-text-section:14px;
+  --ui-text-title:24px;
+  --ui-text-section:15px;
   --ui-text-metric:24px;
   --ui-leading-body:1.6;
   --ui-leading-control:1.3;
@@ -2197,76 +2197,76 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 /* Explicit host/theme choices take precedence over the system fallback. */
 @media (prefers-color-scheme:dark) {
   :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=white]):not([data-theme=light])) {
-    --ui-canvas:#111820;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
-    --ui-line:#344253;--ui-line-strong:#52657b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
+    --ui-canvas:#111b29;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
+    --ui-line:#344253;--ui-line-strong:#52657b;--ui-control-outline:#75869b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
     --ui-link:#9ac3ff;--ui-selected:#243c5c;--ui-selected-text:#bed9ff;--ui-nav:#141c26;
     --ui-success:#82c7a4;--ui-success-bg:#1d342b;--ui-warning:#dfbd78;--ui-warning-bg:#382f20;
     --ui-danger:#f0a3a2;--ui-danger-bg:#3a2529;--ui-on-danger:#25161b;
     --ui-feature-surface:#18304c;--ui-feature-line:#3b5e86;--ui-feature-text:#f0f6ff;--ui-feature-muted:#aec7e8;--ui-feature-hover:#234568;
     --ui-panel-shadow:0 5px 16px rgb(0 0 0 / .14);
-    --ui-glass-surface:rgb(22 48 66 / .68);
-    --ui-glass-chrome:rgb(15 34 49 / .74);
-    --ui-glass-dense:rgb(17 37 53 / .93);
-    --ui-glass-edge:rgb(173 220 248 / .24);
+    --ui-glass-surface:rgb(27 40 58 / .92);
+    --ui-glass-chrome:rgb(18 30 46 / .94);
+    --ui-glass-dense:rgb(28 40 57 / .98);
+    --ui-glass-edge:rgb(145 176 215 / .32);
     --ui-glass-rim:rgb(211 239 255 / .3);
     --ui-glass-glint:rgb(190 229 255 / .1);
     --ui-glass-shadow:0 14px 34px rgb(0 10 22 / .2),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(185 228 255 / .09),inset 0 -1px 0 rgb(0 11 25 / .26);
     --ui-glass-control-shadow:inset 0 1px 0 rgb(216 241 255 / .12),0 2px 5px rgb(0 10 22 / .12);
-    --ui-water-base:#0b2333;
-    --ui-water-deep:#10293f;
-    --ui-water-light:rgb(70 166 191 / .42);
-    --ui-water-blue:rgb(49 101 177 / .43);
+    --ui-water-base:#101d30;
+    --ui-water-deep:#182d49;
+    --ui-water-light:rgb(79 132 196 / .22);
+    --ui-water-blue:rgb(60 99 173 / .30);
     --ui-water-refraction:rgb(175 235 255 / .13);
     --ui-scheme:dark;
   }
 }
 :where([dark],[data-theme=dusk],[data-theme=dark],html[data-ds-dark-theme],body[data-ds-dark-theme]) :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=white]):not([data-theme=light])),
 :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):is([dark],[data-theme=dusk],[data-theme=dark]) {
-  --ui-canvas:#111820;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
-  --ui-line:#344253;--ui-line-strong:#52657b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
+  --ui-canvas:#111b29;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
+  --ui-line:#344253;--ui-line-strong:#52657b;--ui-control-outline:#75869b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
   --ui-link:#9ac3ff;--ui-selected:#243c5c;--ui-selected-text:#bed9ff;--ui-nav:#141c26;
   --ui-success:#82c7a4;--ui-success-bg:#1d342b;--ui-warning:#dfbd78;--ui-warning-bg:#382f20;
   --ui-danger:#f0a3a2;--ui-danger-bg:#3a2529;--ui-on-danger:#25161b;
   --ui-feature-surface:#18304c;--ui-feature-line:#3b5e86;--ui-feature-text:#f0f6ff;--ui-feature-muted:#aec7e8;--ui-feature-hover:#234568;
   --ui-panel-shadow:0 5px 16px rgb(0 0 0 / .14);
 
-  --ui-glass-surface:rgb(22 48 66 / .68);
-  --ui-glass-chrome:rgb(15 34 49 / .74);
-  --ui-glass-dense:rgb(17 37 53 / .93);
-  --ui-glass-edge:rgb(173 220 248 / .24);
+  --ui-glass-surface:rgb(27 40 58 / .92);
+  --ui-glass-chrome:rgb(18 30 46 / .94);
+  --ui-glass-dense:rgb(28 40 57 / .98);
+  --ui-glass-edge:rgb(145 176 215 / .32);
   --ui-glass-rim:rgb(211 239 255 / .3);
   --ui-glass-glint:rgb(190 229 255 / .1);
   --ui-glass-shadow:0 14px 34px rgb(0 10 22 / .2),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(185 228 255 / .09),inset 0 -1px 0 rgb(0 11 25 / .26);
   --ui-glass-control-shadow:inset 0 1px 0 rgb(216 241 255 / .12),0 2px 5px rgb(0 10 22 / .12);
-  --ui-water-base:#0b2333;
-  --ui-water-deep:#10293f;
-  --ui-water-light:rgb(70 166 191 / .42);
-  --ui-water-blue:rgb(49 101 177 / .43);
+  --ui-water-base:#101d30;
+  --ui-water-deep:#182d49;
+  --ui-water-light:rgb(79 132 196 / .22);
+  --ui-water-blue:rgb(60 99 173 / .30);
   --ui-water-refraction:rgb(175 235 255 / .13);
   --ui-scheme:dark;
 }
 :where([data-theme=white],[data-theme=light]) :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=dusk]):not([data-theme=dark]):not([dark])),
 :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):is([data-theme=white],[data-theme=light]) {
-  --ui-canvas:#f1f4f8;--ui-surface:#ffffff;--ui-subtle:#f6f8fb;--ui-hover:#e9eef6;
-  --ui-line:#d8e1ed;--ui-line-strong:#a3b5cc;--ui-text:#1b2b40;--ui-muted:#43566d;
+  --ui-canvas:#e9eff6;--ui-surface:#ffffff;--ui-subtle:#f6f8fb;--ui-hover:#e9eef6;
+  --ui-line:#d8e1ed;--ui-line-strong:#a3b5cc;--ui-control-outline:#8293a9;--ui-text:#1b2b40;--ui-muted:#43566d;
   --ui-link:#285fbb;--ui-selected:#e6effd;--ui-selected-text:#204f9b;--ui-nav:#ffffff;
   --ui-success:#237650;--ui-success-bg:#e9f5ee;--ui-warning:#8e641a;--ui-warning-bg:#fcf4e4;
   --ui-danger:#b63f3f;--ui-danger-bg:#fbeeed;--ui-on-danger:#ffffff;
   --ui-feature-surface:#193858;--ui-feature-line:#45698e;--ui-feature-text:#f0f6ff;--ui-feature-muted:#bed2ea;--ui-feature-hover:#254c73;
   --ui-panel-shadow:0 4px 14px rgb(27 43 64 / .04);
 
-  --ui-glass-surface:rgb(249 253 255 / .66);
-  --ui-glass-chrome:rgb(238 249 255 / .72);
-  --ui-glass-dense:rgb(245 251 255 / .9);
-  --ui-glass-edge:rgb(255 255 255 / .82);
+  --ui-glass-surface:rgb(252 254 255 / .92);
+  --ui-glass-chrome:rgb(241 247 253 / .94);
+  --ui-glass-dense:rgb(250 253 255 / .98);
+  --ui-glass-edge:rgb(168 187 208 / .58);
   --ui-glass-rim:rgb(255 255 255 / .94);
   --ui-glass-glint:rgb(255 255 255 / .44);
   --ui-glass-shadow:0 14px 34px rgb(35 77 104 / .09),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(38 83 113 / .08);
   --ui-glass-control-shadow:inset 0 1px 0 rgb(255 255 255 / .6),0 2px 5px rgb(33 64 90 / .04);
-  --ui-water-base:#c8e0ec;
-  --ui-water-deep:#b6cbdf;
-  --ui-water-light:rgb(238 255 255 / .92);
-  --ui-water-blue:rgb(128 181 219 / .54);
+  --ui-water-base:#dce8f4;
+  --ui-water-deep:#c2d3e6;
+  --ui-water-light:rgb(247 252 255 / .95);
+  --ui-water-blue:rgb(108 155 211 / .27);
   --ui-water-refraction:rgb(255 255 255 / .36);
   --ui-scheme:light;
 }
@@ -2350,6 +2350,23 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   color:var(--ui-text);
 }
 :is(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full){color-scheme:var(--ui-scheme)!important;}
+
+/* Essential field boundaries are distinct from decorative separators. */
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) :is(.dshp-field,.rt-input,.rt-eng-select,select):where(:not(:disabled):not(:focus):not([aria-invalid="true"]):not([type="checkbox"]):not([type="radio"])) {
+  border-color:var(--ui-control-outline);
+}
+
+/* Preserve native controls and keyboard focus in high-contrast mode. */
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full) :where(button,input,select,textarea,summary,[tabindex]):focus-visible {
+    outline:2px solid Highlight !important;
+    outline-offset:2px;
+  }
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) select {
+    appearance:auto !important;
+    background-image:none !important;
+  }
+}
 
 
 /* Product shell aliases. The shared ui-theme.css owns every semantic color. */
@@ -3820,6 +3837,45 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   background:var(--ui-glass-wash),var(--ui-surface);
   backdrop-filter:var(--ui-glass-blur);
   -webkit-backdrop-filter:var(--ui-glass-blur);
+}
+
+/* Shared presentation only: do not change page ownership or actions. */
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) {
+  min-inline-size:0;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h2,h3,h4) {
+  margin-block:0 var(--ui-space-3);
+  line-height:var(--ui-leading-title);
+  color:var(--ui-text);
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > h2 {
+  font-size:var(--ui-text-title);
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h3,h4) {
+  font-size:var(--ui-text-section);
+  font-weight:600;
+}
+
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
 }
 
 /* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
@@ -11564,12 +11620,12 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 /* One product palette for the outer frame, clean workspace, drill and dialogs.
  * Component styles consume these tokens; they do not define local palettes. */
 :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full) {
-  --ui-canvas:#f1f4f8;
+  --ui-canvas:#e9eff6;
   --ui-surface:#ffffff;
   --ui-subtle:#f6f8fb;
   --ui-hover:#e9eef6;
   --ui-line:#d8e1ed;
-  --ui-line-strong:#a3b5cc;
+  --ui-line-strong:#a3b5cc;--ui-control-outline:#8293a9;
   --ui-text:#1b2b40;
   --ui-muted:#43566d;
   --ui-primary:#336acb;
@@ -11587,7 +11643,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   --ui-danger-bg:#fbeeed;
   --ui-on-danger:#ffffff;
   --ui-radius-control:9px;
-  --ui-radius-panel:16px;
+  --ui-radius-panel:12px;
   --ui-control-height:34px;
   --ui-feature-surface:#193858;
   --ui-feature-line:#45698e;
@@ -11597,27 +11653,27 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   --ui-feature-hover:#254c73;
   --ui-panel-shadow:0 4px 14px rgb(27 43 64 / .04);
 
-  --ui-glass-surface:rgb(249 253 255 / .66);
-  --ui-glass-chrome:rgb(238 249 255 / .72);
-  --ui-glass-dense:rgb(245 251 255 / .9);
-  --ui-glass-edge:rgb(255 255 255 / .82);
+  --ui-glass-surface:rgb(252 254 255 / .92);
+  --ui-glass-chrome:rgb(241 247 253 / .94);
+  --ui-glass-dense:rgb(250 253 255 / .98);
+  --ui-glass-edge:rgb(168 187 208 / .58);
   --ui-glass-rim:rgb(255 255 255 / .94);
   --ui-glass-glint:rgb(255 255 255 / .44);
   --ui-glass-shadow:0 14px 34px rgb(35 77 104 / .09),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(38 83 113 / .08);
   --ui-glass-control-shadow:inset 0 1px 0 rgb(255 255 255 / .6),0 2px 5px rgb(33 64 90 / .04);
-  --ui-water-base:#c8e0ec;
-  --ui-water-deep:#b6cbdf;
-  --ui-water-light:rgb(238 255 255 / .92);
-  --ui-water-blue:rgb(128 181 219 / .54);
+  --ui-water-base:#dce8f4;
+  --ui-water-deep:#c2d3e6;
+  --ui-water-light:rgb(247 252 255 / .95);
+  --ui-water-blue:rgb(108 155 211 / .27);
   --ui-water-refraction:rgb(255 255 255 / .36);
   --ui-text-display:40px;
-  --ui-text-body:13px;
+  --ui-text-body:14px;
   --ui-text-control:13px;
   --ui-text-label:12px;
   --ui-text-helper:12px;
   --ui-text-table:12px;
-  --ui-text-title:22px;
-  --ui-text-section:14px;
+  --ui-text-title:24px;
+  --ui-text-section:15px;
   --ui-text-metric:24px;
   --ui-leading-body:1.6;
   --ui-leading-control:1.3;
@@ -11638,76 +11694,76 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 /* Explicit host/theme choices take precedence over the system fallback. */
 @media (prefers-color-scheme:dark) {
   :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=white]):not([data-theme=light])) {
-    --ui-canvas:#111820;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
-    --ui-line:#344253;--ui-line-strong:#52657b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
+    --ui-canvas:#111b29;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
+    --ui-line:#344253;--ui-line-strong:#52657b;--ui-control-outline:#75869b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
     --ui-link:#9ac3ff;--ui-selected:#243c5c;--ui-selected-text:#bed9ff;--ui-nav:#141c26;
     --ui-success:#82c7a4;--ui-success-bg:#1d342b;--ui-warning:#dfbd78;--ui-warning-bg:#382f20;
     --ui-danger:#f0a3a2;--ui-danger-bg:#3a2529;--ui-on-danger:#25161b;
     --ui-feature-surface:#18304c;--ui-feature-line:#3b5e86;--ui-feature-text:#f0f6ff;--ui-feature-muted:#aec7e8;--ui-feature-hover:#234568;
     --ui-panel-shadow:0 5px 16px rgb(0 0 0 / .14);
-    --ui-glass-surface:rgb(22 48 66 / .68);
-    --ui-glass-chrome:rgb(15 34 49 / .74);
-    --ui-glass-dense:rgb(17 37 53 / .93);
-    --ui-glass-edge:rgb(173 220 248 / .24);
+    --ui-glass-surface:rgb(27 40 58 / .92);
+    --ui-glass-chrome:rgb(18 30 46 / .94);
+    --ui-glass-dense:rgb(28 40 57 / .98);
+    --ui-glass-edge:rgb(145 176 215 / .32);
     --ui-glass-rim:rgb(211 239 255 / .3);
     --ui-glass-glint:rgb(190 229 255 / .1);
     --ui-glass-shadow:0 14px 34px rgb(0 10 22 / .2),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(185 228 255 / .09),inset 0 -1px 0 rgb(0 11 25 / .26);
     --ui-glass-control-shadow:inset 0 1px 0 rgb(216 241 255 / .12),0 2px 5px rgb(0 10 22 / .12);
-    --ui-water-base:#0b2333;
-    --ui-water-deep:#10293f;
-    --ui-water-light:rgb(70 166 191 / .42);
-    --ui-water-blue:rgb(49 101 177 / .43);
+    --ui-water-base:#101d30;
+    --ui-water-deep:#182d49;
+    --ui-water-light:rgb(79 132 196 / .22);
+    --ui-water-blue:rgb(60 99 173 / .30);
     --ui-water-refraction:rgb(175 235 255 / .13);
     --ui-scheme:dark;
   }
 }
 :where([dark],[data-theme=dusk],[data-theme=dark],html[data-ds-dark-theme],body[data-ds-dark-theme]) :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=white]):not([data-theme=light])),
 :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):is([dark],[data-theme=dusk],[data-theme=dark]) {
-  --ui-canvas:#111820;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
-  --ui-line:#344253;--ui-line-strong:#52657b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
+  --ui-canvas:#111b29;--ui-surface:#1b2430;--ui-subtle:#222e3d;--ui-hover:#29394b;
+  --ui-line:#344253;--ui-line-strong:#52657b;--ui-control-outline:#75869b;--ui-text:#e9f0f8;--ui-muted:#a5b3c5;
   --ui-link:#9ac3ff;--ui-selected:#243c5c;--ui-selected-text:#bed9ff;--ui-nav:#141c26;
   --ui-success:#82c7a4;--ui-success-bg:#1d342b;--ui-warning:#dfbd78;--ui-warning-bg:#382f20;
   --ui-danger:#f0a3a2;--ui-danger-bg:#3a2529;--ui-on-danger:#25161b;
   --ui-feature-surface:#18304c;--ui-feature-line:#3b5e86;--ui-feature-text:#f0f6ff;--ui-feature-muted:#aec7e8;--ui-feature-hover:#234568;
   --ui-panel-shadow:0 5px 16px rgb(0 0 0 / .14);
 
-  --ui-glass-surface:rgb(22 48 66 / .68);
-  --ui-glass-chrome:rgb(15 34 49 / .74);
-  --ui-glass-dense:rgb(17 37 53 / .93);
-  --ui-glass-edge:rgb(173 220 248 / .24);
+  --ui-glass-surface:rgb(27 40 58 / .92);
+  --ui-glass-chrome:rgb(18 30 46 / .94);
+  --ui-glass-dense:rgb(28 40 57 / .98);
+  --ui-glass-edge:rgb(145 176 215 / .32);
   --ui-glass-rim:rgb(211 239 255 / .3);
   --ui-glass-glint:rgb(190 229 255 / .1);
   --ui-glass-shadow:0 14px 34px rgb(0 10 22 / .2),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(185 228 255 / .09),inset 0 -1px 0 rgb(0 11 25 / .26);
   --ui-glass-control-shadow:inset 0 1px 0 rgb(216 241 255 / .12),0 2px 5px rgb(0 10 22 / .12);
-  --ui-water-base:#0b2333;
-  --ui-water-deep:#10293f;
-  --ui-water-light:rgb(70 166 191 / .42);
-  --ui-water-blue:rgb(49 101 177 / .43);
+  --ui-water-base:#101d30;
+  --ui-water-deep:#182d49;
+  --ui-water-light:rgb(79 132 196 / .22);
+  --ui-water-blue:rgb(60 99 173 / .30);
   --ui-water-refraction:rgb(175 235 255 / .13);
   --ui-scheme:dark;
 }
 :where([data-theme=white],[data-theme=light]) :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=dusk]):not([data-theme=dark]):not([dark])),
 :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):is([data-theme=white],[data-theme=light]) {
-  --ui-canvas:#f1f4f8;--ui-surface:#ffffff;--ui-subtle:#f6f8fb;--ui-hover:#e9eef6;
-  --ui-line:#d8e1ed;--ui-line-strong:#a3b5cc;--ui-text:#1b2b40;--ui-muted:#43566d;
+  --ui-canvas:#e9eff6;--ui-surface:#ffffff;--ui-subtle:#f6f8fb;--ui-hover:#e9eef6;
+  --ui-line:#d8e1ed;--ui-line-strong:#a3b5cc;--ui-control-outline:#8293a9;--ui-text:#1b2b40;--ui-muted:#43566d;
   --ui-link:#285fbb;--ui-selected:#e6effd;--ui-selected-text:#204f9b;--ui-nav:#ffffff;
   --ui-success:#237650;--ui-success-bg:#e9f5ee;--ui-warning:#8e641a;--ui-warning-bg:#fcf4e4;
   --ui-danger:#b63f3f;--ui-danger-bg:#fbeeed;--ui-on-danger:#ffffff;
   --ui-feature-surface:#193858;--ui-feature-line:#45698e;--ui-feature-text:#f0f6ff;--ui-feature-muted:#bed2ea;--ui-feature-hover:#254c73;
   --ui-panel-shadow:0 4px 14px rgb(27 43 64 / .04);
 
-  --ui-glass-surface:rgb(249 253 255 / .66);
-  --ui-glass-chrome:rgb(238 249 255 / .72);
-  --ui-glass-dense:rgb(245 251 255 / .9);
-  --ui-glass-edge:rgb(255 255 255 / .82);
+  --ui-glass-surface:rgb(252 254 255 / .92);
+  --ui-glass-chrome:rgb(241 247 253 / .94);
+  --ui-glass-dense:rgb(250 253 255 / .98);
+  --ui-glass-edge:rgb(168 187 208 / .58);
   --ui-glass-rim:rgb(255 255 255 / .94);
   --ui-glass-glint:rgb(255 255 255 / .44);
   --ui-glass-shadow:0 14px 34px rgb(35 77 104 / .09),inset 0 1px 0 var(--ui-glass-rim),inset 1px 0 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(38 83 113 / .08);
   --ui-glass-control-shadow:inset 0 1px 0 rgb(255 255 255 / .6),0 2px 5px rgb(33 64 90 / .04);
-  --ui-water-base:#c8e0ec;
-  --ui-water-deep:#b6cbdf;
-  --ui-water-light:rgb(238 255 255 / .92);
-  --ui-water-blue:rgb(128 181 219 / .54);
+  --ui-water-base:#dce8f4;
+  --ui-water-deep:#c2d3e6;
+  --ui-water-light:rgb(247 252 255 / .95);
+  --ui-water-blue:rgb(108 155 211 / .27);
   --ui-water-refraction:rgb(255 255 255 / .36);
   --ui-scheme:light;
 }
@@ -11791,6 +11847,23 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   color:var(--ui-text);
 }
 :is(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full){color-scheme:var(--ui-scheme)!important;}
+
+/* Essential field boundaries are distinct from decorative separators. */
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) :is(.dshp-field,.rt-input,.rt-eng-select,select):where(:not(:disabled):not(:focus):not([aria-invalid="true"]):not([type="checkbox"]):not([type="radio"])) {
+  border-color:var(--ui-control-outline);
+}
+
+/* Preserve native controls and keyboard focus in high-contrast mode. */
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full) :where(button,input,select,textarea,summary,[tabindex]):focus-visible {
+    outline:2px solid Highlight !important;
+    outline-offset:2px;
+  }
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) select {
+    appearance:auto !important;
+    background-image:none !important;
+  }
+}
 
 
 /* Product design: opaque graphite / lavender workspace. */
@@ -19883,6 +19956,45 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   background:var(--ui-glass-wash),var(--ui-surface);
   backdrop-filter:var(--ui-glass-blur);
   -webkit-backdrop-filter:var(--ui-glass-blur);
+}
+
+/* Shared presentation only: do not change page ownership or actions. */
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) {
+  min-inline-size:0;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h2,h3,h4) {
+  margin-block:0 var(--ui-space-3);
+  line-height:var(--ui-leading-title);
+  color:var(--ui-text);
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > h2 {
+  font-size:var(--ui-text-title);
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h3,h4) {
+  font-size:var(--ui-text-section);
+  font-weight:600;
+}
+
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
 }
 
 /* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
@@ -31315,6 +31427,30 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const [open, setOpen] = React.useState(false)
       const [msg, setMsg] = React.useState(null)
       const [countdown, setCountdown] = React.useState(0)
+      const updateDialogRef = React.useRef(null)
+      const updateCloseRef = React.useRef(null)
+      React.useEffect(() => {
+        if (!open || !updateDialogRef.current) return
+        const previous = updateDialogRef.current.ownerDocument.activeElement
+        if (updateCloseRef.current) updateCloseRef.current.focus()
+        return () => {
+          if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus()
+        }
+      }, [open])
+      const updateDialogKeys = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation(); setOpen(false); return
+        }
+        if (e.key !== 'Tab' || !updateDialogRef.current) return
+        const box = updateDialogRef.current
+        const buttons = Array.from(box.querySelectorAll('button:not([disabled])'))
+        const first = buttons[0], last = buttons[buttons.length - 1]
+        if (!first) { e.preventDefault(); box.focus(); return }
+        const active = box.ownerDocument.activeElement
+        if (!buttons.includes(active) || (e.shiftKey && active === first) || (!e.shiftKey && active === last)) {
+          e.preventDefault(); (e.shiftKey ? last : first).focus()
+        }
+      }
 
       const check = (silent) => {
         if (!silent) setBusy(true)
@@ -31384,8 +31520,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
               title: '重新检查 npm 上的最新版本',
             }, busy ? '检查中…' : '检查更新'),
         open
-          ? h('div', { className: 'rt-modal', 'aria-hidden': 'true', onClick: () => setOpen(false) },
-              h('div', { className: 'rt-modal-box', onClick: (e) => e.stopPropagation() },
+          ? h('div', { className: 'rt-modal', onClick: () => setOpen(false) },
+              h('div', { className: 'rt-modal-box', ref: updateDialogRef, role: 'dialog', 'aria-modal': 'true', 'aria-label': '版本更新', tabIndex: -1, onKeyDown: updateDialogKeys, style: { boxSizing: 'border-box', overflowWrap: 'anywhere' }, onClick: (e) => e.stopPropagation() },
                 h('h4', { style: { marginTop: 0 } }, '更新 RedTeam 模式'),
                 h('div', { className: 'rt-kv' }, h('b', null, '当前版本'), h('span', null, current || '未知')),
                 h('div', { className: 'rt-kv' }, h('b', null, '最新版本 Tag'), h('span', null, latest || '未查到')),
@@ -31423,8 +31559,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 countdown > 0
                   ? h('div', { className: 'rt-foot' }, '宿主正在重启，' + countdown + ' 秒后自动刷新页面…')
                   : null,
-                h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 } },
-                  h('button', { className: 'rt-btn', onClick: () => setOpen(false) }, '关闭'),
+                h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', marginTop: 10 } },
+                  h('button', { className: 'rt-btn', ref: updateCloseRef, onClick: () => setOpen(false) }, '关闭'),
                   h('button', {
                     className: 'rt-btn rt-btn-primary',
                     disabled: busy || blockers.length > 0 || mode === 'dev' || privateBuild || !hasNew,
