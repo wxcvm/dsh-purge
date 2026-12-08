@@ -72,3 +72,30 @@ test('multiple conflicting identities are counted separately', () => {
     { index: 3, code: 'conflicting_declaration' },
   ])
 })
+
+test('mixed known declarations and unknown rows retain partial information', () => {
+  const result = summarize([row('a', 'cdn'), row('b', 'reverse_proxy'), row('c', 'unknown')])
+  assert.equal(result.classification, 'unknown')
+  assert.deepEqual(result.declaredKinds, ['cdn', 'reverse_proxy'])
+  assert.deepEqual(result.counts, { records: 3, distinctIds: 3, unknown: 1, conflicts: 0 })
+  assert.equal(result.incomplete, true)
+})
+test('distinct declared components do not imply their connection order', () => {
+  const records = [row('component-a', 'cdn'), row('component-b', 'load_balancer'), row('component-c', 'reverse_proxy')]
+  assert.deepEqual(summarize(records), summarize([...records].reverse()))
+  assert.equal(summarize(records).classification, 'mixed')
+})
+test('sparse and invalid rows cannot inflate distinct identities', () => {
+  const records = Array(3)
+  records[1] = row('a', 'direct')
+  const result = summarize(records)
+  assert.deepEqual(result.counts, { records: 3, distinctIds: 1, unknown: 0, conflicts: 0 })
+  assert.deepEqual(result.issues, [{ index: 0, code: 'invalid_declaration' }, { index: 2, code: 'invalid_declaration' }])
+  assert.equal(result.classification, 'unknown')
+})
+test('special and case-sensitive identifiers remain distinct', () => {
+  const result = summarize(['__proto__', 'constructor', 'A', 'a'].map(id => row(id, 'direct')))
+  assert.equal(result.counts.distinctIds, 4)
+  assert.equal(result.classification, 'direct')
+  assert.deepEqual(result.issues, [])
+})
