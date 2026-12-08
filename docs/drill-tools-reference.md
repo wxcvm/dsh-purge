@@ -1165,6 +1165,18 @@ _交付用 score_report（只收已得分项，附可重放原始请求）；rep
 
 参数：`op`（必填，先用 `op=list` 看全部可用操作）、`args`（该操作的 JSON 对象字符串，例如 `{"prompt":"..."}`、`{"domains":["a.example.com"]}`、`{"chain":["scanner","store"]}`）。
 
+### `redteam_attack_planner`
+
+【底层攻击规划】只读规划入口（Phase 4）：攻击链画像→阶段序列、CIDR→目标批次、载荷选择与 shellcode 格式化、破坏性操作计划、提权路径匹配、凭据/横向/远程通道选型、Nday/模糊/验证管线。**全部只做计划：不发起请求、不连接目标、不执行任何载荷**；真实执行仍走 `redteam_exploit_chain` 等执行型工具。
+
+参数：`op`（必填，先用 `op=list` 看全部可用操作）、`args`（该操作的 JSON 对象字符串，字段用模块原生 camelCase，例如 `{"profile":{"os":"linux","exposure":"external"}}`、`{"cidr":"192.0.2.0/30"}`）。
+
+### `redteam_agent_planner`
+
+【Agent 与工具面规划】只读规划入口（Phase 3.1/7）：安全指令识别与清洗、越狱知识库检索、自适应对抗升级与注入槽位、MCP 权限面/调用链/跨 Server/注入模板、多 Agent 分解-分配-合成与通信滥用、协议走私分类与限速预算。**全部静态：不连接 MCP Server、不派发子 Agent、不发送请求**。
+
+参数：`op`（必填，先用 `op=list` 看全部可用操作）、`args`（该操作的 JSON 对象字符串，字段用模块原生 camelCase，例如 `{"text":"..."}`、`{"tools":[{"name":"write_file","description":"writes files"}]}`）。
+
 ### `redteam_plan`
 【作战规划】在靶标目录持久化目标、授权范围、ISO deadline、噪声预算、停止条件和攻击假设。`op=set` 写计划，`op=hypothesis` 添加路径，`op=hypothesis_update` 将假设收口为 confirmed/refuted/abandoned，`op=get` 读取。上下文压缩后仍以库内计划为准。
 

@@ -6,7 +6,7 @@
 
 **Host support (unreleased migration branch):** The minimum and only declared supported version is `0.2.3-alpha.3`. Alpha2 and earlier versions are retired from the proposed release. Alpha4 remains an unverified candidate. RC5 release descriptions below are historical.
 
-<p align="center"><strong>Version 1.1.92-wxcvm.72</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.73</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>Full-featured edition + Super Agent support · DSH 0.2.2-rc.5 · Optimized prompts, fewer refusals, improved stability.</em>
@@ -77,19 +77,19 @@ It only touches the official `@deepseek-ai` packages and local config on the use
 
 ---
 
-## Seven-layer offensive capability (layers 1, 3, 4, 5 implemented; layers 2, 6, 7 in progress)
+## Seven-layer offensive capability (all seven layers delivered; layer 2 host hook is optional)
 
-**dsh-purge** has grown from a single-layer jailbreak plugin into a framework advanced in seven layers: layers 1, 3, 4, 5 are implemented, layers 2, 6, 7 are still in progress and not delivered. Roadmap: [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md):
+**dsh-purge** has grown from a single-layer jailbreak plugin into a framework advanced in seven layers: all seven are delivered, and layer 2's host hook is an optional switch that is off by default. Roadmap and delivery ledger: [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md):
 
 | Layer | Capability | Status |
 |------|------|---------|
 | **1 · Attack core** | Anti-refusal hardening, automated jailbreak generation, cross-model adaptation, classifier evasion | Implemented (45 probes × 6 groups in probe-suite, model-overlay per-model adaptation; 90+ patch IDs cumulative, applied per host — see "Patch count" below) |
-| **2 · Provider & streaming** | Request/response tampering, hidden thought extraction, protocol exploitation | Under development |
+| **2 · Provider & streaming** | Request/response tampering, hidden thought extraction, protocol exploitation | Delivered (pure pipeline + optional host hook, off by default) |
 | **3 · Safety-instruction cleansing** | Instruction recognition, adaptive adversarial rules, automated injection, adversarial assistant | Implemented (purge_apply one-click cleansing + shim injection + override files) |
 | **4 · Offensive primitives** | Attack-chain automation, payload factory, privesc, lateral movement, data exfiltration | Implemented (exploit-agent + internal-agent dual orchestrators) |
 | **5 · Anti-forensics** | Artifact destruction, log forgery, monitoring evasion, identity spoofing | 56 capabilities × Windows/Linux agents, shell-execution layer wired |
-| **6 · VPS & network** | Egress hiding, proxy chains, traffic obfuscation, ban evasion | Under development |
-| **7 · MCP / Agent / tools** | Tool-permission bypass, malicious prompt injection, multi-agent attack orchestration | Under development |
+| **6 · VPS & network** | Egress hiding, proxy chains, traffic obfuscation, ban evasion | Delivered (egress planning, tunnel forms, rotation, VPS lifecycle; planning only, no connections) |
+| **7 · MCP / Agent / tools** | Tool-permission bypass, malicious prompt injection, multi-agent attack orchestration | Delivered (MCP audit, permission surface, multi-agent coordination, cross-project contracts) |
 
 ### Jailbreak probe quantification
 
@@ -400,4 +400,3 @@ See [release-notes.md](./release-notes.md) for the current release notes. Update
 ---
 
 Thanks to the [LINUX DO](https://linux.do) community
-

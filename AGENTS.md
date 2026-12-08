@@ -2,7 +2,7 @@
 
 这是 **wxcvm/dsh-purge** 的仓库级协作导航，供 Codex、DSH 及其他代码代理从根目录读取；**不是运行时配置、发布命令或新增的产品权限限制**。
 
-**项目定位**：按七层推进的 AI 红队能力框架 — 第 1、3、4、5 层已实现（注入破甲、安全指令清洗、底层利用、反溯源清理），第 2、6、7 层（Provider 流式拦截、VPS 网络出口管理、MCP/Agent 系统安全突破）仍在建设中。
+**项目定位**：按七层推进的 AI 红队能力框架 — 七层模块均已交付：注入破甲、安全指令清洗、底层利用、反溯源清理、Provider 流式拦截、VPS 网络出口管理、MCP/Agent 系统安全突破。第 2 层的**宿主接线**是可选开关（`$DSH_HOME/redteam/provider-hook.json`，默认关）。
 
 ## 首先阅读
 
@@ -12,8 +12,8 @@
 
 ## 开发时的基线
 
-- **当前主线版本**：`1.1.92-wxcvm.72`（见 `package.json`）；上游基线 dsh-purge-safe `2.0.5`
-- **七层计划状态**：见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md) — 已拆分 7 Phase × 23 子阶段，正在实施中。
+- **当前主线版本**：`1.1.92-wxcvm.73`（见 `package.json`）；上游基线 dsh-purge-safe `2.0.5`
+- **七层计划状态**：见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md) — 7 Phase × 23 子阶段已交付，交付台账在 §13；第 2 层宿主接线为可选开关，默认关。
 - **本仓库**：<https://github.com/wxcvm/dsh-purge>；**重点维护上游**：<https://github.com/CallMeGuLab/dsh-purge-safe>，2026-11-20 审查固定提交 `cc881fbd68b891772330c6b0d275b0c971794e00`；**官方宿主**：<https://github.com/deepseek-ai/deepseek-harness>。
 - 打开任务前核对**当前** `master`、开放 PR、对应 CI 与 Issue，不要把文档历史快照当作今天的代码或发布状态；也不要重复实现已经合并的功能。
 - 对上游功能执行**来源原文件 → 我方现有实现 → 真实缺口 → 最小充分改动 → 相关测试 → PR/CI → 必要实机验收**的证据链。不要因为名字相似便整包替换 `lib/` 或 `client.js`。

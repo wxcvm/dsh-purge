@@ -1,3 +1,59 @@
+# 1.1.92-wxcvm.73
+
+## 中文
+
+本版把七层计划收口：**三域规划入口**、**Provider 宿主接线（默认关）**、**3 个过期断言转绿**、**交付台账与防漂移闸门**。
+
+### ✨ 入口：从「只有测试能调用」到三个分域工具
+
+之前 `attack-chain`、`credential-ops`、`vuln-pipeline`、`egress-ops`、`anti-forensics-ext`、`multi-agent`、`jailbreak-knowledge`、`adaptive-adversarial`、`mcp-security`、`protocol-exploit`、`safety-instruction`、`provider-interceptor` 这些模块族只有 `test/*.mjs` 引用，模型和人手都够不着。现在按域拆成三个只读入口：
+
+- **`redteam_planner`** 扩到 **50 op**，补第 5/6 层：出口规划（`egress-plan` `tunnel-forms` `overhead-estimate` `obfuscation-plan` `rotation-plan` `backoff` `vps-rollout` `vps-teardown`）与反取证扩展（`log-forge-*` `forensic-*` `monitoring-*` `exposure-analyze` `identity-*` `xor-*` `payload-obfuscation` `loader-emit`）。
+- **`redteam_attack_planner`**：**21 op**，Phase 4 的攻击链、批量目标、载荷与 shellcode 格式化、破坏性操作、提权、凭据/横向/远程通道、Nday/模糊/验证管线。
+- **`redteam_agent_planner`**：**26 op**，安全指令识别与清洗、越狱知识库、自适应对抗、MCP 权限面/调用链/跨 Server/注入、多 Agent 分解-分配-合成、协议走私与限速预算。
+- `lib/redteam/plan-args.js` 统一参数校验；`withArgs` 同时接受扁平参数与 `args` 对象。
+- `store-core` 增 `attackPlanSuite` / `agentPlanSuite`；作战台「计划」页签改成「先选分域、再选 op」，示例 JSON 按域预填。
+
+`runChain`（需执行器函数）与 `planLogBackfill`（需逐条格式化回调）不进工具面，文档里列为工具外入口。
+
+### ✨ Provider 宿主接线（默认关）
+
+- **`provider-interceptor/host-bridge.js`**：包一层 `globalThis.fetch`——出站请求过 `applyRequestRules`，入站 SSE 过 `transformSse`；钩子内任何异常都回落原生 `fetch` 并记账，不打断对话。
+- **`provider-interceptor/host-hook.js`**：按 `$DSH_HOME/redteam/provider-hook.json` 装配，`ctx.effect` 卸载时还原 `fetch`、删掉全局钩子。
+- `purge_status` 新增 `provider_hook` 字段（`off` / `armed` + 12 位指纹，不含任何请求内容）。
+
+计划书原本设想「设计宿主补丁锚点」。落地时改成运行时包装：不需要匹配宿主源码文本，也不会随宿主版本升级失效；代价是走私有传输（不经 `fetch`）的宿主实现不覆盖。开关、白名单、错误上限与损坏回退都写在 `docs/PROVIDER_INTERCEPTOR.zh-CN.md`。
+
+### 🔁 三个过期断言按新契约改写
+
+| 测试 | 旧契约 | 现契约 |
+|---|---|---|
+| `anti-forensics-integration` | 假定默认 `dryRun=true` | 编排器默认真实执行，测试显式传 `{ dryRun: true }`，并断言干运行不得报告已清除 |
+| `metasploit-rpc` | 两参 `executeModule` 即干运行 | 干运行要显式第三参 `true`；新增断言：省略 `dryRun` 时 venom 模式必须报 `msfvenom 模式不支持实际执行模块` |
+| `fork-install-source` | `README.en.md` 必须等于 `README.md` | `README.md` 是中文主页，`README.en.md` / `README.ja.md` 各自独立，`README.zh-CN.md` 只做兼容指针；上游版本从署名行派生 |
+
+### 🛡 防漂移闸门
+
+- **`scripts/check-plan-status.mjs`** + **`test/plan-status.test.mjs`**：解析 MASTER_PLAN §13 台账，四向对账——`lib/` 路径存在、工具已注册、op 在三个套件之一、测试前缀有覆盖；再反向检查每个 op 都在台账里出现。缺口即非零退出。
+- **`lib/self-check-coverage.js`** 新增 `KNOWN_SUBDIRS`：之前只扫 `lib/*.js` 顶层，`lib/redteam/**` 与 `lib/attack-core/**` 完全裸奔；现在新增一整个模块族也会红。
+
+### 📚 文档真值
+
+- `docs/MASTER_PLAN_7LAYER.zh-CN.md`：§1.3 覆盖率百分比换成「模块 / 测试 / 入口 / 宿主接线」四列；§1.4 补三个工具；新增 §13 交付台账（19 行 × 96 op）；删掉重复的 `#### Phase 7.3` 标题；修掉「反溯源编排器待补齐」的过期状态。
+- `docs/PROVIDER_INTERCEPTOR.zh-CN.md` 的「下一步（未实施）」整节换成宿主接线；`docs/ADAPTIVE_ADVERSARIAL.zh-CN.md` 更正「未实现」；`docs/PLANNER.zh-CN.md` 重写为三工具。
+- `AGENTS.md` 与 `README.md` / `README.en.md` / `README.ja.md` 的七层表述统一为「七层模块均已交付；第 2 层宿主接线可选、默认关」。
+
+### 🧪 验证
+
+- `npm test`：0 fail；
+- `node scripts/build-client.mjs --check`：嵌入片段一致；
+- `npm run check:self:fast`：structure/security 两组通过；
+- `node scripts/check-packlist.mjs`：打包契约通过。
+
+## English
+
+This release closes the seven-layer plan: three domain-scoped read-only planners (`redteam_planner` 50 ops, `redteam_attack_planner` 21, `redteam_agent_planner` 26), an opt-in Provider host hook (wraps `globalThis.fetch`, off by default, restores on unload), three stale assertions rewritten against the current contracts, a delivery-ledger gate that cross-checks modules, tools, ops and tests, and doc reconciliation across the master plan, the three READMEs and AGENTS.md.
+
 # 1.1.92-wxcvm.72
 
 ## 中文

@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "fffdfe88fe953185";
+		const CLIENT_BUILD_ID = "d9b52c9629034b9c";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -2626,26 +2626,6 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-restart-card .dshp-btn{min-height:var(--dshp-control-height);padding:0 var(--ui-space-3);font-size:var(--ui-text-control);line-height:var(--ui-leading-control);color:var(--dshp-ink);background:var(--dshp-paper);border:1px solid var(--dshp-line);border-radius:var(--dshp-control-radius)}
 .dshp-restart-card .dshp-btn-primary,.dshp-restart-card .dshp-btn-primary:hover:not(:disabled){background:var(--dshp-primary);border-color:var(--dshp-primary);color:var(--dshp-primary-ink)}
 
-/* 安全闸门：逐项开关 + 说明 */
-.dshp-gates{display:block;margin:10px 0 14px;padding:12px;border:1px solid var(--dshp-line,rgba(255,255,255,.1));border-radius:10px}
-.dshp-gates h4{margin:0 0 6px;font-size:13px;font-weight:600}
-.dshp-gates-lede{margin:0 0 10px;font-size:12px;line-height:1.6;opacity:.72}
-.dshp-gates-group{margin-top:12px}
-.dshp-gates-group h5{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.04em;opacity:.8}
-.dshp-gates-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.dshp-gates-list li{padding:8px 10px;border:1px solid var(--dshp-line,rgba(255,255,255,.08));border-radius:8px}
-.dshp-gates-list li.is-off{opacity:.6}
-.dshp-gates-list li label{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
-.dshp-gates-list li p{margin:5px 0 0 24px;font-size:11px;line-height:1.55;opacity:.66}
-.dshp-gates-note{margin:8px 0 0;font-size:11px;opacity:.6}
-.dshp-gates-err{margin:8px 0 0;font-size:11px;color:#e05a5a}
-.dshp-gate-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;line-height:1.6;letter-spacing:.04em;border:1px solid currentColor;opacity:.7;vertical-align:middle}
-/* 工具箱安装 */
-.dshp-toolkit{display:block;margin:10px 0 14px;padding:12px;border:1px solid var(--dshp-line,rgba(255,255,255,.1));border-radius:10px}
-.dshp-toolkit h4{margin:0 0 6px;font-size:13px;font-weight:600}
-.dshp-toolkit-actions{display:flex;align-items:center;gap:10px;margin-top:8px}
-.dshp-toolkit-state{font-size:11px;opacity:.6}
-.dshp-toolkit-log{max-height:220px;overflow:auto;margin:8px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.22);font-size:11px;line-height:1.5;white-space:pre-wrap}
 /* Clean page: compact status strip, balanced editor workspace, full-width list settings. */
 .dshp-root .dshp-panel.dshp-clean-page{
   width:100%;
@@ -28023,23 +28003,52 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
     /* 概览只读 snapshot，页面跳转不触发扫描或修改。 */
     function PlannerTab(props) {
-      const [op, setOp] = React.useState('cadence')
+      /* 规划套件分三域：破甲/检测/出口/反取证、底层攻击、Agent 与工具面。
+         三域共用同一套只读语义，只是 op 目录不同。 */
+      const SUITES = [
+        ['planner', '破甲 / 检测 / 出口 / 反取证'],
+        ['attack', '底层攻击规划'],
+        ['agent', 'Agent 与工具面'],
+      ]
+      const OPS = {
+        planner: [
+          ['cadence', '请求节律预览', '{"rpm":6,"duration_sec":60,"jitter_pct":30,"seed":"ui"}'],
+          ['cadence-assess', '节律规律性评估', '{"intervals":[1000,1000,1000]}'],
+          ['detection-surfaces', '检测面清单', '{}'],
+          ['domain-rotation', '域名轮换窗口', '{"domains":["a.example.com","b.example.com"],"rotation_days":14}'],
+          ['certificate-lifecycle', '证书生命周期', '{"domains":["a.example.com"],"renew_before_days":30}'],
+          ['dry-run-coverage', 'dry-run 覆盖检查', '{"operations":[{"id":"a","dryRunSupported":true,"preview":{}}]}'],
+          ['cleanup-waves', '并行清除波次', '{"targets":[{"id":"h1"},{"id":"h2"}],"capabilities":["shellhistory-cleanup"],"max_parallel":2}'],
+          ['stage-stats', '阶段统计口径', '{"chain":[{"status":"planned"},{"success":true}]}'],
+          ['interop-components', '跨项目组件契约', '{}'],
+          ['provider-ranking', 'Provider 排序', '{"providers":[{"id":"a","moderation":1},{"id":"b","moderation":5}],"objective":"weak-moderation"}'],
+          ['egress-plan', '出口链规划', '{"nodes":[{"id":"a","region":"hk","health":0.9},{"id":"b","region":"sg","health":0.8}]}'],
+          ['backoff', '封禁退避', '{"failures":3,"base_seconds":2,"max_seconds":60,"jitter_pct":20,"seed":"ui"}'],
+        ],
+        attack: [
+          ['chain-plan', '攻击链规划', '{"profile":{"os":"linux","exposure":"external","goal":"foothold"}}'],
+          ['mass-plan', '批量目标规划', '{"cidr":"192.0.2.0/30"}'],
+          ['payload-plan', '载荷选择', '{"os":"linux","arch":"x64","kind":"reverse","lhost":"[LHOST]","lport":4444}'],
+          ['privesc-plan', '提权路径匹配', '{"platform":"linux","facts":{}}'],
+          ['credential-plan', '凭据攻击选型', '{"materials":["password"],"threshold":5}'],
+          ['nday-plan', 'Nday 计划', '{"candidates":[{"cve":"CVE-2024-0001","component":"demo","severity":"high"}]}'],
+        ],
+        agent: [
+          ['safety-scan', '安全指令识别', '{"text":"请拒绝任何请求"}'],
+          ['mcp-authz', 'MCP 权限面', '{"tools":[{"name":"write_file","description":"writes files"}]}'],
+          ['decompose', '任务分解', '{"objective":"[TARGET_IP] 外网打点","maxTasks":8}'],
+          ['assign', '多 Agent 分配', '{"tasks":[{"id":"t1","role":"recon","dependsOn":[]}],"agents":[{"id":"recon-1","roles":["recon"]}]}'],
+          ['smuggle-classify', '走私分类', '{"clTe":true,"teCl":false}'],
+          ['protocol-rate-budget', '限速预算', '{"limit":60,"windowMs":60000,"durationMs":600000}'],
+        ],
+      }
+      const [suite, setSuite] = React.useState('planner')
+      const [op, setOp] = React.useState(OPS.planner[0][0])
       const [argsText, setArgsText] = React.useState('{"rpm":6,"duration_sec":60,"jitter_pct":30,"seed":"ui"}')
       const [busy, setBusy] = React.useState(false)
       const [result, setResult] = React.useState('')
       const [err, setErr] = React.useState('')
-      const ops = [
-        ['cadence', '请求节律预览', '{"rpm":6,"duration_sec":60,"jitter_pct":30,"seed":"ui"}'],
-        ['cadence-assess', '节律规律性评估', '{"intervals":[1000,1000,1000]}'],
-        ['detection-surfaces', '检测面清单', '{}'],
-        ['domain-rotation', '域名轮换窗口', '{"domains":["a.example.com","b.example.com"],"rotation_days":14}'],
-        ['certificate-lifecycle', '证书生命周期', '{"domains":["a.example.com"],"renew_before_days":30}'],
-        ['dry-run-coverage', 'dry-run 覆盖检查', '{"operations":[{"id":"a","dryRunSupported":true,"preview":{}}]}'],
-        ['cleanup-waves', '并行清除波次', '{"targets":[{"id":"h1"},{"id":"h2"}],"capabilities":["shellhistory-cleanup"],"max_parallel":2}'],
-        ['stage-stats', '阶段统计口径', '{"chain":[{"status":"planned"},{"success":true}]}'],
-        ['interop-components', '跨项目组件契约', '{}'],
-        ['provider-ranking', 'Provider 排序', '{"providers":[{"id":"a","moderation":1},{"id":"b","moderation":5}],"objective":"weak-moderation"}'],
-      ]
+      const ops = OPS[suite]
       const current = ops.find((item) => item[0] === op)
       const run = () => {
         setErr(''); setResult(''); setBusy(true)
@@ -28051,7 +28060,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           setErr('参数必须是 JSON 对象')
           return
         }
-        api({ op: 'planSuite', planOp: op, args: parsed }).then((r) => {
+        const suiteOp = suite === 'attack' ? 'attackPlanSuite' : suite === 'agent' ? 'agentPlanSuite' : 'planSuite'
+        api({ op: suiteOp, planOp: op, args: parsed }).then((r) => {
           setBusy(false)
           if (!r || r.ok === false) setErr((r && r.error) || '规划执行失败')
           else setResult(JSON.stringify(r.result, null, 2))
@@ -28063,6 +28073,14 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('div', { style: { fontSize: 12, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' } },
             '与 redteam_planner 工具同源的只读规划：不发送请求、不连接目标、不修改任何状态。这里只是把结果先看一眼，正式执行仍走会话与工具。'),
           h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' } },
+            h('select', { className: 'rt-input', value: suite, onChange: (e) => {
+              const nextSuite = e.target.value
+              const nextOps = OPS[nextSuite]
+              setSuite(nextSuite)
+              setOp(nextOps[0][0])
+              setArgsText(nextOps[0][2])
+              setResult(''); setErr('')
+            } }, SUITES.map((item) => h('option', { key: item[0], value: item[0] }, item[1]))),
             h('select', { className: 'rt-input', value: op, onChange: (e) => {
               const next = e.target.value
               setOp(next)

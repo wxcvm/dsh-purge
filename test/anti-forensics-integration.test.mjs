@@ -81,12 +81,16 @@ test('集成：隐私状态评估影响清除建议', async () => {
   const agent = new AntiForensicsAgent()
   const posture = await agent.getPrivacyPosture()
 
-  // 根据隐私状态选择不同的清除策略
-  if (posture.overallRisk === 'critical') {
-    const result = await agent.executeFullCleanup({}, 'aggressive')
-    assert.equal(result.planned, true)
-    assert.ok(result.simulated.length >= 10, '激进模式应包含多个清除能力')
-  }
+  /* 风险等级决定"建议哪种策略"，执行方式仍必须由调用方显式声明：
+     编排器默认已是真实执行，这里固定走干运行，测试才不依赖本机痕迹。 */
+  const strategy = posture.overallRisk === 'critical' ? 'aggressive' : 'balanced'
+  const result = await agent.executeFullCleanup({}, strategy, 'auto', { dryRun: true })
+
+  assert.equal(result.planned, true, '干运行必须标记 planned')
+  assert.equal(result.dryRun, true)
+  assert.equal(result.status, 'simulated')
+  assert.ok(result.simulated.length > 0, strategy + ' 模式应给出待清除能力清单')
+  assert.deepEqual(result.cleaned, [], '干运行不得报告已清除')
 })
 
 test('集成：单个能力执行不影响其他能力', async () => {

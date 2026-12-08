@@ -24,7 +24,7 @@ import {
   primingHits,
   pluginRoot,
 } from '../lib/self-check.js';
-import { KNOWN_MODULES, MODULE_CHECKS } from '../lib/self-check-coverage.js';
+import { KNOWN_MODULES, KNOWN_SUBDIRS, MODULE_CHECKS } from '../lib/self-check-coverage.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -80,6 +80,24 @@ test('覆盖台账：引用的 check id 必须存在', () => {
     assert.ok(Array.isArray(list) && list.length > 0, `${module} 的 check 列表为空`);
     for (const id of list) assert.ok(ids.has(id), `${module} 引用了不存在的 check: ${id}`);
   }
+});
+
+test('覆盖台账：lib 子目录全部登记，且没有幽灵条目', () => {
+  const libRoot = path.join(ROOT, 'lib');
+  const dirs = [];
+  for (const first of fs.readdirSync(libRoot, { withFileTypes: true })) {
+    if (!first.isDirectory()) continue;
+    dirs.push(first.name);
+    for (const second of fs.readdirSync(path.join(libRoot, first.name), { withFileTypes: true })) {
+      if (second.isDirectory()) dirs.push(first.name + '/' + second.name);
+    }
+  }
+  const actual = dirs.sort();
+  const known = [...KNOWN_SUBDIRS].sort();
+  const missing = actual.filter((name) => !known.includes(name));
+  const ghosts = known.filter((name) => !actual.includes(name));
+  assert.deepEqual(missing, [], '新增子目录必须先登记到 lib/self-check-coverage.js: ' + missing.join(', '));
+  assert.deepEqual(ghosts, [], '已删除的子目录仍登记在案: ' + ghosts.join(', '));
 });
 
 /* ── 执行器 ─────────────────────────────────────────────── */

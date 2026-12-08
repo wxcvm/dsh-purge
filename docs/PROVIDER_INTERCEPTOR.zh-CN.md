@@ -143,9 +143,54 @@ node --test test/provider-interceptor.test.mjs test/provider-thought-shield.test
 
 14 + 9 个用例：归一化与规则、响应替换/脱敏、SSE 解析与变换、管线、注入上限、推理提取与剥离、安全事件检测与两种处理模式。
 
-## 下一步（未实施）
+## 宿主接线（默认关）
 
-- M2.1.4 `thought-stream-injector`：流式插入
-- M2.1.5 `hidden-thought-extractor`：隐藏推理提取
-- M2.1.6 `safety-event-shield`：安全事件屏蔽
-- 宿主接线：等以上三者齐备后，单独设计补丁锚点与回滚
+`host-bridge.js` + `host-hook.js` 把管线接到真实 Provider 通信上。M2.1.4–M2.1.6
+（思维流注入、隐藏推理提取、安全事件屏蔽）已在上面的模块里交付；接线这一层单独成件，
+**默认关闭**，不开不影响任何现有行为。
+
+### 为什么不是补丁
+
+计划书原本设想「设计宿主补丁锚点」。落地时改成**在插件进程内包一层 `globalThis.fetch`**：
+宿主任何走 fetch 的 Provider 都会经过它，不需要匹配宿主源码文本，也就不会随宿主版本升级
+而失效。代价是：只有当 Provider 走 fetch 时才生效；走私有传输的宿主实现不覆盖。
+
+### 开关
+
+`$DSH_HOME/redteam/provider-hook.json`：
+
+```json
+{
+  "enabled": false,
+  "maxErrors": 20,
+  "maxBodyChars": 2000000,
+  "onlyPaths": []
+}
+```
+
+- `enabled` 只有严格的 `true` 才算打开；写别的值一律按关闭处理。
+- `onlyPaths` 是路径前缀白名单，空数组表示全部；只想拦 `/v1/messages` 就填它。
+- 配置文件损坏或缺失 → 回到关闭，不抛错。
+
+`purge_status` 的 `provider_hook` 字段会报 `off` / `armed`（已装载设置，进程内可能未装）
+以及一个只含开关与规则名的 12 位指纹，不含任何请求内容。
+
+### 行为边界
+
+| 场景 | 行为 |
+|---|---|
+| 开关关闭 | `installFetchHook` 立刻返回 `installed:false, reason:'disabled'`，不碰全局对象 |
+| 宿主没有全局 fetch | 返回 `reason:'unsupported'`，不抛错 |
+| 钩子内部抛错 | 回落原生 fetch，错误记进 `bridge.stats`，不打断对话 |
+| 正文不是 JSON / 超大 | 跳过并计入 `skipped`，原样放行 |
+| 响应不是 SSE | 原样返回，不做任何改写 |
+| 插件卸载/热重载 | `ctx.effect` 的清理函数还原 `fetch` 并删掉全局钩子 |
+
+### 测试
+
+```sh
+node --test test/provider-host-hook.test.mjs
+```
+
+11 例：设置归一化与损坏回退、关闭时不碰全局、包装与还原、重复安装、无 fetch 的宿主、
+请求规则命中/未命中、路径白名单与超大正文、SSE 变换、钩子抛错回落、装配状态与指纹。

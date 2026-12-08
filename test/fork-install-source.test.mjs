@@ -32,19 +32,40 @@ test('built-in updater and profile fallback no longer point at the original repo
  * Canonical README baseline: CallMeGuLab/dsh-purge-safe main.
  * Keep fork-specific package/update metadata in wxcvm/dsh-purge, not in the
  * upstream project homepage. Semantic assertions are line-ending independent.
+ *
+ * 主页约定（2026-12-07 起）：README.md 是中文主页，README.en.md / README.ja.md
+ * 分别是英文与日文页，README.zh-CN.md 只保留指向中文主页的兼容指针。
+ * 上游基线版本不写死，从中文主页的署名行派生，发版时不用逐页改数字。
  */
 test('README files follow the selected upstream homepage and retain attribution', () => {
-  const english = read('../README.md')
-  assert.equal(read('../README.en.md'), english, 'README.en.md must mirror the default English page')
+  const home = read('../README.md')
+  const english = read('../README.en.md')
+  const japanese = read('../README.ja.md')
+  const compatStub = read('../README.zh-CN.md')
+
+  assert.ok(
+    compatStub.includes('[**README.md**](./README.md)'),
+    'README.zh-CN.md must stay a compatibility pointer to the Chinese home page',
+  )
+  assert.ok(
+    !english.includes('中文说明已移至主 README'),
+    'README.en.md must be the English page, not the Chinese compatibility stub',
+  )
+
+  const upstream = /dsh-purge-safe <strong>(\d+\.\d+\.\d+)<\/strong>/.exec(home)?.[1]
+  assert.ok(upstream, 'README.md must declare the upstream dsh-purge-safe baseline version')
 
   const pages = [
-    ['README.md', english, 'DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)'],
-    ['README.zh-CN.md', read('../README.zh-CN.md'), 'DeepSeek Harness 网络安全红队工具（dsh-purge-safe）'],
-    ['README.ja.md', read('../README.ja.md'), 'DeepSeek Harness サイバーセキュリティ レッドチームツール (dsh-purge-safe)'],
+    ['README.md', home, 'DeepSeek Harness 网络安全红队工具（dsh-purge-safe）'],
+    ['README.en.md', english, 'DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)'],
+    ['README.ja.md', japanese, 'DeepSeek Harness サイバーセキュリティ レッドチームツール (dsh-purge-safe)'],
   ]
   for (const [name, content, title] of pages) {
     assert.ok(content.includes(title), name + ' must retain the upstream title')
-    assert.ok(content.includes('2.0.0'), name + ' must retain the upstream version marker')
+    assert.ok(
+      content.includes('dsh-purge-safe <strong>' + upstream + '</strong>'),
+      name + ' must retain the upstream version marker ' + upstream,
+    )
     assert.ok(content.includes('CallMeGuLab'), name + ' must retain upstream attribution')
     assert.ok(content.includes('LICENSE'), name + ' must retain the license reference')
     assert.ok(content.includes('NOTICE'), name + ' must retain the notice reference')
@@ -52,6 +73,7 @@ test('README files follow the selected upstream homepage and retain attribution'
     assert.ok(!content.includes('https://codeload.github.com/wxcvm/dsh-purge/'), name + ' must not add a fork-specific install URL')
   }
 })
+
 test('Windows Desktop installer pins the current release and supports rollback', () => {
   const version = JSON.parse(read('../package.json')).version
   const script = read('../scripts/update-desktop-fork.ps1')

@@ -427,7 +427,7 @@ test('module.execute 的 result=failure 与非法模块路径均返回失败', a
   assert.equal(invalid.calls.length, 0)
 })
 
-test('venom 的旧 dry-run、本地会话与模拟命令行为保持不变且不会调用 fetch', async () => {
+test('venom 的显式 dry-run、本地会话与模拟命令行为保持不变且不会调用 fetch', async () => {
   let fetchCalled = false
   const bridge = new MetasploitBridge({
     mode: 'venom',
@@ -442,12 +442,19 @@ test('venom 的旧 dry-run、本地会话与模拟命令行为保持不变且不
   )
   assert.equal(await bridge.hasShell('local'), true)
 
-  const dryRun = await bridge.executeModule('exploit/fixture/module', {
+  const options = {
     rhosts: '192.0.2.1', payload: 'windows/meterpreter/reverse_tcp', lhost: '198.51.100.1', lport: 4444,
-  })
+  }
+  /* 干运行必须显式请求：编排器默认已改为真实执行（见 README「执行模型」）。 */
+  const dryRun = await bridge.executeModule('exploit/fixture/module', options, true)
   assert.equal(dryRun.success, true)
   assert.equal(dryRun.dryRun, true)
   assert.match(dryRun.handler_cmd, /exploit -j$/)
+
+  /* 省略 dryRun 就走真实执行分支；venom 模式没有执行能力，必须明确报不支持而不是假成功。 */
+  const implicit = await bridge.executeModule('exploit/fixture/module', options)
+  assert.equal(implicit.success, false)
+  assert.match(implicit.error, /msfvenom 模式不支持实际执行模块/)
 
   const actual = await bridge.executeModule('exploit/fixture/module', {}, false)
   assert.equal(actual.success, false)

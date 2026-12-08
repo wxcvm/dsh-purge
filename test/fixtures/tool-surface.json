@@ -1,6 +1,7 @@
 [
   "redteam_access_add",
   "redteam_access_list",
+  "redteam_agent_planner",
   "redteam_agent_slot",
   "redteam_armory_search",
   "redteam_artex_knowledge_get",
@@ -22,6 +23,7 @@
   "redteam_attack_file_add",
   "redteam_attack_file_list",
   "redteam_attack_path",
+  "redteam_attack_planner",
   "redteam_attention",
   "redteam_batch",
   "redteam_candidate_queue",

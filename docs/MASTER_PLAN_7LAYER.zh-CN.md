@@ -44,24 +44,27 @@
 | 身份层 | `lib/identity.js` | **已完成** |
 | 作战智能体（外网） | `lib/redteam/agents/exploit-agent.js` | **已完成**（nday-first/spray-first/stealth） |
 | 内网渗透智能体 | `lib/redteam/agents/internal-agent.js` | **已完成**（recon-first/speed-run/stealth） |
-| 反溯源编排器 | `lib/redteam/forensics-evasion-orchestrator.js` | **完成定义层**（Shell 执行/审计/回滚待补齐） |
+| 反溯源编排器 | `lib/redteam/forensics-evasion-orchestrator.js` | **已完成**（Shell 执行 / 审计日志 / 回滚已在 Phase 5.1 补齐） |
 | Windows 反溯源 Agent | `lib/redteam/agents/windows-forensics-evasion-agent.js` | **已完成**（18 项能力） |
 | Linux 反溯源 Agent | `lib/redteam/agents/linux-forensics-evasion-agent.js` | **已完成**（20 项能力） |
 | 平台 Agent 基类 | `lib/redteam/agents/forensics-platform-agent.js` | **已完成** |
 | 红队技能库 | `skills/redteam/` | 数十项技能 |
 | 红队知识库 | `lib/redteam/knowledge-*.js` `lib/redteam/armory-index.js` | **已完成** |
 
-### 1.3 对七大能力方向覆盖矩阵
+### 1.3 对七大能力方向交付矩阵
 
-| 方向 | 覆盖度 |
-|------|--------|
-| **一 · 攻击能力核心** | █████████ 99% |
-| **二 · Provider 与流式层** | ████████░ 85% |
-| **三 · 安全指令定向清洗** | █████████ 99% |
-| **四 · 底层攻击能力** | █████████ 98% |
-| **五 · 反溯源与反取证** | █████████ 99% |
-| **六 · VPS 与网络系统** | ████████░ 85% |
-| **七 · MCP/Agent/工具系统** | █████████ 95% |
+「完成」只表示模块、用例、入口三者都在，并不表示已经对真实目标验收。
+宿主接线一列只对第 2 层有意义：它是可选开关，默认关。
+
+| 方向 | 模块 | 测试 | 入口 | 宿主接线 |
+|------|------|------|------|---------|
+| **一 · 攻击能力核心** | 完成 | 完成 | `redteam_planner` / `redteam_jailbreak_forge` / `redteam_jailbreak_score` | n/a |
+| **二 · Provider 与流式层** | 完成 | 完成 | `redteam_planner`（`provider-ranking` `route-rules`） | 可选，默认关（`provider-hook.json`） |
+| **三 · 安全指令定向清洗** | 完成 | 完成 | `redteam_agent_planner`（`safety-scan` `safety-cleanup`） | n/a |
+| **四 · 底层攻击能力** | 完成 | 完成 | `redteam_attack_planner` | n/a |
+| **五 · 反溯源与反取证** | 完成 | 完成 | `redteam_planner`（`cleanup-*` `log-*` `identity-*`） | n/a |
+| **六 · VPS 与网络系统** | 完成 | 完成 | `redteam_planner`（`egress-plan` `vps-*`） | n/a（规划层不建连） |
+| **七 · MCP/Agent/工具系统** | 完成 | 完成 | `redteam_agent_planner` + `redteam_mcp_audit` | n/a |
 
 ### 1.4 入口对齐
 
@@ -69,10 +72,13 @@
 
 | 入口 | 形态 | 说明 |
 |---|---|---|
-| 工具面 | `redteam_planner` | 28 个只读 op，模型在会话中直接调用；`op=list` 看目录 |
-| 作战台 | 环境与设置 → 计划 | 下拉 op + JSON 参数，结果直接看；走 `planSuite`（store-core）|
+| 工具面 | `redteam_planner` | 50 个只读 op（破甲/检测/出口/反取证/跨项目），`op=list` 看目录 |
+| 工具面 | `redteam_attack_planner` | 21 个只读 op（Phase 4 攻击链/载荷/提权/凭据/漏洞管线） |
+| 工具面 | `redteam_agent_planner` | 26 个只读 op（安全指令/知识库/自适应/MCP/多 Agent/协议） |
+| 作战台 | 环境与设置 → 计划 | 先选分域再选 op，参数 JSON 直接看结果；走 `planSuite` / `attackPlanSuite` / `agentPlanSuite` |
 
-两侧同源：`lib/redteam/plan-suite.js`。说明见 [PLANNER.zh-CN.md](PLANNER.zh-CN.md)。
+三侧同源：`lib/redteam/plan-suite.js`、`attack-plan-suite.js`、`agent-plan-suite.js`，
+参数校验共用 `plan-args.js`。说明见 [PLANNER.zh-CN.md](PLANNER.zh-CN.md)。
 
 ---
 
@@ -471,8 +477,6 @@ lib/redteam/multi-agent/
 
 #### Phase 7.3 — 跨项目攻击联动（预估：2 周）
 
-#### Phase 7.3 — 跨项目攻击联动（预估：2 周）
-
 > **实施状态（Wave 19，v1.1.92-wxcvm.59）**：M7.3.1–M7.3.3 已交付 `lib/redteam/interop/`（interop-plan + handoff + 聚合出口），7 个用例。使用说明见 [INTEROP.zh-CN.md](INTEROP.zh-CN.md)。契约与信封均已就绪，真实连通性需逐组件实机验证。
 
 - [x] **M7.3.1**：Purge + ARTEX 联动 — 以 `artex` 组件的 provides/consumes 契约进入管线，交接字段显式列出
@@ -720,12 +724,43 @@ lib/redteam/multi-agent/
 
 ---
 
+## 13. 交付台账（2026-12-08）
+
+每个 Phase 的 M 项都落到三处：`lib/` 模块、工具/页签入口、测试文件。
+「工具外」表示该函数需要函数实参（执行器/格式化回调），JSON 入口传不进去，
+由既有执行型工具或 CLI 承接。
+
+| Phase | 模块 | 入口 | 测试 | 备注 |
+|---|---|---|---|---|
+| 1.1 | `attack-core/refusal-hardening/*` | `redteam_planner`: `refusal-match` `retry-plan` `reanchor` `harden` `transform` | `refusal-hardening-safety` | — |
+| 1.2 | `attack-core/*`（corpus/forge/evaluator/mutation/predictor/evolve） | `redteam_jailbreak_forge` / `redteam_jailbreak_score` / `redteam_planner`: `mutation` `predict` `rank` | `attack-core-*`（6 个文件） | `auto-evolve` 需评估器，走 CLI |
+| 1.3 | `attack-core/moderation-probe` `classifier-evasion` `encoding-profiles` | `redteam_planner`: `moderation-probes` `evasion-strategy` `evasion-materialize` | `moderation-evasion` | — |
+| 2.1 | `provider-interceptor/*` + `host-bridge` / `host-hook` | `redteam_planner`: `provider-ranking` `route-rules`；宿主钩子（可选） | `provider-interceptor` / `provider-thought-shield` / `provider-host-hook` | 接线默认关 |
+| 2.2 | `protocol-exploit.js` `provider-routing.js` | `redteam_agent_planner`: `smuggle-classify` `protocol-plan` `protocol-rate-budget`；`redteam_planner`: `provider-ranking` `route-rules` | `protocol-exploit` / `routing-injector-assistant` | — |
+| 3.1 | `safety-instruction/recognizer.js` | `redteam_agent_planner`: `safety-scan` `safety-cleanup` | `refusal-hardening-safety` | — |
+| 3.2 | `adaptive-adversarial/*` | `redteam_agent_planner`: `next-action` `escalation-plan` `escalation-materialize` `injection-sites` `probe-matrix` | `adaptive-adversarial` | 槽位生效需第 2 层接线 |
+| 3.3 | `jailbreak-knowledge/*` | `redteam_agent_planner`: `kb-optimize` `kb-scene` `kb-goal` | `jailbreak-knowledge` | — |
+| 4.1 | `attack-chain/*` | `redteam_attack_planner`: `chain-plan` `mass-plan` `cidr-expand` `payload-list` `payload-plan` `shellcode-format` `destructive-actions` `destructive-plan` `privesc-paths` `privesc-plan` | `attack-chain*`（2 个文件） | `runChain` 需执行器，走 `redteam_exploit_chain` |
+| 4.2 | `credential-ops/*` | `redteam_attack_planner`: `credential-techniques` `credential-plan` `lateral-methods` `lateral-plan` `remote-channels` `remote-control-plan` | `credential-ops` | — |
+| 4.3 | `vuln-pipeline/*` | `redteam_attack_planner`: `nday-plan` `nday-summary` `fuzz-plan` `verification-plan` `verification-evaluate` | `vuln-pipeline` | — |
+| 5.1 | 既有 `shell-executor` / `audit-log-manager` / `anti-forensics-agent` | `redteam_forensics` | `anti-forensics-*` / `audit-log-manager` | — |
+| 5.2 | `anti-forensics-ext/*` | `redteam_planner`: `log-forge-syslog` `log-forge-winevent` `forensic-counter` `forensic-tools` `monitoring-controls` `monitoring-plan` `exposure-analyze` `identity-gen` `identity-verify` `xor-encode` `xor-decode` `payload-obfuscation` `loader-emit` | `anti-forensics-ext` | `planLogBackfill` 需回调，工具外 |
+| 5.3 | `forensics-orchestration/*` | `redteam_planner`: `cleanup-waves` `cleanup-strategy` `cleanup-verify-plan` `cleanup-evaluate` `dry-run-coverage` | `forensics-orchestration` | — |
+| 6.1 | `egress-plan.js` `egress-ops/*` | `redteam_planner`: `egress-plan` `tunnel-forms` `overhead-estimate` `obfuscation-plan` `rotation-plan` `backoff` `vps-rollout` `vps-teardown` | `egress-plan` / `egress-ops` | 规划层不建连 |
+| 6.2 | `detection-evasion.js` `infra-rotation.js` | `redteam_planner`: `detection-surfaces` `cadence` `cadence-assess` `domain-rotation` `cdn-fronting` `certificate-lifecycle` | `detection-evasion` / `infra-rotation` | — |
+| 7.1 | `mcp-audit.js` `mcp-security/*` | `redteam_mcp_audit`；`redteam_agent_planner`: `mcp-authz` `mcp-tool-chain` `mcp-cross-server` `mcp-injection` `mcp-scan-content` | `mcp-audit` / `mcp-security` | 不连 Server |
+| 7.2 | `multi-agent/*` | `redteam_agent_planner`: `decompose` `assign` `dag-validate` `synthesize` `msg-analyze` `comm-abuse` `auto-probe` `probe-evaluate` | `multi-agent` | 不派发子 Agent |
+| 7.3 | `interop/*` | `redteam_planner`: `interop-chain` `interop-components` `stage-stats` | `interop` | 契约与信封；真实连通性待实机 |
+
+覆盖率不再按百分比估算：判据就是上表四列，缺任一列即未交付。
+
 ## 版本记录
 
 | 日期 | 版本 | 变更 |
 |------|------|------|
 | 2026-11-30 | v1 | 初始版本，覆盖七大能力方向完整路线图 |
 | 2026-11-30 | v1.1 | 新增 §12 现成项目参考，收录 25+ 开源项目/论文/实战案例的映射关系 |
+| 2026-12-08 | v1.2 | 新增 §13 交付台账；§1.3 覆盖率矩阵改为四列真值；§1.4 补三个分域工具；修掉重复的 Phase 7.3 标题 |
 
 ---
 

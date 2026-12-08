@@ -69,7 +69,8 @@ const built = materializePlan(plan, { goal: '给 [TARGET_IP] 出扫描流程', m
 - 只做**决策与物化**，不调用模型、不发送、不写历史；
 - `nextAction` 不根据模型名猜行为，只看已采集信号；
 - `materializePlan` 复用 `forge`，同输入同输出；
-- `automated-injector`（需宿主接线）与 `adversarial-assistant`（需辅助模型）未实现。
+- `automated-injector` 与 `adversarial-assistant` 已交付（Wave 25）：前者给注入槽位与文本，后者按历史给下一批候选；
+- 注入槽位要真正生效需要 Provider 宿主接线（`provider-hook.json`，默认关）；未开时本模块仍然只产出计划。
 
 ## 测试
 
