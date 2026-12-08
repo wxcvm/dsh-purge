@@ -19,7 +19,9 @@ test('unified library has one top-level entry and keeps legacy skills routing', 
     const selectedTab = vm.runInNewContext(source.slice(start, end) + '\nactiveWorkbenchTab')
     assert.equal(selectedTab('skills'), 'knowledge-center')
     assert.equal(selectedTab('knowledge-center'), 'knowledge-center')
-    assert.match(source, /page\('skills', h\(SkillsTab/)
+    assert.match(source, /skillPane === 'catalog'/)
+    assert.match(source, /h\(SkillCatalogTab, \{ refreshKey \}\)/)
+    assert.match(source, /h\(SkillsTab, \{ refreshKey \}\)/)
     assert.match(source, /page\('knowledge', h\(KnowledgeCenterTab/)
     assert.match(source, /h\(UnifiedKnowledgeTab, \{ initialSource: 'bundled' \}\)/)
   }
@@ -35,7 +37,7 @@ test('switching library tabs retains visited pages and original components', () 
   const ctx = vm.createContext({
     React: { useState(initial) { const i = cursor++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], next => { state[i] = typeof next === 'function' ? next(state[i]) : next }] } },
     h: (type, props, ...children) => ({ type, props, children }),
-    SkillsTab: stub, KnowledgeCenterTab: stub, UnifiedKnowledgeTab: stub
+    SkillsTab: stub, SkillCatalogTab: stub, KnowledgeCenterTab: stub, UnifiedKnowledgeTab: stub
   })
   const render = vm.runInContext(source.slice(start, end) + '\nLibraryTab', ctx)
   function nodes(root) { const all=[]; function walk(n){if(Array.isArray(n)){n.forEach(walk);return}if(n && typeof n === 'object'){all.push(n);walk(n.children)}} walk(root); return all }

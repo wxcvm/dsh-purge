@@ -76,7 +76,11 @@
     "baseline:refusal": "node scripts/refusal-baseline.mjs",
     "metrics:refusal": "node scripts/refusal-metrics.mjs",
     "scan:refusal": "node scripts/refusal-scan.mjs",
-    "test:refusal": "node --test test/refusal-lexicon.test.mjs test/refusal-decision-table.test.mjs"
+    "test:refusal": "node --test test/refusal-lexicon.test.mjs test/refusal-decision-table.test.mjs",
+    "check:skin": "node scripts/check-skin-coverage.mjs",
+    "check:parity": "node scripts/check-page-parity.mjs",
+    "deploy:local": "node scripts/deploy-local.mjs",
+    "deploy:check": "node scripts/deploy-local.mjs --check"
   },
   "license": "Apache-2.0",
   "keywords": [

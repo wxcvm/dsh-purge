@@ -63,6 +63,19 @@
     hooksDenyBypassOptIn: true
 
 - insert:
+    # 本体：与上游 dsh-purge-safe 一致，由 bundle patch 入队。宿主插件页的
+    # 「包含的组件」只认 bundle 层插入的行；本体只放在用户层时那一行列不出来。
+    # 旧安装脚本在用户层写过同 id 条目时，宿主按 id 去重，仍然只起一份。
+    - id: dsh-purge
+      name: dsh-purge
+      inject: [systemPrompt, tools]
+      config:
+        enabled: true
+        stripMnemon: true
+        capabilityProtocol: true
+        hooksDenyBypass: true
+        hooksDenyBypassOptIn: true
+
     # 演练台：预设 + 技能落地（本插件 lib/redteam）
     - id: dsh-purge-redteam
       name: dsh-purge/redteam

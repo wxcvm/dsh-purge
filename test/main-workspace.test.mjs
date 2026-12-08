@@ -20,7 +20,7 @@ test('the main page reuses real clean and redteam components instead of a mockup
   assert.match(client, /"data-workspace": page === "clean" \? "clean" : "redteam"/)
   assert.match(client, /uiTag\.textContent = PURGE_CSS \+ PURGE_WORKSPACE_CSS/)
   assert.match(client, /showPurgeWorkspace\("drill"\)/)
-  assert.match(client, /showPurgeWorkspace\("clean"\)/)
+  assert.match(client, /openPurgeDock\("clean"\)/)
   assert.match(client, /setDock\(\{ open: false \}\)/)
 })
 
