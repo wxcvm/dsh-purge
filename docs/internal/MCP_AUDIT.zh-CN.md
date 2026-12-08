@@ -1,6 +1,6 @@
 # MCP 工具面审计 · 离线静态检查
 
-> 版本：`v1.1.92-wxcvm.42` · 对应 [七层计划](MASTER_PLAN_7LAYER.zh-CN.md) 的 Phase 7.1 / M7.1.1
+> 版本：`v1.1.92-wxcvm.42` · 对应 [七层计划]](../MASTER_PLAN_7LAYER.zh-CN.md) 的 Phase 7.1 / M7.1.1
 
 ## 这是什么
 

@@ -92,7 +92,7 @@ $DSH_HOME/dsh-purge/prompt-profiles/research.md
 
 - PR #330 已合并。新布局修复需独立 PR 和对应 CI 核验；不能沿用旧 PR 的绿灯宣称新布局已通过。
 - 需使用目标版本的实机安装包，确认前后端接口同时更新，并核对清洗台与实际宿主版本；GitHub CI 不能替代 Desktop 实机验收。
-- Purge 与 ARTEX 联合发版仍须依照既有 `docs/JOINT_RELEASE_PURGE_ARTEX_20261117.zh-CN.md` 进行双端、资产、升级和回退验收；本文不宣称完成那部分工作。
+- Purge 与 ARTEX 联合发版仍须依照既有 `internal/JOINT_RELEASE_PURGE_ARTEX_20261117.zh-CN.md` 进行双端、资产、升级和回退验收；本文不宣称完成那部分工作。
 
 
 ## 本机可视化路由开关（#369）

@@ -1,6 +1,6 @@
 # PURGE / 版本中心
 
-[返回工作台](../README.md) · [Releases](https://github.com/wxcvm/dsh-purge/releases) · [Actions](https://github.com/wxcvm/dsh-purge/actions) · [开发进度](DEVELOPMENT_STATUS.zh-CN.md)
+[返回工作台](../README.md) · [Releases](https://github.com/wxcvm/dsh-purge/releases) · [Actions](https://github.com/wxcvm/dsh-purge/actions) · [开发进度](internal/DEVELOPMENT_STATUS.zh-CN.md)
 
 ## 正式版 .37 · 2026-11-30
 
@@ -89,7 +89,7 @@ node scripts/verify-release-artifact.mjs --tag v1.1.92-wxcvm.18 `
 | Stable 历史版本 | [.6–.9](https://github.com/wxcvm/dsh-purge/releases) | 仅按各标签及实际 Release 记录判断，不套用 .11 的验收结果 |
 | Beta | [独立分支](https://github.com/wxcvm/dsh-purge/blob/beta/package.json) | 以该分支与实际 Release 为准，不自动提升为 Stable |
 
-[.11 交付台账](DELIVERY_STATUS_11.zh-CN.md)分别记录发布资产、本地打包、自动化检查和待实机项。这份工作副本上的诊断修复尚未发布，原标签与资产未修改。
+[.11 交付台账](internal/DELIVERY_STATUS_11.zh-CN.md)分别记录发布资产、本地打包、自动化检查和待实机项。这份工作副本上的诊断修复尚未发布，原标签与资产未修改。
 
 ## 发布候选包的干净目录自动验收（非 Desktop 实机）
 
@@ -162,7 +162,7 @@ node scripts/verify-release-artifact.mjs --tag v1.1.92-wxcvm.18 `
 
 ## 仓库访问与历史私有交付
 
-- GitHub API 在 2026-11-21 返回仓库为公开、默认分支 `master`；当前发布资产从对应 Release 核对。过去转为 Private 的时段仍记在[开发进度历史快照](DEVELOPMENT_STATUS.zh-CN.md)，不作为当前说明。
+- GitHub API 在 2026-11-21 返回仓库为公开、默认分支 `master`；当前发布资产从对应 Release 核对。过去转为 Private 的时段仍记在[开发进度历史快照](internal/DEVELOPMENT_STATUS.zh-CN.md)，不作为当前说明。
 - 私有仓库的授权下载与恢复属于独立兼容路径（[#268](https://github.com/wxcvm/dsh-purge/pull/268)）；公开资产核验不能证明该路径实机可用。私有资产需由已登录且有访问权限的账号下载，不能依赖匿名安装地址。
 - 下载后核对 Release 的 SHA-256；没有校验文件不记为已通过。访问令牌不得写入发布文件、日志或文档。
 
