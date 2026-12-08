@@ -5091,6 +5091,53 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			);
 		}
 
+		function SkillSyncPanel() {
+			const [state, setState] = useState(null);
+			const [busy, setBusy] = useState(false);
+			const [err, setErr] = useState("");
+			const load = useCallback(() => {
+				fetch("/dsh-purge/skill-sync")
+					.then(r => r.json())
+					.then(d => { if (d?.ok) { setState(d); setErr(""); } else setErr(d?.error || "读取失败"); })
+					.catch(e => setErr(String(e?.message || e)));
+			}, []);
+			useEffect(() => { load(); }, [load]);
+			useEffect(() => {
+				if (!state?.running) return undefined;
+				const timer = setInterval(load, 2500);
+				return () => clearInterval(timer);
+			}, [state?.running, load]);
+			const start = () => {
+				setBusy(true); setErr("");
+				fetch("/dsh-purge/skill-sync", {
+					method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}),
+				})
+					.then(r => r.json())
+					.then(d => { if (d?.ok) load(); else setErr(d?.error || "启动失败"); })
+					.catch(e => setErr(String(e?.message || e)))
+					.finally(() => setBusy(false));
+			};
+			const synced = state?.state;
+			const result = state?.job?.result;
+			return h("section", { className: "dshp-toolkit", "data-testid": "purge-skill-sync" },
+				h("h4", null, "技能库（从仓库更新）"),
+				h("p", { className: "dshp-gates-lede" },
+					"随包技能是本地的。同步会从 wxcvm/dsh-purge 拉 manifest，按 sha256 增量下载到 ",
+					"redteam/skills/remote/，同名技能覆盖随包版本；hash 对不上的内容直接丢弃。"),
+				h("div", { className: "dshp-toolkit-actions" },
+					h("button", { type: "button", disabled: busy || state?.running, onClick: start },
+						state?.running ? "同步中…" : "从仓库同步技能"),
+					h("span", { className: "dshp-toolkit-state" },
+						synced
+							? ("上次 " + String(synced.syncedAt || "—") + " · 下载 " + (synced.downloaded ?? 0) + " / 跳过 " + (synced.skipped ?? 0) + " / 失败 " + ((synced.failed || []).length))
+							: "尚未同步")),
+				result ? h("p", { className: "dshp-gates-note" },
+					"本次结果：下载 " + result.downloaded + "，跳过 " + result.skipped + "，失败 " + result.failed.length) : null,
+				state?.job?.error ? h("p", { className: "dshp-gates-err" }, state.job.error) : null,
+				err ? h("p", { className: "dshp-gates-err" }, err) : null,
+			);
+		}
+
 		function ownServerDraftEntry(value) {
 			let entry = String(value ?? "").trim();
 			// Accept a pasted simple SSH destination, not commands with flags or shell syntax.
@@ -5951,6 +5998,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				})) : null,
 				cleanPane(["maintenance"], h(SecurityGatesPanel, null)),
 				cleanPane(["maintenance"], h(ToolkitInstallPanel, null)),
+				cleanPane(["maintenance"], h(SkillSyncPanel, null)),
 				cleanPane(["patches", "maintenance"], s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
