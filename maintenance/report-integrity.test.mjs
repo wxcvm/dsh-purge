@@ -61,3 +61,17 @@ test('malformed report is rejected', () => {
     assert.throws(() => auditReportIntegrity(value), TypeError)
   }
 })
+
+test('verified claim with malformed references reports both diagnostics', () => {
+  for (const evidenceIds of [undefined, null, {}, 'e1', 1]) {
+    const result = auditReportIntegrity({ evidence: [{ id: 'e1' }],
+      claims: [claim('c1', 'verified', evidenceIds)] })
+    assert.deepEqual(codes(result), ['invalid_reference_list', 'verified_without_reference'])
+  }
+})
+test('malformed references on unverified claims do not imply a verified claim', () => {
+  for (const status of ['observed', 'unverified']) {
+    const result = auditReportIntegrity({ evidence: [], claims: [claim('c1', status, null)] })
+    assert.deepEqual(codes(result), ['invalid_reference_list'])
+  }
+})
