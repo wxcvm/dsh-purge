@@ -46,3 +46,29 @@ test('ordering and repeat evaluation do not change summary or input', () => {
   assert.deepEqual(summarize(input), summarize([...input].reverse()))
   assert.deepEqual(summarize(input), summarize(input))
 })
+
+test('conflicts identify the row that introduces a distinct declaration', () => {
+  const result = summarize([row('a', 'cdn'), row('a', 'reverse_proxy')])
+  assert.deepEqual(result.issues, [{ index: 1, code: 'conflicting_declaration' }])
+  assert.equal(result.counts.conflicts, 1)
+  assert.equal(result.classification, 'unknown')
+})
+test('duplicate and contradictory rows receive distinct diagnostics', () => {
+  const result = summarize([row('a', 'direct'), row('a', 'direct'), row('a', 'cdn'), row('a', 'cdn'), row('a', 'unknown')])
+  assert.deepEqual(result.issues, [
+    { index: 1, code: 'duplicate_declaration' },
+    { index: 2, code: 'conflicting_declaration' },
+    { index: 3, code: 'duplicate_declaration' },
+    { index: 4, code: 'conflicting_declaration' },
+  ])
+  assert.equal(result.counts.conflicts, 1)
+})
+test('multiple conflicting identities are counted separately', () => {
+  const result = summarize([row('a', 'cdn'), row('b', 'load_balancer'), row('a', 'unknown'), row('b', 'reverse_proxy')])
+  assert.equal(result.counts.conflicts, 2)
+  assert.equal(result.classification, 'unknown')
+  assert.deepEqual(result.issues, [
+    { index: 2, code: 'conflicting_declaration' },
+    { index: 3, code: 'conflicting_declaration' },
+  ])
+})
