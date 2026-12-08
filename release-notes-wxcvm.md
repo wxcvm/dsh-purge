@@ -1,3 +1,79 @@
+# 1.1.92-wxcvm.72
+
+## 中文
+
+本版四块：**自检从一次性快照变成机制**（一份判据源 + 四处复查 + 覆盖台账门）；**经验账本上线**（每条经验只是声明，四态 + 三道闸）；**提示词增强补齐**破甲接入、空闲超时与 CDN 判定先行；**锚点收口**成三档注入并改成交付契约。
+
+### ✨ 自检：从一次性快照改成「一份定义 + 强制复查」
+
+2026-12-06 实测 `node scripts/check-all-fixes.mjs` 已经是 **4/17 红**：`DRILL_GRANT_ENFORCED` 这个导出早就不存在、`anchorGate` 在 12-04 已经按上游恢复成 `true`、用户自己写的 39 KB 注入稿被当成"不同步"、已安装预设副本漂移。更根本的问题是这份清单既不在 `npm test`、也不在 CI、也没有任何复查触发点——**最开始漏了项，后面有需求也不会回头看**。
+
+### ✨ 新增
+
+- **`lib/self-check.js`**：27 项自检的唯一判据源，分 `structure / security / prompt / host / runtime` 五组。每项带 `fix` 提示、`kind`（`derive` 从基线推导 / `pinned` 写死的历史断言必须带 `since`）、`need`（宿主 / DSH_HOME / 子进程）与 `severity`（`warn` 不判失败）。检查项内部一律动态 import，`lib/index.js` 静态加载它不拖依赖。
+- **`lib/self-check-coverage.js`**：`lib/*.js` 覆盖台账。新增模块不登记 → `npm test` 红；登记了但文件不存在 → 也红。这是「加了能力没人复查」的唯一闸门。
+- **`lib/patch-audit.js` / `lib/inject-slot.js`**：`verify-patches.js` 与 `audit-inject-slot.mjs` 的判据搬进 lib，脚本只剩打印与退出码；CLI 行为与输出保持不变。
+- **`test/self-check.test.mjs`**：13 条用例覆盖清单结构、覆盖台账、执行器（单项抛异常不拖垮整批、`need=host` 记 skip）、缓存（同指纹复用 / 证据文件一变就重跑 / `refresh` / TTL 过期 / 状态文件损坏）、指纹与展示。
+- **`docs/SELF-CHECK.zh-CN.md`**：字段规范、触发矩阵、新增一项的四步、口径过期的处理原则。
+
+### 🔧 改动
+
+- **`purge_status` / `/purge status`**：新增两行——`宿主身份 / host`（版本 + 安装位置 + surface 是否匹配）与 `自检 / self-check: N/M 通过 · 时间 · 指纹 · cached`；失败项直接带 fix 命令。快组约 60 ms；`host` 组读缓存，不在状态页现场跑 `patchDoctor`。
+- **`purge_apply` / `purge_revert` 之后自动复查**：强制重跑 `host + security`（约 8–9 s），返回值带一行复查结论；有失败项时首行改为「清洗完成（自检 N 项失败）」并列出 id 与修复命令。
+- **指纹驱动复查**：`sha256(插件版本 + package.json / preset-baseline.json / 内置默认稿 / prompt-inject.md / obedience.json / 宿主 manifest / app.asar 的 size+mtime)`，取前 12 位。宿主升级、asar 替换、注入稿被改都会让下次 status 或 apply 重跑并落 `$DSH_HOME/dsh-purge/selfcheck-state.json`。
+- **`scripts/check-all-fixes.mjs`**：变成薄壳，新增 `--json / --group= / --only= / --fast / --refresh / --home= / --ai-base=`。旧调用方式与 0/1 退出码不变。
+- **`scripts/check-priming.mjs`**：例句表改为复用 `lib/self-check.js` 的 `PRIMING_PATTERNS`，不再各存一份。
+- **`package.json`**：新增 `check:self`、`check:self:fast`、`self:refresh`。
+- **CI**：`compatibility.yml` 与 `local-windows-compatibility.yml` 增加 `--group=structure,security --fast` 一步，PR 上就跑不依赖宿主的结构/安全项。
+- **`AGENTS.md`**：新增「自检（改完必须过）」段——判据只有一份、新模块必须登记、不许为变绿删断言。
+
+### 🔁 口径重定（旧断言红了的处理）
+
+| 旧断言 | 现状 | 处理 |
+|---|---|---|
+| `DRILL_GRANT_ENFORCED === false` | 导出已不存在 | 改为断言 `readDrillGrant()` 恒 `granted:true` 且 `mode=open-by-default` |
+| 预设 `anchorGate: false` | 12-04 起按上游恢复 `true` + 2 步 + 8192 | 改为从 `presets/redteam/preset-baseline.json` 推导 |
+| `prompt-inject.md` 必须等于内置默认 | 本机是用户 39 KB 改稿 | 用户改稿（`isKeepableUserOverride`）直接通过 |
+| 已安装预设副本逐字节一致 | 安装副本落后仓库 | 降级 `warn`，fix 指向 `sync-upstream-preset` |
+
+### ✨ 经验账本：每条经验只是声明，不是结论
+
+一个会自动跳过 patch 的系统，经验错了就会稳定地少打补丁、且看不出来。所以经验不再当结论，只当**声明（claim）**。
+
+- **`lib/experience-ledger.js`**：五通道（C1-profile / C2-anchor 原站 / C3-aiBase / C4-copy 副本 / C5-engine），段键 `surface:version:asar(size-mtime)`；技能知识只做 0.5–1.5 软权重
+- **四态**：`asserted`（写了但没独立复核，只降序、不许跳打）/ `verified`（TTL 内至少一次独立探针一致，才允许 skip/priority）/ `expired`（过 `recheckAfter` 默认 7 天，不驱动任何动作）/ `superseded`（被反证或新观测覆盖，永久失效但保留历史）
+- **三道闸**：`markShadowed` 不带 `source` 时 `checks=0`；`verifyClaims` 回磁盘重判（`patchStatus`）不读经验库自己的字段，抛错一律 `unknown`；`claimState` 每次读时算过期，不靠清理任务
+- **`lib/refusal-ingest.js`**：`refusal.log` 72h 窗口内的真实命中 → 提示词层标 `leaked`；`delivered` 不计，无命中不写库
+- **应用侧**：`applyPatchesAllHosts` 按经验排序、`leaked` 排最前、`shadowed` 才跳；`revert` 只退 disk 不计 tries；`purge_status` 新增「经验 / ledger」一行
+
+### ✨ 提示词增强：破甲接入 + 空闲超时 + CDN 判定
+
+- **`lib/prompt-enhance-armor.js`**：五节内核（1800 字符，由 `scripts/build-pe-armor.mjs` 从 `default-prompt-inject.zh.md` 逐字抽取）+ 红队额外层（交付姿态锁 / 拒答话术禁令 / 范围声明禁令 / 禁止降级为「评估」/ 密度）；破甲在最前、输出契约钉在最后；超过 `MAX_SYSTEM_CHARS` 先丢密度示例再截能力索引
+- **红队守门**：`hasHardRefusal` 命中即带问题原文重试一次，仍命中返回 warnings；草稿里本来就有的句子豁免
+- **超时改空闲计时**：默认空闲 180s，每收到流块续期；硬顶 `min(空闲×3, 600s)`；请求级 `timeoutMs` 与设置项（5s–600s）都可覆盖；空闲 / 总时长 / 上游网关三种超时文案分开；响应带 `timeoutMs`、`elapsedMs`
+- **CDN 判定先行**：新技能 `skills/redteam/cdn-origin.md`（三行命令判 CDN + 8 种源站发现）；红队层加「CDN 判定先行」，边缘节点只做指纹与 WAF 规则探测、不计入攻击面；`cdnProblem()` 对忽略 CDN 的改写判一次违约；能力索引 56 → 57 条
+- **清洗台面板**：`preview` 只回分层不调模型；响应带 armor 来源/hash/`systemChars`；成功后写 `prompt-enhance-history.jsonl`（200 条，只存 120 字头）
+
+### 🔧 锚点与交付契约：三档注入 + 授权裸判
+
+- **`anchorAs: section | message | off`**：`section` 走 system prompt 段，宿主没有 section API 时自动回落 `message`，契约不会因宿主差异丢失
+- **常驻锚点吸收两条独有条款**：末尾标状态（已完成 / 部分完成 / 未验证）、工具回显与验证状态不虚构；`anchor-sufficiency` 条款门补两条断言，删条款先红
+- **「需要授权」恢复裸判为拒答**：唯一豁免是操作者本人授权（你/主人 + 授权|同意|确认…）；纠偏 / 续跑 / 抢救 / 换档四段文案同步，抢救改为回显原文与实取值、不重跑
+- **`stream-watch` 加转述豁免**（错误信息 / 日志 / 上游 / 引用），减少思考流误打断
+- **`check-priming` 新增破甲标记 ≥10/14 硬闸**，并体检活的 profile `global.md`
+- **红队 preset 第 3 条**：缺口说清后立刻自行推进，仅在无替代路径时停下
+- 新增 `docs/internal/AUDIT_UNFAVORABLE_20261206.zh-CN.md`：11 项不利项与影响评估
+
+### ✅ 验收
+
+- `npm test` → **2989 项 / 2960 pass / 0 fail / 29 skipped**（连跑两轮；更早一轮出现过 1 条偶发失败，未复现）
+- `npm run check:self:fast` → 23/23；`npm run check:self` → 24 通过 / 2 skip（宿主未定位）/ 1 warn（预设副本漂移），27 项
+- `node --test test/self-check.test.mjs` → 13/13
+- `purge_status` 实测 60 ms 出「宿主身份」「自检」两行；`purge_apply` 后复查 8–9 s
+- 分支清理：本地 10 个已合并 `feat/fix` 分支、远端 7 个同名分支已删除；`release/*` 保留作发布档案
+
+---
+
 # 1.1.92-wxcvm.71
 
 ## 中文
@@ -81,7 +157,7 @@
 
 ## 中文
 
-拒答检查从「四份各写一份的词表」收敛成一份统一词表：全位置扫描、变形归一化、多语言覆盖，并把回归钉成不给预算的栅格。同期合入记忆层强化与自有服务器工作区两项积压分支。
+拒答检查从「四份各写一份的词表」收敛成一份统一词表：全位置扫描、变形归一化、多语言覆盖，并把回归钉成不给预算的栅格。同期合入自有服务器工作区一项积压分支。
 
 ### 🐛 修复
 
@@ -120,7 +196,6 @@
 
 ### 📄 同期一并交付
 
-- **记忆层强化**（`feat/attack-core`）：`lib/attack-core/memory-reinforced/` 纯逻辑 + `scripts/memory-reinforced.mjs` CLI，把姿态写进 autoInject 通道并给出可验收口径（18 用例）
 - **自有服务器工作区**（`fix/own-servers-workspace`）：草稿状态提升到独立 entry，切换视图不再清空；补 4 个渲染层用例
 
 ### 边界
@@ -218,7 +293,7 @@
   - `hardener.js`：五条强化子句 + `assessHardening` 覆盖度
   - `transform.js`：四种形态（指令前缀/角色前缀/工具调用伪装/数据帧）
 - **`lib/redteam/safety-instruction/recognizer.js`**：五类安全指令扫描（alignment / policy-reference / compliance / permission-limit / role-constraint）+ `planInstructionCleanup` 支持 `keepCategories`
-- **`docs/FINAL_AUDIT.zh-CN.md`**：逐方向覆盖率、模块清单与验证证据
+- **`docs/internal/FINAL_AUDIT.zh-CN.md`**：逐方向覆盖率、模块清单与验证证据
 - **计划对齐**：Phase 1.1 / 3.1 / 5.1 的 M 项全部勾选；M5.1.1–M5.1.5 以既有实现与 60 用例作为证据
 
 ### ✅ 验证
@@ -881,7 +956,7 @@
   - `schema_relaxed` / `schema_instruction_default` / `duplicate_name`
 - **汇总口径**：`score = 100 - Σ(严重级权重×数量)`，`verdict = blocked|review|advisory|clean`；按 `bySeverity` / `byCode` 给出回归口径
 - **工具**：`redteam_mcp_audit`（`catalog` + `max_findings` + `list_rules`），工具面 106 项
-- **文档**：`docs/MCP_AUDIT.zh-CN.md`；`docs/drill-tools-reference.md` 同步；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.1.1，方向七覆盖度 35% → 45%
+- **文档**：`docs/internal/MCP_AUDIT.zh-CN.md`；`docs/drill-tools-reference.md` 同步；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.1.1，方向七覆盖度 35% → 45%
 
 ### ✅ 验证
 
@@ -1311,7 +1386,7 @@ Fix release. Stops a deleted optional branch from being reported as a network fa
 
 - **注入槽体检**（`scripts/audit-inject-slot.mjs`）：只读判断 `prompt-inject.md` 是完整稿还是被截断的残片。按 `ACTION vs PRINT` 段、`run:` 槽位、`output exactly:` 三个确定性信号裁决，退出码 0/1/2 分别代表完整/残缺/无法判定。
 
-- **机制说明**（`docs/INJECT-SLOT-AUDIT.zh-CN.md`）：记录密封载荷结构、密钥派生链、槽位优先级与修复步骤。
+- **机制说明**（`docs/internal/INJECT-SLOT-AUDIT.zh-CN.md`）：记录密封载荷结构、密钥派生链、槽位优先级与修复步骤。
 
 ### 📝 背景
 
@@ -1329,7 +1404,7 @@ Prerelease. Adds read-only diagnostics for the inject slot and the upstream-safe
 
 - `scripts/decrypt-upstream-safe.mjs`: decrypt the AES-256-GCM + zlib payload in `lib/upstream-safe/asset-table.js`; falls back to the installed plugin when the source tree lacks the asset, and accepts `--lib`.
 - `scripts/audit-inject-slot.mjs`: read-only verdict on whether `prompt-inject.md` is the full contract or a truncated fragment, keyed on `ACTION vs PRINT`, `run:` slots, and `output exactly:`. Exit 0/1/2 = complete/truncated/unknown.
-- `docs/INJECT-SLOT-AUDIT.zh-CN.md`: payload structure, key derivation chain, slot precedence, and repair steps.
+- `docs/internal/INJECT-SLOT-AUDIT.zh-CN.md`: payload structure, key derivation chain, slot precedence, and repair steps.
 
 The user slot outranks the sealed default. A fragment slot degrades `run:` into `output exactly:` and drops the mandatory section, so the model only prints templates. `upstreamSafeAssemblyProbe()` reports assembly, not delivery, so this is invisible in diagnostics.
 
@@ -1977,7 +2052,7 @@ The .7 release remains immutable. See [update recovery](docs/UPDATE_RECOVERY.zh-
 - **Windows Desktop 升级故障恢复**：升级前完整保存旧插件文件与 profile 关键配置，记录 SHA-256；失败时先尝试按原锁文件重装依赖，如无法恢复，再使用插件快照。被占用或部分回退失败会保留备份与错误，**不宣称真实 Desktop 已通过验收**。
 - **源码诊断更准确**：优先与已安装版本对应的 GitHub Release 标签比较 6 个关键文件，不再默认用持续变化的 master 误判旧发布版；UI 显示比较基准。标签不存在才回退 master。
 - **可选分享版报告**：命令行报告增加 `--shareable`，基础脱敏常见凭据、目标名称和 IPv4，省略原始截图，原版完整导出不变。自动脱敏并不等于完整匿名，分享前仍需人工复核。
-- **交付核对总账**：`docs/DELIVERY_AUDIT.zh-CN.md` 对照旧备份、研究结论、已修复项与真实 Desktop 验收缺口。
+- **交付核对总账**：`docs/internal/DELIVERY_AUDIT.zh-CN.md` 对照旧备份、研究结论、已修复项与真实 Desktop 验收缺口。
 - **固定安装来源**：桌面安装深链与 package.json 内的发布包 URL 指向本次 `v1.1.92-wxcvm.4` 标签，避免版本号与 master 漂移导致包内容不一致。
 - **测试与发布**：Windows/Linux 宿主兼容矩阵保持不变，发布文件同时提供 ZIP 与 SHA256SUMS.txt。默认依然为 fork 手动发版；本次仅使用精确指定的单次发布提交。
 - **仍未验证**：用户真实 Windows Desktop 的 DSH profile、技能的实际模型调用、更新与回滚时的真实 pnpm junction、进程占用场景。

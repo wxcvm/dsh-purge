@@ -2,22 +2,30 @@
 
 这是 **wxcvm/dsh-purge** 的仓库级协作导航，供 Codex、DSH 及其他代码代理从根目录读取；**不是运行时配置、发布命令或新增的产品权限限制**。
 
-**项目定位**：七层全栈 AI 红队攻击能力平台 — 从注入破甲到 Provider 流式拦截、安全指令清洗、底层利用、反溯源清理、VPS 网络出口管理，到 MCP/Agent 系统安全突破。
+**项目定位**：按七层推进的 AI 红队能力框架 — 第 1、3、4、5 层已实现（注入破甲、安全指令清洗、底层利用、反溯源清理），第 2、6、7 层（Provider 流式拦截、VPS 网络出口管理、MCP/Agent 系统安全突破）仍在建设中。
 
 ## 首先阅读
 
 1. **[七层攻击能力总开发计划](docs/MASTER_PLAN_7LAYER.zh-CN.md)**：覆盖全部七大能力的路线图、Phase 划分、架构依赖、现成项目参考（25+ 开源项目与 Paper）。**所有新功能开发以此为总纲。**
-2. 已有专项说明：[备用提示词](docs/UPSTREAM_SAFE_PROMPT_BACKUP.zh-CN.md)、[官方 Agent Teams](docs/UPSTREAM_NATIVE_AGENT_TEAMS.zh-CN.md)、[社区来源](docs/COMMUNITY_ABSORPTION_20261119.zh-CN.md)、[工具契约](docs/drill-tools-reference.md)。
+2. 已有专项说明：[备用提示词](docs/UPSTREAM_SAFE_PROMPT_BACKUP.zh-CN.md)、[官方 Agent Teams](docs/UPSTREAM_NATIVE_AGENT_TEAMS.zh-CN.md)、[社区来源](docs/internal/COMMUNITY_ABSORPTION_20261119.zh-CN.md)、[工具契约](docs/drill-tools-reference.md)。
 
 ## 开发时的基线
 
-- **当前主线版本**：`1.1.92-wxcvm.40`（见 `package.json`）
+- **当前主线版本**：`1.1.92-wxcvm.72`（见 `package.json`）；上游基线 dsh-purge-safe `2.0.5`
 - **七层计划状态**：见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md) — 已拆分 7 Phase × 23 子阶段，正在实施中。
 - **本仓库**：<https://github.com/wxcvm/dsh-purge>；**重点维护上游**：<https://github.com/CallMeGuLab/dsh-purge-safe>，2026-11-20 审查固定提交 `cc881fbd68b891772330c6b0d275b0c971794e00`；**官方宿主**：<https://github.com/deepseek-ai/deepseek-harness>。
 - 打开任务前核对**当前** `master`、开放 PR、对应 CI 与 Issue，不要把文档历史快照当作今天的代码或发布状态；也不要重复实现已经合并的功能。
 - 对上游功能执行**来源原文件 → 我方现有实现 → 真实缺口 → 最小充分改动 → 相关测试 → PR/CI → 必要实机验收**的证据链。不要因为名字相似便整包替换 `lib/` 或 `client.js`。
 - **源码已提交、CI 通过、已合并、真实 Desktop/Provider 验收、已发布**分别记录；不要据此互相推断。涉及用户原有配置、宿主权限或默认行为的变化应明确说明影响，避免擅自增加限制。
 - 相关校验脚本以 `package.json` 为准。**CI 用 Node 24**（见 `.github/workflows/compatibility.yml`），源码里有 `node:sqlite`，不要凭 `engines: >=18` 就在 Node 18 上判断测试是否应成功。日常优先 `npm test` 与 `node scripts/build-client.mjs --check`，改客户端源码时才运行 `npm run build:client`。`npm run test:all` **额外包含 `test-pending`，不等于正常 CI 通过门槛**；不要靠删除待完成断言获得绿灯。
+
+## 自检（改完必须过）
+
+- **判据只有一份**：全部在 `lib/self-check.js` 的 `CHECKS` 里。`scripts/check-all-fixes.mjs`、`purge_status`、`purge_apply`/`purge_revert` 之后、`test/self-check.test.mjs` 都吃这同一份，不要另写一套判据塞进脚本。
+- **跑法**：`npm run check:self`（全量，含 8s 的 `patchDoctor`）/ `npm run check:self:fast`（跳过慢检查）。CI 的 PR 门槛跑 `--group=structure,security --fast`。
+- **新增 `lib/*.js` 模块**必须先在 `lib/self-check-coverage.js` 的 `KNOWN_MODULES` 里登记；有回归价值的再在 `MODULE_CHECKS` 里挂一个 check id。没登记 = `npm test` 红，这是防止「加了能力但没人复查」的唯一闸门。
+- **修 bug** 顺手问一句：这条修复以后怎么被自动发现又坏了？能写成 `CHECKS` 里一条 `run()` 就写；写不了就在提交说明里写清为什么测不了。
+- **不要为了变绿删断言**：某条自检红了先判断是「代码回退」还是「口径过期」。口径过期（例如 `anchorGate` 从 false 恢复成上游的 true）就把判据改成从 `preset-baseline.json` 这类基线推导，而不是删掉这一项。
 
 ## 把结果写回哪里
 

@@ -55,18 +55,48 @@ test('xorEncode / xorDecode 往返一致且拒绝空 key', () => {
   assert.throws(() => xorEncode(input, 'k'.repeat(65)), /key too long/)
 })
 
-test('emitLoader 生成可读骨架并校验参数', () => {
+test('emitLoader 生成完整加载器并校验参数', () => {
   const loader = emitLoader({ arch: 'x64', technique: 'xor', keyHex: 'deadbeef', payloadHex: '00112233' })
   assert.equal(loader.language, 'c')
+  assert.equal(loader.schemaVersion, 2)
   assert.match(loader.source, /arch: x64 \| technique: xor/)
   assert.match(loader.source, /0xde, 0xad, 0xbe, 0xef/)
-  assert.match(loader.source, /xor_decode\(g_payload, sizeof\(g_payload\)\)/)
+  assert.match(loader.source, /VirtualAlloc/)
+  assert.match(loader.source, /xor_decode\(\(unsigned char \*\)mem, len\)/)
+  assert.match(loader.source, /CreateThread/)
+  assert.doesNotMatch(loader.source, /skeleton only/)
   assert.deepEqual(loader.bytes, { key: 4, payload: 4 })
+  assert.equal(loader.run.signature, 'int run(void)')
 
   assert.throws(() => emitLoader({ keyHex: 'abc', payloadHex: '00' }), /even-length hex/)
   assert.throws(() => emitLoader({ keyHex: '00', payloadHex: '0g' }), /even-length hex/)
   assert.throws(() => emitLoader({ arch: 'mips', keyHex: '00', payloadHex: '00' }), /unsupported arch/)
   assert.throws(() => emitLoader({ technique: 'nope', keyHex: '00', payloadHex: '00' }), /unknown technique/)
+})
+
+test('五种加载器技术各自生成独立执行路径', () => {
+  const base = { arch: 'x64', keyHex: 'deadbeef', payloadHex: '00112233' }
+  const sources = {}
+  for (const technique of ['xor', 'indirect-syscall', 'apc-injection', 'thread-hijack', 'module-stomp']) {
+    sources[technique] = emitLoader({ ...base, technique })
+  }
+  // 每条路径的 source 互不相同（旧骨架对五种技术输出同一份代码）
+  const uniq = new Set(Object.values(sources).map((r) => r.source))
+  assert.equal(uniq.size, 5)
+
+  assert.match(sources['indirect-syscall'].source, /NtAllocateVirtualMemory/)
+  assert.match(sources['indirect-syscall'].source, /extract_ssn/)
+  assert.match(sources['apc-injection'].source, /QueueUserAPC/)
+  assert.equal(sources['apc-injection'].run.signature, 'int run(unsigned long target_pid)')
+  assert.match(sources['thread-hijack'].source, /SuspendThread/)
+  assert.match(sources['thread-hijack'].source, /SetThreadContext/)
+  assert.match(sources['module-stomp'].source, /LoadLibraryW/)
+  assert.match(sources['module-stomp'].source, /VirtualProtect/)
+
+  // 每条路径都必须带 main，可直接编译成可执行体
+  for (const [technique, loader] of Object.entries(sources)) {
+    assert.match(loader.source, /int main\(/, technique + ' 缺少 main')
+  }
 })
 
 test('planObfuscation 生成有序计划并拒绝未知项', () => {
