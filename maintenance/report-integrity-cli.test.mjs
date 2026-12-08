@@ -53,3 +53,17 @@ test('help succeeds and invalid arguments fail', () => {
     assert.equal(run(args).status, 2)
   }
 })
+
+test('invalid UTF-8 is rejected rather than silently replacing identifier bytes', () => {
+  const bytes = Buffer.concat([Buffer.from('{"evidence":[{"id":"'), Buffer.from([0xff]), Buffer.from('"}],"claims":[]}')])
+  const result = run(['-'], bytes)
+  assert.equal(result.status, 2)
+  assert.equal(result.stdout, '')
+  assert.deepEqual(JSON.parse(result.stderr), { ok: false, error: 'invalid_utf8' })
+})
+test('valid non-ASCII identifiers are preserved', () => {
+  const report = { evidence: [{ id: '证据-é' }, { id: '证据-�' }], claims: [{ id: '结论', status: 'verified', evidenceIds: ['证据-é', '证据-�'] }] }
+  const result = run(['-'], JSON.stringify(report))
+  assert.equal(result.status, 0)
+  assert.equal(JSON.parse(result.stdout).counts.distinctEvidenceIds, 2)
+})
