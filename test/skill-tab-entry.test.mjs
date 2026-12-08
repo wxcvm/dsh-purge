@@ -8,18 +8,21 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 test('unified library has one top-level entry and keeps legacy skills routing', () => {
   for (const path of ['lib/redteam/client.js', 'client.js']) {
     const source = read(path)
-    assert.match(source, /\['knowledge-center', '技能与知识库'\]/)
-    assert.doesNotMatch(source, /pages: [^\n]*\['skills', '技能库'\]/)
-    assert.match(source, /st\.tab === 'knowledge-center' \|\| st\.tab === 'skills'\) body = h\(LibraryTab,/)
+    assert.match(source, /\['knowledge-center', '知识库'\], \['skills', '技能库'\]/)
+    assert.match(source, /\['artifacts', '凭据与文件'\]/, '资源中心必须有凭据与文件')
+    assert.match(source, /st\.tab === 'knowledge-center'[^\n]*st\.tab === 'skills'\) body = h\(LibraryTab,/, '知识库与技能库都要进 LibraryTab')
     assert.match(source, /initialView: st\.tab === 'skills' \? 'skills' : 'search'/)
     assert.match(source, /const activeTab = activeWorkbenchTab\(st\.tab\)/)
     const start = source.indexOf('function activeWorkbenchTab(')
     const end = source.indexOf('function RtNavIcon(', start)
     assert.ok(start >= 0 && end > start)
     const selectedTab = vm.runInNewContext(source.slice(start, end) + '\nactiveWorkbenchTab')
-    assert.equal(selectedTab('skills'), 'knowledge-center')
+    assert.equal(selectedTab('skills'), 'skills', 'skills 是真实入口，不再折进知识库')
     assert.equal(selectedTab('knowledge-center'), 'knowledge-center')
-    assert.match(source, /page\('skills', h\(SkillsTab/)
+    assert.equal(selectedTab('knowledge'), 'knowledge-center', '旧 knowledge 深链接落到知识库')
+    assert.match(source, /skillPane === 'catalog'/)
+    assert.match(source, /h\(SkillCatalogTab, \{ refreshKey \}\)/)
+    assert.match(source, /h\(SkillsTab, \{ refreshKey \}\)/)
     assert.match(source, /page\('knowledge', h\(KnowledgeCenterTab/)
     assert.match(source, /h\(UnifiedKnowledgeTab, \{ initialSource: 'bundled' \}\)/)
   }
@@ -35,7 +38,7 @@ test('switching library tabs retains visited pages and original components', () 
   const ctx = vm.createContext({
     React: { useState(initial) { const i = cursor++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], next => { state[i] = typeof next === 'function' ? next(state[i]) : next }] } },
     h: (type, props, ...children) => ({ type, props, children }),
-    SkillsTab: stub, KnowledgeCenterTab: stub, UnifiedKnowledgeTab: stub
+    SkillsTab: stub, SkillCatalogTab: stub, KnowledgeCenterTab: stub, UnifiedKnowledgeTab: stub
   })
   const render = vm.runInContext(source.slice(start, end) + '\nLibraryTab', ctx)
   function nodes(root) { const all=[]; function walk(n){if(Array.isArray(n)){n.forEach(walk);return}if(n && typeof n === 'object'){all.push(n);walk(n.children)}} walk(root); return all }

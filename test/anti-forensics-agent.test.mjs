@@ -158,10 +158,9 @@ test('AntiForensicsAgent: 未知能力应报错', async () => {
   assert.ok(result.error)
 })
 
-test('AntiForensicsAgent: 完整清除流程（干运行）', async () => {
+test('AntiForensicsAgent: 完整清除流程（显式干运行）', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
-  const result = await agent.executeFullCleanup({}, 'balanced', 'auto')
+  const result = await agent.executeFullCleanup({}, 'balanced', 'auto', { dryRun: true })
   assert.equal(result.success, false)
   assert.equal(result.planned, true)
   assert.ok(result.auditId)

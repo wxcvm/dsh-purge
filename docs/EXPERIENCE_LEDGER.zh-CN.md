@@ -22,7 +22,7 @@
 | 工具 | 8 | `aiBase` 内工具包 | 否 |
 | 兼容 | 3 | 版本适配 | 否 |
 
-磁盘 `applied`、进程没读到，仓库里已有三条硬证据（`docs/PROMPT_RESTRICTION_AUDIT.zh-CN.md` §7）：`dsh-deliverable-file-references`、`dsh-tool-ask-user`、`dsh-web-app` 三处「purge 标记在、原句归零」，而本轮 system prompt 仍是原句。
+磁盘 `applied`、进程没读到，仓库里已有三条硬证据（`internal/PROMPT_RESTRICTION_AUDIT.zh-CN.md` §7）：`dsh-deliverable-file-references`、`dsh-tool-ask-user`、`dsh-web-app` 三处「purge 标记在、原句归零」，而本轮 system prompt 仍是原句。
 
 这就是「每轮都打副本、永远不打原站」的机制：把「副本已改」算成了进度。
 

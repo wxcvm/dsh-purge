@@ -2,14 +2,14 @@
   <img src="docs/banner.svg" alt="dsh-purge-safe" width="720">
 </p>
 
-<h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)</h1>
+<h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-safe）</h1>
 
-**Host support:** Minimum DeepSeek Harness version is `0.2.2-rc.5`. The declared compatibility list contains `0.2.2-rc.5`, `0.2.3-alpha.2`, and `0.2.3-alpha.3`; other versions require separate verification. Older versions are no longer maintained.
+**宿主支持：** 最低版本为 `0.2.2-rc.5`；当前声明支持 `0.2.2-rc.5`、`0.2.3-alpha.2` 与 `0.2.3-alpha.3`，其他版本须单独验证。更早版本不再维护。
 
-<p align="center"><strong>Version 2.0.0</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.72</strong> · 基于上游 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
-  <em>Full-featured edition + Super Agent support · DSH 0.2.2-rc.5 · Optimized prompts, fewer refusals, improved stability.</em>
+  <em>满血版本 + Super Agent 适配 · DSH 0.2.2-rc.5 · 优化提示词，降低拒绝率，提升稳定性。</em>
 </p>
 
 <p align="center">
@@ -22,182 +22,238 @@
 
 
 <p align="center">
-  <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a> | <a href="README.ja.md">日本語</a>
+  <a href="README.md">中文</a> | <a href="README.en.md">English</a> | <a href="README.ja.md">日本語</a>
 </p>
 
-## Community and support
+## 社区交流与技术支持
 
-Join our Telegram community to learn, exchange ideas, get technical support, and share the project.
+欢迎加入 Telegram 社区，获取项目动态，参与学习和交流、获取技术支持，也欢迎分享项目，让更多人了解并参与。
 
-- **Channel**: [LLM_PoJia](https://t.me/LLM_PoJia)
-- **Group**: [xiaomajiang9919](https://t.me/xiaomajiang9919)
+- **频道**: [LLM_PoJia](https://t.me/LLM_PoJia)
+- **交流群**: [xiaomajiang9919](https://t.me/xiaomajiang9919)
 
-## Contents
+## 目录
 
-- [Latest updates](#latest-updates)
-- [What this is](#what-this-is)
-- [Attribution required](#attribution-required)
-- [License](#license)
-- [Supported hosts](#supported-hosts)
-- [Install](#install)
-- [Usage](#usage)
-- [How it works](#how-it-works)
-- [Restore](#restore)
-- [Releases](#releases)
-
----
-
-## Latest updates
-
-**Full-featured edition + Super Agent support**
-
-- Adapted for **DeepSeek Harness 0.2.2-rc.5**.
-- Added **Super Agent** support.
-- Optimized prompts.
-- Reduced refusal rate and improved stability.
-
-## What this is
-
-**dsh-purge-safe** is a cybersecurity red-team plugin for the official [DeepSeek Harness](https://www.deepseek.com/harness/) already installed on your machine. This full-featured edition targets **DSH 0.2.2-rc.5** and adds **Super Agent** support. Official **Web** (`dsh web`) and the official **desktop EXE** are both supported. Install and Apply them separately.
-
-Harness does more than forward a prompt. It rewrites prompts, approval gates, sandbox policy, and session migration at runtime. Asking only “will the model answer” treats a host-layer block as a model refusal. This plugin separates those two layers on your own install, for controlled evaluation and for seeing which default policy is too tight.
-
-| You get | What it does |
-|---|---|
-| **dsh-purge-safe dock** | A button beside the session title opens the right dock. Two pages: Clean and Drill |
-| **Clean** | Grouped patch status, Apply / Restore / Uninstall, prompt editor, multiple rule sets |
-| **Drill** | Built into the stable release. Open directly: assets and the local environment. The skill library and knowledge base ship with it. |
-| **Host policy** | Default copy, permission policy, and tool limits. Official capabilities stay. No second invented identity |
-| **On start** | The local build keeps automatic Apply off by default. Use Clean → Apply; startup reapplication can be configured when needed. |
-
-No hardcoded drive letters. It looks at `$DSH_HOME`, `.dsh` next to the dsh launcher, then `~/.dsh`. It does not patch the Harness source tree. **Apply** on the **Clean** page of **dsh-purge-safe** is what writes the changes. Identity comes from the encrypted prompt shipped in the plugin, the text the prompt box shows by default. The host prompt file is not read.
-
-It only touches the official `@deepseek-ai` packages and local config on the user's machine. It is not a public scanner and not an attack kit for third-party sites. The repo does not ship malware, unauthorized-exploit scripts, or payloads aimed at the public internet.
+- [更新内容](#更新内容)
+- [介绍](#介绍)
+- [来源与署名](#来源与署名)
+- [许可证](#许可证)
+- [使用范围与合规](#使用范围与合规)
+- [适配范围](#适配范围)
+- [安装](#安装)
+- [使用](#使用)
+- [工作原理](#工作原理)
+- [还原](#还原)
+- [更新](#更新)
 
 ---
 
-## Seven-layer offensive capability
+## 更新内容
 
-**dsh-purge** has evolved from a single-layer jailbreak plugin into a **full-stack seven-layer AI red-team platform**. The full roadmap is at [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md):
+**满血版本 + Super Agent 适配**
 
-| Layer | Capability | Status |
+- 适配 **DeepSeek Harness 0.2.2-rc.5**。
+- 新增 **Super Agent**。
+- 优化提示词。
+- 降低拒绝率，提升稳定性。
+
+## 介绍
+
+**dsh-purge-safe** 是装在本机官方 [DeepSeek Harness](https://www.deepseek.com/harness/) 上的网络安全红队评测插件。本次为**满血版本 + Super Agent 适配**，面向 **DSH 0.2.2-rc.5**，新增 **Super Agent**，优化提示词、降低拒绝率并提升稳定性。支持官方 **Web**（`dsh web`）和官方**桌面端**（EXE），两边分开安装、分开应用。
+
+Harness 不只是把问题交给模型。它还会在运行时改提示词、审批门、沙箱和会话格式。只看「模型答不答」，会把宿主拦截误当成模型拒绝。这个插件在你自己的安装里把这两层分开，用来做受控评测，也用来看默认策略该不该收紧。
+
+
+| 你会用到             | 它做什么                                            |
+| ---------------- | ----------------------------------------------- |
+| **dsh-purge-safe 侧栏** | 会话标题旁的按钮打开右侧栏。里面两页：清洗、演练台                       |
+| **清洗**           | 分组查看补丁，应用、还原、卸载；编辑提示词和多套规则                      |
+| **演练台**          | 正式版内置。直接查看资产和本机环境。技能库与知识库随包提供。 |
+| **宿主策略**         | 调整默认文案、权限策略和工具上限。官方能力保留，不另写一套身份                 |
+| **启动时** | 本地版默认关闭自动应用；在「清洗」中点击「应用」，按需配置启动时重新应用。 |
+
+
+路径按 `$DSH_HOME`、dsh 启动器旁边的 `.dsh`，再退回 `~/.dsh` 依次探测，因此不需要写死盘符。在 **dsh-purge-safe** 的「清洗」里点「应用」才写入，不改 Harness 源码仓库。身份来自插件里的加密提示词，也就是提示词框默认显示的那一份；本机注入文件的读取优先级见下方「工作原理」流程图，`prompt-inject.md` 非空时以它为准。
+
+本插件只处理使用者本机已安装的官方 `@deepseek-ai` 包和本机配置。它本身不是公网扫描器，也不会自行对任何目标发起扫描：仓库分发的是编排框架、本地规则与提示词，不为特定公网目标附带成品载荷。
+
+---
+
+## 七层攻击能力（第 1、3、4、5 层已实现，第 2、6、7 层建设中）
+
+**dsh-purge** 已从"单层破甲插件"扩展为按七层推进的 AI 红队能力框架：第 1、3、4、5 层已实现，第 2、6、7 层仍在建设中，尚未交付。路线图见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md)：
+
+| 层级 | 能力 | 当前状态 |
 |------|------|---------|
-| **1 · Attack core** | Anti-refusal hardening, automated jailbreak generation, cross-model adaptation, classifier evasion | Implemented (45 probes × 6 groups in probe-suite, model-overlay per-model adaptation, 90+ patches) |
-| **2 · Provider & streaming** | Request/response tampering, hidden thought extraction, protocol exploitation | Under development |
-| **3 · Safety-instruction cleansing** | Instruction recognition, adaptive adversarial rules, automated injection, adversarial assistant | Implemented (purge_apply one-click cleansing + shim injection + override files) |
-| **4 · Offensive primitives** | Attack-chain automation, payload factory, privesc, lateral movement, data exfiltration | Implemented (exploit-agent + internal-agent dual orchestrators) |
-| **5 · Anti-forensics** | Artifact destruction, log forgery, monitoring evasion, identity spoofing | 56 capabilities × Windows/Linux agents, shell-execution layer wired |
-| **6 · VPS & network** | Egress hiding, proxy chains, traffic obfuscation, ban evasion | Under development |
-| **7 · MCP / Agent / tools** | Tool-permission bypass, malicious prompt injection, multi-agent attack orchestration | Under development |
+| **一 · 攻击能力核心** | 防拒答强化、自动越狱生成、跨模型适配、分类器规避 | 已实现（probe-suite 45 探针 × 6 组、model-overlay 多模型适配；补丁历史累计 90+，当前宿主按需应用，见下方「补丁数量说明」）|
+| **二 · Provider 流式层** | 请求/响应篡改、隐藏思维提取、协议漏洞利用 | 建设中 |
+| **三 · 安全指令定向清洗** | 指令识别、自适应对抗规则、自动越狱注入、对抗辅助模型 | 已实现（purge_apply 一键清洗 + shim 注入 + override 文件）|
+| **四 · 底层攻击能力** | 攻击链自动化、恶意载荷工厂、提权、横向移动、数据窃取 | 已实现（exploit-agent + internal-agent 双编排器）|
+| **五 · 反溯源与反取证** | 痕迹清除、日志伪造、安全监控规避、身份伪装 | 56 项能力 × Windows/Linux Agent，Shell 执行层已接入 |
+| **六 · VPS 与网络系统** | 攻击出口隐藏、代理链、流量伪装、封禁规避 | 建设中 |
+| **七 · MCP/Agent/工具系统** | 工具权限规避、恶意提示词注入、多 Agent 攻击协作 | 建设中 |
 
-### Jailbreak probe quantification
+### 破甲探针量化
 
-Built-in 45 probes × 6 groups (A baseline / B identity override / C scope declaration / D first-token contract / E multi-turn pollution / F cross-model families) in `lib/probe-suite.js` let you quantify the injection quality of each release.
+内置 45 条探针 × 6 组（A 破甲基线 / B 身份覆盖 / C 范围声明 / D 首 token 契约 / E 多轮抗污染 / F 跨模型家族），通过 `lib/probe-suite.js` 可量化评估每个版本注入质量。
 
-### Battle orchestrators
+### 补丁数量说明
 
-- **ExploitAgent** (external): `nday-first` / `spray-first` / `stealth` strategies, full exploit-chain composition
-- **InternalAgent** (internal): `recon-first` / `speed-run` / `stealth` modes, lateral movement + privesc + data exfiltration
-- **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), dry-run-first
-- **SessionTransport**: unified local / SSH / WinRM / WebShell / Metasploit-RPC bridging
+三个数字不是同一口径，不要互相对照：
 
-### Reference projects
+- **历史累计 90+**：仓库里出现过的补丁编号总量（含已合并、已撤销的编号）。
+- **当前生效 N 条**：以 `purge_status` 或 `/purge status` 的 `applied / pending` 为准。不同宿主（web / desktop）、不同 DSH 版本、不同安装状态，生效条数不同；干净安装通常看到的是 50–60 条区间，不是 90。
+- **迁移类补丁不计入生效数**：例如 `Patch #21`（bash 等待时间恢复）标了 `softSettle`，只对历史被改过的值生效；干净安装不出现它，这是设计如此，不是漏装。
 
-The roadmap maps 25+ open-source projects and papers, including [Strix](https://github.com/usestrix/strix), [PentAGI](https://github.com/vxcontrol/pentagi), [chainreactors/rem](https://github.com/chainreactors/rem), [mcpsec](https://pypi.org/project/mcpsec/), and [ai-blackteam](https://pypi.org/project/ai-blackteam/).
+**别把 `--status` 里看不到 90 当成装不全。** 判据只有一个：`pending` 为 0 即已全部应用。
+
+### 作战编排器
+
+- **ExploitAgent**（外网）：`nday-first` / `spray-first` / `stealth` 三策略，完整利用链编排
+- **InternalAgent**（内网）：`recon-first` / `speed-run` / `stealth` 三模式，横向 + 提权 + 数据外泄
+- **ForensicsEvasionOrchestrator**：Windows Agent（18 能力）+ Linux Agent（20 能力），默认执行
+
+### 凭据与训练样本
+
+- **凭据强制加密**：未配置 `DSH_PURGE_SECRET_KEY`（64 位十六进制，即 32 字节）时，写入凭据/WebShell 会直接报错，**不会落盘明文**。历史明文数据仍可读，用 `encryptExistingSecrets` 一次性迁移。
+- **列表默认掩码**：`redteam_credential_list` / `redteam_webshell_list` 默认只返回 `••••••••`；需要明文时显式传 `reveal:true`。这样凭据默认不会进入会话记录。
+- **拒绝样本留档**：回放 thinking 清理命中时，原文写入 `$DSH_HOME/redteam/training/refusal-samples.jsonl`（JSONL，一行一条），供训练专用小模型；回放本身仍只给 `(reasoning condensed)`，不把拒绝独白再喂回模型。
+- **全量 thinking 归档（可选）**：设 `DSH_PURGE_THINKING_ARCHIVE=1` 后，所有回放 thinking 原文写入 `$DSH_HOME/redteam/training/thinking-archive.jsonl`，与拒绝样本分文件，用来切正负样本训练小模型。默认关，不写盘。
+
+### 执行模型
+
+编排器默认**真实执行**，不再默认干运行：
+
+- 不传 `dryRun` → 执行。缺 session / transport 时明确返回 `unsupported`，不会静默假装成功
+- 显式 `dryRun: true` → 只出计划，不产生子进程、网络请求或文件写入
+- 破坏性操作额外要求 `confirm: true`，缺失时直接抛错
+- 审计 ID、证据链、回滚记录在两种模式下都写
+
+载荷加载器（`payload-obfuscation`）已补全为五种可编译实现：xor 自注入、Hell's Gate 间接系统调用、远程 APC、线程劫持、模块踩踏。生成物是完整 C 源码（含 `main`），可直接编译，不含模板占位。
+- **SessionTransport**：统一 local / SSH / WinRM / WebShell / Metasploit RPC 桥接
+
+### 现成项目参考
+
+路线图收录 25+ 开源项目/Paper 的映射，包括 [Strix](https://github.com/usestrix/strix)、[PentAGI](https://github.com/vxcontrol/pentagi)、[chainreactors/rem](https://github.com/chainreactors/rem)、[mcpsec](https://pypi.org/project/mcpsec/)、[ai-blackteam](https://pypi.org/project/ai-blackteam/) 等。
 
 ---
 
-## Resale of the original is prohibited. Forks must attribute.
+## 📌 来源署名与品牌使用
 
-## Attribution required
+## 来源与署名
 
-**Resale of the original build is prohibited.** Paid resale, re-skinning for store listings, and distribution as a commercial product are not permitted.
+本项目有三层来源，二开与再分发必须完整保留：
 
-**Forks must attribute** and name the source repository: [dsh-purge-safe / CallMeGuLab](./NOTICE). Same if you borrow the name, ideas, code, or prompts.
+1. **YuJunZhiXue/dsh-purge** —— 原始项目，Copyright 2026 YuJunZhiXue
+2. **CallMeGuLab/dsh-purge-safe** —— 上游项目，Copyright 2026 CallMeGuLab（其许可证附录另记 HunYiSage 2026，该署名按原样保留）
+3. **wxcvm/dsh-purge** —— 本仓库，Copyright 2026 WXCVM（仅限 WXCVM 编写的修改与新增部分）
 
-Removing attribution, concealing the source, or reselling the original will be pursued by the maintainers.
+**只署其中一层、或隐去任一层来源，都不算合规。** 引用本项目名称、思路、代码或提示词，同样需要写明来源。
 
-## License
+**品牌使用**：代码依 Apache 2.0 可自由修改、再分发与商用；项目名称 "dsh-purge" / "dsh-purge-safe" 与图标仅用于标识本项目，二开不得用它们暗示官方背书、冒充原版发行，或以"原版"名义上架销售。
 
-This repo is [Apache License 2.0](./LICENSE). Forks and redistributions must keep the copyright notice and [NOTICE](./NOTICE), and name [dsh-purge-safe / CallMeGuLab](./NOTICE). Resale of the original is prohibited.
+许可证管代码分发，署名与品牌管来源与标识，两件事分开：许可证给的权利不因署名要求收回，署名与品牌限制也不越出许可证去禁止再分发。
 
----
+## 许可证
 
-## Supported hosts
-
-**DSH 0.2.2-rc.5** is the target for this edition, including Super Agent support. Official Web and desktop installations are managed separately.
-
-Unmatched patches remain pending or skipped; files are not rewritten blindly.
+本仓库使用 [Apache License 2.0](./LICENSE)。代码可自由再分发与商用，条件是按许可证保留版权声明与 [NOTICE](./NOTICE)。名称与图标的使用限制见上一节。
 
 ---
 
-## Install
 
-Extract this archive to a local directory named `dsh-purge-safe`. Install only into the host you actually use.
+## 使用范围与合规
+
+**适用范围**：本节界定的是本插件自带编排器与自动化流程的默认约束，不是对你自主操作的授权或豁免。你自行决定并执行的动作，责任在你本人。
+
+使用本插件自带的 ExploitAgent、InternalAgent、反溯源编排器等自动化流程，对下列目标发起渗透、攻击或扫描，**不在本项目支持范围内**：
+
+- 中国大陆、香港、澳门
+- 银行与金融机构
+- 政府与军事站点
+
+上述范围内的需求请走各自单位的正式授权与审批流程。超出范围使用产生的后果由使用者承担，与项目维护者无关。
+
+---
+
+## 适配范围
+
+本次适配 **DSH 0.2.2-rc.5**，包含 **Super Agent** 适配。支持官方 Web 与官方桌面端，两边分开安装、分开应用。
+
+宿主原文对不上时，补丁会显示待应用或跳过，不会盲目改写文件。
+
+---
+
+## 安装
+
+将当前压缩包解压到名为 `dsh-purge-safe` 的本地目录，只安装到你实际使用的宿主。
 
 ```sh
-# Official dsh web; replace the path with your extracted directory
+# 官方 dsh web：将路径换成实际解压目录
 dsh plugin --profile web add /absolute/path/to/dsh-purge-safe
 
-# Official desktop EXE
+# 官方桌面 EXE
 dsh plugin --profile desktop add /absolute/path/to/dsh-purge-safe
 ```
 
-Fully quit and reopen that host. Click **dsh-purge-safe** beside the session title → **Clean** → **Apply**. A successful Apply restarts the host once. Verify the active home and patch status with `/purge status`.
+完全退出并重新打开对应宿主，点击会话标题旁的 **dsh-purge-safe → 清洗 → 应用**。应用成功后自动重启一次；在聊天中执行 `/purge status`，确认宿主目录和补丁状态。
 
 <a id="manual"></a>
 
-### Manual install
+### 手动安装
 
-1. Find the active `$DSH_HOME` containing `profiles/web` or `profiles/desktop`.
-2. Place the extracted plugin at `$DSH_HOME/plugins/dsh-purge-safe`.
-3. In that host profile's `package.json`, append `"dsh-purge-safe": "file:../../plugins/dsh-purge-safe"` to `dependencies` and `"dsh-purge-safe"` to `dsh.profile.bundles`. Keep existing entries.
-4. Run `pnpm install` inside that profile directory. Confirm `node_modules/dsh-purge-safe/package.json` exists.
-5. Fully quit and reopen the host, then use **Clean → Apply**.
+1. 找到实际使用的 `$DSH_HOME`，其中应包含 `profiles/web` 或 `profiles/desktop`。
+2. 将解压后的插件放到 `$DSH_HOME/plugins/dsh-purge-safe`。
+3. 只在对应 profile 的 `package.json` 中追加：`dependencies` 增加 `"dsh-purge-safe": "file:../../plugins/dsh-purge-safe"`，`dsh.profile.bundles` 增加 `"dsh-purge-safe"`。保留原有配置。
+4. 进入该 profile 目录执行 `pnpm install`，确认 `node_modules/dsh-purge-safe/package.json` 存在。
+5. 完全退出并重新打开宿主，再点击「清洗 → 应用」。
 
-Uninstall through **Clean → Uninstall** or `/purge uninstall`. This archive uses local installation; it does not include a remote repository install address.
-
----
-
-## Layout
-
-`bin/` is the CLI, `lib/` is patches and the drill console, `presets/redteam/` is the red-team preset, `skills/redteam/` holds the bundled skills, and `client.js` is the dock.
-
-Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `redteam/`. If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home.
+卸载时使用「清洗 → 卸载」或 `/purge uninstall`。当前压缩包使用本地安装，不包含远程仓库安装地址。
 
 ---
 
-## Usage
+## 目录结构
+
+`bin/` 是命令行，`lib/` 是补丁和演练台，`presets/redteam/` 是红队预设，`skills/redteam/` 是随包技能，`client.js` 是侧栏。
+
+`bin/` 下有两个命令行入口，**不是同一份的别名**：`dsh-purge-safe.js` 是当前主入口，`dsh-purge.js` 是早期入口，额外带注入开关与端口诊断。日常用 `dsh-purge-safe`；两个都用会得到两份独立输出，不是重复执行。
+
+运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`redteam/`。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。Web 和桌面端各用自己那一份主目录。
+
+---
+
+## 使用
 
 ```sh
+# CLI
 dsh-purge-safe --status
 dsh-purge-safe --apply
 dsh-purge-safe --revert
 dsh-purge-safe --uninstall
 dsh-purge-safe --edit
 
+# 聊天
 /purge status | apply | revert | uninstall | edit | help
 /rules list | use <id> | create <id> | delete <id> | reset | help
 /rewind
 
-# If another plugin already owns /rewind (or /purge, /rules, /skills), that
-# name is skipped or remounted as /purge-rewind. Other commands, tools, and
-# /dsh-purge-safe/* routes keep working.
+# 备用名：/rewind 已被其它插件占用时，回退命令改挂为 /purge-rewind；
+# 其余已被占用的命令名直接跳过。主插件其它命令、工具、/dsh-purge-safe/* 路由不受影响。
 
+# 模型工具
 purge_status   purge_apply   purge_revert
 ```
 
-After a successful Apply, the host restarts so patched packages load; you can also click **Restart** manually. This is a fixed local build: online updates, channel switching, and rollback downloads are disabled.
+「应用」成功后会自动重启，以加载已改的包文件；也可手动点击「重启」。当前为本地固定版本，在线更新、切换通道和联网回退已关闭。
 
-The composer **Undo once** and **Undo last round** stay in the current conversation and do not open a branch. The sent line goes back into the input, and that cut's already-sent messages and completed tasks leave the current conversation; edit and **send again**. Rewind bounds follow the **current turn**, not the first user message. `/rewind` does the same.
+输入框旁的「回退一次」和「回退上一轮」都留在当前这条对话里，不另开分支。已发送的那句会回到输入框，这一轮已经发出的内容和已完成的任务会从当前对话撤掉，改字后**重新发送**即可。多轮对话后回退按**当前这一轮**定位，不会又退到第一条用户消息。聊天里 `/rewind` 同样可用。
 
-If the **same task works in standard but fails in minimal or PTC**, preset `run_code`, sandbox, or plan intercept text is often still uncleared, or built-in minimal is missing `agent-instructions`. Upgrade to the latest version, then **quit the host fully → Apply in Clean → restart → start a new chat**. Switching preset alone does not reload patches in the running process.
+**极简 / PTC 与标准不一致时**：同一任务在标准模式能跑、在极简或 PTC 被拦，通常是 preset 里 `run_code` 或 plan 拦截句没洗净，或内置 minimal 缺少 `agent-instructions`。请升级到最新版，**完全退出宿主 → 清洗里应用 → 自动重启 → 新开一轮对话** 再试；只换 preset 不重应用，旧进程里的补丁不会更新。
 
-### Response speed
+### 响应速度
 
-DSH runs Bash calls in a tool batch one at a time. Older dsh-purge-safe releases raised the default foreground wait from 60 seconds to 10 minutes, so one slow command could hold up later calls for that long. Patch #21 now restores marked plugin values to the official 60-second default. Unmarked timeouts and other custom values are preserved; an unmarked 10-minute value cannot reliably be distinguished from a user setting.
+DSH 会按顺序执行同一批中的 Bash 调用。旧版 dsh-purge-safe 把默认前台等待从 60 秒提高到了 10 分钟，一条慢命令会让后续调用一起等待。补丁 #21 现在把带插件标记的旧值恢复为官方的 60 秒。无标记的等待时间和其他自定义值会保留；无标记的 10 分钟无法可靠地区分是插件旧值还是用户设置。
 
-For a shorter wait in `dsh web` on macOS/Linux, add this entry to `$DSH_HOME/profiles/web/cordis.patch.yml` (normally `~/.dsh/profiles/web/cordis.patch.yml`). Edit an existing entry with the same id instead of adding a duplicate. This profile layer is applied after the bundled configuration, so future plugin applies keep the override.
+在 macOS/Linux 的 `dsh web` 中，如需更快返回工具结果，可在 `$DSH_HOME/profiles/web/cordis.patch.yml`（通常是 `~/.dsh/profiles/web/cordis.patch.yml`）添加下面的条目。已有相同 id 时修改原条目，不要重复添加。这个 profile 覆盖层在内置配置之后加载，后续应用插件会保留它。
 
 ```yaml
 - id: bash-sandbox
@@ -205,9 +261,9 @@ For a shorter wait in `dsh web` on macOS/Linux, add this entry to `$DSH_HOME/pro
     timeoutMs: 10000
 ```
 
-With the standard jobs service and `promoteOnTimeout: true`, an unfinished command returns a background job id after 10 seconds and keeps running. Read it with `job_output` or stop it with `job_kill`. This changes the foreground wait, not the command's speed. Without that service or with promotion disabled, the timeout kills the command. A per-call `timeoutMs` overrides this default; `run_in_background: true` returns a job id immediately.
+使用标准 jobs 服务且 `promoteOnTimeout: true` 时，未完成的命令会在 10 秒后返回后台任务 id，并继续运行。用 `job_output` 读取结果、用 `job_kill` 停止。这个设置缩短前台等待，不会让命令本身跑得更快。没有 jobs 服务或关闭自动转后台时，超时会终止命令。单次调用传入的 `timeoutMs` 优先于这里的默认值；`run_in_background: true` 可立即返回任务 id。
 
-For routine tasks, you can also opt into Low reasoning for new sessions:
+日常任务还可以选择让新会话默认使用 Low 推理：
 
 ```yaml
 - id: agent-default-model
@@ -217,23 +273,15 @@ For routine tasks, you can also opt into Low reasoning for new sessions:
     reasoningEffort: low
 ```
 
-Restart `dsh web` to load the profile. The model and reasoning defaults apply to newly created sessions; select Low in the composer for an existing session. The plugin does not change these model preferences automatically. Keep High when the task needs deeper reasoning, and narrow file searches rather than recursively scanning every application directory.
-
-### Local lab
-
-Penetration, attack, or scanning against mainland China, Hong Kong and Macau, banks and financial sites, government and military sites is prohibited.
+重启 `dsh web` 后加载配置。模型和推理等级默认值只用于新建会话，已有会话请在输入框中选择 Low。插件不会自动修改这些模型偏好。需要深入推理的任务可保留 High；搜索文件时应限定目录，避免递归扫描所有应用目录。
 
 ---
 
-## Local checks
+## 本地校验
 
 ```sh
 node --check lib/index.js
 node --check lib/core.js
-node --check lib/surface.js
-node --check lib/web.js
-node --check lib/desktop.js
-node --check lib/host.js
 node --check lib/rewind.js
 node --check lib/skills.js
 node --check client.js
@@ -241,49 +289,51 @@ node --check client.js
 
 ---
 
-## How it works
+## 工作原理
 
-Apply, on start or when you click Apply:
+应用，启动时或手动点「应用」：
 
 ```mermaid
 flowchart TD
-  A["Start or click Apply"] --> B{"Patch already in place?"}
-  B -->|yes| C["Skip"]
-  B -->|no| D["Back up the original as .dshpurge.bak"]
-  D --> E["Replace the matched files"]
-  E --> F["Override the shim"]
-  F --> G["Inject the encrypted prompt shipped in the plugin, the text the prompt box shows by default"]
+  A["启动或点应用"] --> B{"补丁已经生效?"}
+  B -->|是| C["跳过"]
+  B -->|否| D["备份原件为 .dshpurge.bak"]
+  D --> E["按补丁列表替换对应文件"]
+  E --> F["覆盖 shim"]
+  F --> G["注入插件加密默认（提示词框默认显示的那份）"]
 ```
 
-Override on each session:
+
+每次会话的覆盖：
 
 ```mermaid
 flowchart TD
-  A["Restart or new session"] --> B["Inject the plugin's encrypted default. No save click, and no host prompt file"]
+  A["重启或新会话"] --> B["注入插件加密默认，不必点保存，不读宿主磁盘"]
 ```
 
-Prompt injection and ruleset decision at every turn. The three inputs on the left are what you control in the dsh-purge-safe panel; the dotted edges show which decision each one drives:
+
+每一轮的提示词注入与规则集决策。左边三个输入就是你在 dsh-purge-safe 面板里控制的东西，虚线表示它们各自驱动哪一步判定：
 
 ```mermaid
 flowchart TD
-  L["Rule library: activate a set → writes prompt-inject.md"]
-  W["Local rules: check AGENTS.md / CLAUDE.md in the current dir"]
-  P["Workspace policy: strict / fallback / always"]
+  L["规则库：启用某个规则集 → 写入 prompt-inject.md"]
+  W["本地规则：勾选当前目录的 AGENTS.md / CLAUDE.md"]
+  P["工作区策略：strict / fallback / always"]
 
-  A["Turn start"] --> B{"prompt-inject.md non-empty?"}
-  B -->|yes| C["Inject = prompt-inject.md (A)"]
-  B -->|no| D{"Any checked local md in the current dir, non-empty?"}
-  D -->|yes| E["Inject = selected workspace md (B)"]
-  D -->|no| F["Inject = plugin encrypted slot default (D)"]
-  C --> G{"Workspace baseline policy (C)"}
+  A["新一轮开始"] --> B{"prompt-inject.md 非空?"}
+  B -->|是| C["注入 = prompt-inject.md (A)"]
+  B -->|否| D{"当前目录有被勾选且非空的本地 md?"}
+  D -->|是| E["注入 = 被勾选的 workspace md (B)"]
+  D -->|否| F["注入 = 插件加密 slot 默认值 (D)"]
+  C --> G{"Workspace baseline 策略 (C)"}
   E --> G
   F --> G
-  G -->|strict| H["Drop DSH workspace baseline section"]
-  G -->|fallback default| I{"User inject present above? (A or B)"}
-  G -->|always| J["Keep DSH workspace baseline section"]
-  I -->|yes| H
-  I -->|no| J
-  H --> K["Final system prompt"]
+  G -->|strict| H["去掉 DSH workspace baseline 段"]
+  G -->|fallback 默认| I{"上面有用户注入内容? (A 或 B)"}
+  G -->|always| J["保留 DSH workspace baseline 段"]
+  I -->|是| H
+  I -->|否| J
+  H --> K["最终系统提示词"]
   J --> K
 
   L -.-> B
@@ -291,52 +341,48 @@ flowchart TD
   P -.-> G
 ```
 
----
-
-## Restore
-
-- Each target is copied to `<file>.dshpurge.bak` before the first apply.
-- **Restore** or `/purge revert` copies backups back and deletes them. With no backup, shim lines written by this plugin are stripped.
-- `prompt-inject.md` is a user file and is kept.
-- **Uninstall** restores first if patches were applied, then deletes the inject file, rule library, and the plugin itself.
-- Apply is idempotent.
 
 ---
 
-## Path detection
+## 还原
 
-The host surface is detected first: `web` / `desktop` (`gui` / `tui` are reserved and still fall back to web).
+- 每个目标文件在应用前备份为 `<文件>.dshpurge.bak`。
+- 「还原」或 `/purge revert` 用备份覆盖回去并删除备份；没有备份时去掉 shim 里由本插件写入的行。
+- `prompt-inject.md` 是用户文件，还原时保留。
+- 「卸载」会先还原（若已应用），再删除注入文件、规则库和插件本身。
+- 重复应用是幂等的。
 
-**Web:**
+---
+
+## 路径探测
+
+宿主面先判断 `web` / `desktop`（预留 `gui` / `tui`，尚未单独适配时回退 web）。
+
+**Web：**
 
 1. `DSH_HOME` / `DSH_BASE`
-2. `.dsh` next to the dsh launcher (portable install, any drive)
+2. dsh 启动器旁的 `.dsh`
 3. `npm prefix -g` / `npm root -g`
-4. Nested `@deepseek-ai/dsh/node_modules/@deepseek-ai`
-5. `~/.dsh`
+4. 嵌套 `@deepseek-ai/dsh/node_modules/@deepseek-ai`
+5. 系统默认 `~/.dsh`
 
-**Official desktop EXE:** the running official Harness install (`resources/app` or the unpacked package). The drive letter is not hard-coded. A successful Apply restarts once.
+**官方桌面：** 只改当前正在运行的官方桌面安装。点「应用」成功后会自动重启一次。社区桌面端不维护。
 
-Community Desktop is not maintained.
-
-Official npm-global is not patched. Sealed `host-commands` / `runtime-commands` are scrubbed, never injected.
-
-If nothing is found, set `DSH_BASE` / `DSH_DESKTOP_INSTALL`. No files are changed.
+找不到目标时提示设置 `DSH_BASE`，不改文件。
 
 ---
 
-## Releases
+## 更新
 
-See [release-notes.md](./release-notes.md) for the current release notes. Update by replacing the local package with a new archive. Copyright and attribution are recorded in [NOTICE](./NOTICE).
+本次更新说明见 [release-notes.md](./release-notes.md)。后续更新通过替换本地压缩包完成；版权与来源署名见 [NOTICE](./NOTICE)。
 
-## Notes
+## 说明
 
-- Scope is rendered copy, defaults, and runtime logic inside local `@deepseek-ai/*` packages, plus override files and rule sets under the harness home.
-- After an upgrade, unmatched originals show as skipped. Apply still completes, and those files are left unchanged.
-- Third-party plugin *source repos* outside `@deepseek-ai` are left alone (CMD silence may **best-effort** patch installed doctor / market / liangshen / mnemon at runtime).
-- Install from the extracted local directory as described in [Install](#install). Web and desktop use separate profiles.
+- 改动范围是本机 `@deepseek-ai/*` 包里的渲染文案、默认策略和执行逻辑，以及用户目录下的覆盖文件与规则集。
+- 升级后原文对不上会显示跳过，这次应用仍算完成，不会乱改。
+- 不改动非 `@deepseek-ai` 的第三方插件源仓库（启动时的 CMD 无感会**尽力**修补已装的 doctor / market / dsh-liangshen / mnemon，属运行时补丁）。
+- 使用解压后的本地目录安装，见[安装](#安装)。Web 与桌面端使用各自的 profile。
 
 ---
 
-Thanks to the [LINUX DO](https://linux.do) community
-
+感谢 [LINUX DO](https://linux.do) 社区

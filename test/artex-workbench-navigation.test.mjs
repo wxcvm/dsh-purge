@@ -67,11 +67,13 @@ test('ARTEX refresh ignores superseded replies and clears stale online state on 
     assert.ok(begin >= 0 && end > begin, path)
     let state = { online: true }, error = '', busy = false
     const pending = []
-    const refresh = new Function('React', 'refreshKnowledge', 'setBusy', 'setError', 'setState', 'fetch',
+    const refresh = new Function('React', 'refreshKnowledge', 'setBusy', 'setError', 'setState', 'fetch', 'readBridgeText', 'emptyReplyHint',
       src.slice(begin, end) + '\nreturn refresh')(
       { useRef: current => ({ current }) }, () => {}, v => { busy = v },
       v => { error = v }, v => { state = v },
-      () => new Promise(resolve => pending.push(resolve)))
+      () => new Promise(resolve => pending.push(resolve)),
+      async (res) => (typeof res.text === 'function' ? (await res.text()) : null),
+      (status) => 'HTTP ' + status)
     const old = refresh(), latest = refresh()
     pending[1]({ ok: false, json: async () => ({ error: 'unavailable' }) })
     await latest
