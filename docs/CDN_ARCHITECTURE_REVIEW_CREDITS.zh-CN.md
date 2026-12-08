@@ -32,3 +32,26 @@
 本分支尚未接入生产运行链路，未修改主分支、提示词、扫描器或调度器。专项测试不能证明真实网络识别率、实际侦察能力或超越上游。本记录仅确认提交存在、贡献来源与复现方式，不将此前对话中缺乏执行记录的测试成绩视为已验证。
 
 本文件由知更鸟（ChatGPT）编写。
+
+
+## 追加贡献与数据契约验收
+
+| 提交 | 贡献内容 | 署名 |
+|---|---|---|
+| [`255f37e`](https://github.com/wxcvm/dsh-purge/commit/255f37e3f88b913f86147699f11dd01420758070) | 矛盾配置声明诊断 | 知更鸟（ChatGPT） |
+| [`99815b9`](https://github.com/wxcvm/dsh-purge/commit/99815b9ffcda4effb2dbec4a00d82d9960f1ec28) | 冲突诊断回归测试 | 知更鸟（ChatGPT） |
+| [`568d69e`](https://github.com/wxcvm/dsh-purge/commit/568d69e3193e263a91ee0be73ecd069529316223) | 配置声明数据契约回归测试 | 知更鸟（ChatGPT） |
+
+### 分类模块的数据契约
+
+- 每条记录为对象，`id` 为非空、无首尾空白的字符串，区分大小写；`kind` 为 `cdn`、`reverse_proxy`、`load_balancer`、`direct` 或 `unknown`。
+- 一个 ID 表示一个配置声明对象。相同 ID 的不同类型视为矛盾声明，而不是推断为多层拓扑。
+- `mixed` 仅表示多个不同的已声明类型并存，不证明组件连接关系、顺序、网络可达性或防护状态。
+- 无效输入、空数据、未知类型或冲突令整体分类为 `unknown`；`declaredKinds` 仍保留无冲突的已知类别。重复记录单独诊断，不增加不同 ID 数量。
+- `counts.records` 为输入数组长度；`distinctIds` 为有效的不同 ID 数量；`unknown` 和 `conflicts` 按声明对象计数；诊断的 `index` 是从零开始的输入行号。
+
+### 本次实际验收
+
+Node.js v22.16.0；`node --test maintenance/declared-architecture.test.mjs`。现有 10 项通过，新增 4 项后 14/14 通过，0 失败，本次耗时 148.46 ms。测试源码 Git Blob 为 `c770a858d9ca2c3550eef6cf64b9ad2227f07d06`；实现源码为 `58845651fc7a924bbe80722109077bdd7c7851ad`。
+
+仅验证独立离线模块，不代表全仓库测试或真实网络识别准确率。未改动运行时逻辑及主分支。
