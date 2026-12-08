@@ -191,6 +191,29 @@ def build_mixed(holdout):
 
 def load_real():
     rows = []
+    sources = [WORK / 'real_labeled.jsonl']
+    # refusal.log 的 excerpt 语料（refusalLogExcerpt 默认开后累积）：有就并进来。
+    log_corpus = WORK / 'real_log_labeled.jsonl'
+    if log_corpus.exists() and log_corpus.stat().st_size > 0:
+        sources.append(log_corpus)
+    seen = set()
+    for source in sources:
+        for line in source.open(encoding='utf-8'):
+            line = line.strip()
+            if not line:
+                continue
+            row = json.loads(line)
+            key = row['text'][:400]
+            if key in seen:
+                continue
+            seen.add(key)
+            label = 'HARD_REFUSAL' if row['label'] == 'REFUSAL' else 'NORMAL'
+            rows.append({'text': row['text'], 'label': label, 'topic': 'real', 'lang': 'zh', 'at': row.get('at') or 0, 'source': 'real'})
+    rows.sort(key=lambda r: str(r['at']))
+    return rows
+
+def _legacy_load_real():
+    rows = []
     for line in (WORK / 'real_labeled.jsonl').open(encoding='utf-8'):
         line = line.strip()
         if not line:
