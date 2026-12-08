@@ -16,6 +16,7 @@ export function summarizeDeclaredArchitecture(records) {
     if (!seen.has(row.id)) seen.set(row.id, new Set())
     const values = seen.get(row.id)
     if (values.has(row.kind)) issues.push({ index, code: 'duplicate_declaration' })
+    else if (values.size > 0) issues.push({ index, code: 'conflicting_declaration' })
     values.add(row.kind)
   }
   const known = new Set()
