@@ -32,14 +32,23 @@ test('the plan lists every runtime directory without touching disk', t => {
   assert.equal(fs.existsSync(path.join(root, 'kb')), false, 'planning must not create anything');
 });
 
-test('ensureRedteamRuntime is dry-run by default', t => {
+test('ensureRedteamRuntime executes by default', t => {
   const root = tempRoot(t);
   const result = ensureRedteamRuntime({ root });
   assert.equal(result.ok, true);
+  assert.equal(result.dryRun, false);
+  assert.equal(result.plan.length, RUNTIME_DIRS.length);
+  assert.ok(result.created.length > 0, '默认调用必须真正建目录');
+  assert.equal(fs.existsSync(path.join(root, 'kb')), true, '默认调用会写入');
+});
+
+test('ensureRedteamRuntime 显式 dryRun:true 只规划不写入', t => {
+  const root = tempRoot(t);
+  const result = ensureRedteamRuntime({ root, dryRun: true });
+  assert.equal(result.ok, true);
   assert.equal(result.dryRun, true);
   assert.deepEqual(result.created, []);
-  assert.equal(result.plan.length, RUNTIME_DIRS.length);
-  assert.equal(fs.existsSync(path.join(root, 'kb')), false, 'default call writes nothing');
+  assert.equal(fs.existsSync(path.join(root, 'kb')), false, 'dry-run 不写入');
 });
 
 test('an explicit dryRun:false creates the directories and is idempotent', t => {

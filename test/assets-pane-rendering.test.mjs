@@ -95,10 +95,10 @@ for (const file of ['../lib/redteam/client.js', '../client.js']) {
     find('button', '隐藏网段视图').props.onClick()
     tree = render()
     assert.equal(find('button', '网段视图').props['aria-expanded'], false)
-    assert.equal(walk(tree).some(node => node.tag === 'aside' && node.props['aria-label'] === '网段视图'), false)
+    assert.equal(walk(tree).some(node => node.tag === 'aside' && node.props['aria-label'] === '网段视图与筛选'), false)
     find('button', '网段视图').props.onClick()
     tree = render()
-    assert.ok(walk(tree).some(node => node.tag === 'aside' && node.props['aria-label'] === '网段视图'))
+    assert.ok(walk(tree).some(node => node.tag === 'aside' && node.props['aria-label'] === '网段视图与筛选'))
 
     walk(tree).find(node => node.props['aria-label'] === '展开资产 192.0.2.7').props.onClick()
     tree = render()

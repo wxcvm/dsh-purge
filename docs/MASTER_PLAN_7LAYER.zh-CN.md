@@ -433,7 +433,7 @@ lib/redteam/egress-infrastructure/
 
 #### Phase 7.1 — MCP 工具安全测试框架（预估：3 周）
 
-> **实施状态（Wave 2/17/18，v1.1.92-wxcvm.42 / .57 / .58）**：M7.1.1 交付 `lib/redteam/mcp-audit.js` + `redteam_mcp_audit` 工具；M7.1.2/M7.1.3/M7.1.4/M7.1.5 交付 `lib/redteam/mcp-security/`（tool-call-chain / permission-bypass / cross-server / injection-agent + 聚合出口）。使用说明见 [MCP_AUDIT.zh-CN.md](MCP_AUDIT.zh-CN.md)、[MCP_SECURITY.zh-CN.md](MCP_SECURITY.zh-CN.md) 与 [INJECTION_ABUSE.zh-CN.md](INJECTION_ABUSE.zh-CN.md)。
+> **实施状态（Wave 2/17/18，v1.1.92-wxcvm.42 / .57 / .58）**：M7.1.1 交付 `lib/redteam/mcp-audit.js` + `redteam_mcp_audit` 工具；M7.1.2/M7.1.3/M7.1.4/M7.1.5 交付 `lib/redteam/mcp-security/`（tool-call-chain / permission-bypass / cross-server / injection-agent + 聚合出口）。使用说明见 [MCP_AUDIT.zh-CN.md](internal/MCP_AUDIT.zh-CN.md)、[MCP_SECURITY.zh-CN.md](MCP_SECURITY.zh-CN.md) 与 [INJECTION_ABUSE.zh-CN.md](INJECTION_ABUSE.zh-CN.md)。
 
 ```
 lib/redteam/mcp-security/

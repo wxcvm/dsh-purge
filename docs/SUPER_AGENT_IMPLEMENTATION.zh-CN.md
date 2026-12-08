@@ -1,6 +1,6 @@
 # Purge Super Agent：历史实现与验收记录
 
-基线（2026-11-22）：[Purge master @2658735](https://github.com/wxcvm/dsh-purge/commit/2658735653ffc3e23a93a137b1d6ca7cb0ddb87a)，[Windows / Ubuntu CI](https://github.com/wxcvm/dsh-purge/actions/runs/44927914244)。开工时没有开放 PR。以 [#345](https://github.com/wxcvm/dsh-purge/issues/345) 跟踪宿主实测、[#347](https://github.com/wxcvm/dsh-purge/issues/347) 记录上游取舍、[#351](https://github.com/wxcvm/dsh-purge/issues/351) 记录交付状态。本页补充[总方案](CODEX_UPSTREAM_ADOPTION_PLAN.zh-CN.md)，不是并行项目台账。
+基线（2026-11-22）：[Purge master @2658735](https://github.com/wxcvm/dsh-purge/commit/2658735653ffc3e23a93a137b1d6ca7cb0ddb87a)，[Windows / Ubuntu CI](https://github.com/wxcvm/dsh-purge/actions/runs/44927914244)。开工时没有开放 PR。以 [#345](https://github.com/wxcvm/dsh-purge/issues/345) 跟踪宿主实测、[#347](https://github.com/wxcvm/dsh-purge/issues/347) 记录上游取舍、[#351](https://github.com/wxcvm/dsh-purge/issues/351) 记录交付状态。本页补充[总方案](internal/CODEX_UPSTREAM_ADOPTION_PLAN.zh-CN.md)，不是并行项目台账。
 
 ## 源码比较与架构取舍
 

@@ -77,4 +77,4 @@
 - `kev.js` / `team-mode.js` / `pe-enhance.js` / `pe-rules.mjs` / `send-json.js` / `text-utils.js` / `drill-grant.js` / `subagent-control.js` 全部可按上游名导入，并指向本仓真实实现；
 - `redteam_batch` 工具名补齐，`bin/dsh-purge-safe.js`、`verify-patches.js`、四个 `scripts/*`、`test/redteam-core.mjs`、`docs/drill-auth-legal.html` 落位。
 
-细节、接线点与验证结果见 [UPSTREAM_PARITY_FRONTEND.zh-CN.md](UPSTREAM_PARITY_FRONTEND.zh-CN.md)。
+细节、接线点与验证结果见 [UPSTREAM_PARITY_FRONTEND.zh-CN.md]](../UPSTREAM_PARITY_FRONTEND.zh-CN.md)。
