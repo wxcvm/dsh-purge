@@ -33,14 +33,14 @@ function disposable(t) {
   return { home, profile, file };
 }
 
-test('rc.5 is an inclusive SemVer floor, not a promise for every newer version', () => {
-  for (const v of ['0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']) {
+test('alpha.3 is an inclusive SemVer floor, not a promise for every newer version', () => {
+  for (const v of ['0.2.3-alpha.3']) {
     assert.equal(requireSupportedHost(v).status, 'supported');
   }
-  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4']) {
+  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2-rc.6', '0.2.2-rc.10', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.2']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_RETIRED' });
   }
-  for (const v of ['0.2.2-rc.6', '0.2.2-rc.10', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.4']) {
+  for (const v of ['0.2.3-alpha.4', '0.2.3', '0.2.4-alpha.1']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_UNVERIFIED' });
   }
   for (const v of [null, '', 'alpha3', 'development', '0.2.3-alpha.03']) {
@@ -48,6 +48,8 @@ test('rc.5 is an inclusive SemVer floor, not a promise for every newer version',
   }
   assert.equal(classifyHostSupport('0.2.3-alpha.3', { engines: { dsh: '=0.2.2-rc.5' } }).status, 'unverified');
   assert.equal(classifyHostSupport('0.2.2-rc.4', { engines: { dsh: '=0.2.2-rc.4' } }).status, 'retired');
+  assert.equal(classifyHostSupport('0.2.3-alpha.2', { engines: { dsh: '=0.2.3-alpha.2' } }).status, 'retired');
+  assert.throws(() => requireSupportedHost('0.2.3-alpha.2', { engines: { dsh: '=0.2.3-alpha.2 || =0.2.3-alpha.3' } }), { code: 'DSH_HOST_RETIRED' });
 });
 
 test('read exact candidate engines from GitHub, including a base64 content response', async () => {
@@ -85,7 +87,7 @@ test('reads only the nominated installation/active profile and refuses conflicti
 });
 
 test('old or unverified bootstrap never changes profile, plugin or data; supported hosts activate it', t => {
-  for (const v of ['0.2.2-rc.4', '0.2.2-rc.10', null, '0.2.2-rc.5', '0.2.3-alpha.2', '0.2.3-alpha.3']) {
+  for (const v of ['0.2.2-rc.4', '0.2.2-rc.10', null, '0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.2.3-alpha.3']) {
     const { home, profile, file } = disposable(t);
     if (v) writeHost(profile, v);
     const plugin = path.join(profile, 'node_modules', 'dsh-purge', 'client.js');
@@ -122,7 +124,6 @@ test('old or unverified bootstrap never changes profile, plugin or data; support
 
 test('running updater refuses a retired profile before changing even its update receipt', async t => {
   const { home, profile, file } = disposable(t);
-  writeHost(profile, '0.2.2-rc.4');
   const old = process.env.DSH_HOME, root = process.env.DSH_PURGE_HOST_ROOT;
   process.env.DSH_HOME = home;
   delete process.env.DSH_PURGE_HOST_ROOT;
@@ -130,9 +131,17 @@ test('running updater refuses a retired profile before changing even its update 
     if (old === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = old;
     if (root !== undefined) process.env.DSH_PURGE_HOST_ROOT = root;
   });
-  const before = hash(file);
-  await assert.rejects(applyUpdate([{ kind: 'dsh', profileDir: profile }], { ref: 'e'.repeat(40) }),
-    { code: 'DSH_HOST_RETIRED' });
-  assert.equal(hash(file), before);
-  assert.equal(existsSync(path.join(home, 'dsh-purge')), false);
+  const lock = path.join(profile, 'pnpm-lock.yaml');
+  const data = path.join(profile, 'user-data.json');
+  put(lock, 'original lockfile');
+  put(data, { marker: 'preserve user data' });
+  const paths = [file, lock, data];
+  const before = paths.map(hash);
+  for (const version of ['0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2']) {
+    writeHost(profile, version);
+    await assert.rejects(applyUpdate([{ kind: 'dsh', profileDir: profile }], { ref: 'e'.repeat(40) }),
+      { code: 'DSH_HOST_RETIRED' });
+    assert.deepEqual(paths.map(hash), before, version);
+    assert.equal(existsSync(path.join(home, 'dsh-purge')), false, version);
+  }
 });
