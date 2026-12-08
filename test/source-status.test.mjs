@@ -35,3 +35,21 @@ test('source comparison uses a pinned release tag rather than drifting master', 
   assert.ok(DEFAULT_SOURCE_PATHS.includes('lib/redteam/store-core.js'))
   assert.ok(DEFAULT_SOURCE_PATHS.includes('lib/redteam/report-export.js'))
 })
+
+test('source status never reports a match without verified file metadata', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-source-status-metadata-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const file = 'example.txt'
+  writeFileSync(join(root, file), 'example')
+  assert.deepEqual(compareInstalledSources(root, [], []), {
+    state: 'unknown', compared: 0, different: [], unavailable: [],
+  })
+  for (const sha of [null, 123, 'invalid', 'a'.repeat(39)]) {
+    assert.deepEqual(compareInstalledSources(root, [{ path: file, type: 'blob', sha }], [file]), {
+      state: 'unknown', compared: 0, different: [], unavailable: [file],
+    })
+  }
+  assert.equal(compareInstalledSources(root, [
+    { path: file, type: 'blob', sha: gitBlobSha('example').toUpperCase() },
+  ], [file]).state, 'match')
+})
