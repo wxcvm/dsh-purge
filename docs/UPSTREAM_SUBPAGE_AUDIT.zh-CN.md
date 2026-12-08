@@ -163,3 +163,47 @@ npm run deploy:local        # 覆盖同名文件（不 purge、不碰 node_modul
 **然后必须重启 DSH**：`client.js` 是启动时加载的，热刷新不会换掉已加载的模块。
 重启后再看：技能库应有两个 pane（技能目录 / 外挂与社区包）、概览是仪表盘、
 环境页多出「情报保鲜（nuclei 模板 / KEV 公告）」。
+
+## 8. 批次 1：资源中心（2026-12-08）
+
+按「只补能力、不追版式」的口径改的。上游把它分成四页，我们保留本仓独有的「情报」，共五页：
+
+```js
+{ label: '资源中心', pages: [
+  ['sessions','会话隧道'], ['artifacts','凭据与文件'],
+  ['knowledge-center','知识库'], ['skills','技能库'], ['intel','情报'] ] }
+```
+
+### 8.1 新页「凭据与文件」
+
+- 三块可折叠：**凭据**（默认遮挡，点「显示」才展开）/ **已获得访问会话** / **攻击文件**；
+- 数据全走现成只读 op：`credentials`、`access`、`attackFiles`（`lib/redteam/store-core.js:1097/1099/1142`），**没有新增写接口**；
+- 比上游多两件（本次需求）：每条凭据「复制」（走 `copyWithFeedback`，失败如实报错）、顶部「导出 Markdown」；
+- 导出默认脱敏；勾「导出含明文」后要再点一次「确认导出」才生效（上膛式二次确认）；
+- 未选靶标时不发请求，整页只显示「先选择靶标」。
+
+### 8.2 拆分与改名
+
+| 之前 | 现在 |
+| --- | --- |
+| 资源中心 / 入口 | 资源中心 / **会话隧道** |
+| （无） | 资源中心 / **凭据与文件** |
+| 资源中心 / 技能与知识库（合并页） | **知识库** + **技能库** 两个入口（页内仍是同一套子页） |
+| 资源中心 / 情报 | 保留（本仓独有） |
+
+### 8.3 别名（旧深链接不失效）
+
+`entry` / `tunnel` → `sessions`；`creds` / `files` → `artifacts`；
+`knowledge` → `knowledge-center`；`skills` **独立成页**（不再折进知识库）；
+`local-search` 仍是环境页的「测绘中心」，没有被知识库抢走。
+
+### 8.4 验收
+
+| 项 | 结果 |
+| --- | --- |
+| `build-client.mjs --check` | 通过 |
+| `deploy-local.mjs` / `--check` | 已同步 / 0 漂移 |
+| `check-page-parity` | 27 → **24**（凭据与文件的 3 项归零） |
+| `check-skin-coverage` | 死类 198 → **176** |
+| `npm test` | 3043 用例 / 3011 pass / 3 fail（仍是那三个外部失败） |
+| 新增用例 | `test/resources-nav.test.mjs` 7 例；`skill-tab-entry` / `knowledge-center` / `low-impact-ui` / `superagent-page` 四处断言按新契约更新 |

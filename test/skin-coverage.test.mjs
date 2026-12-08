@@ -47,7 +47,8 @@ test('代理设置子页真的挂在环境中心，而不是孤组件', () => {
   const source = readFileSync(drill, 'utf8')
   assert.match(source, /function ProxySettings\(props\)/)
   assert.match(source, /\['proxy', '代理设置'\]/, '环境中心必须给出口')
-  assert.match(source, /section === 'proxy' \? h\(ProxySettings, \{ refreshKey, active: section === 'proxy' \}\)/)
+  /* 代理页要包在可滚动的 .rt-pane 里（环境页的滚动规则只认 .rt-env-main>.rt-pane）。 */
+  assert.match(source, /section === 'proxy' \? h\('div', \{ className: 'rt-pane rt-settings-scroll'[\s\S]{0,120}?h\(ProxySettings, \{ refreshKey, active: section === 'proxy' \}\)\)/)
   assert.match(source, /section !== 'proxy' && \(dirty \|\| requiresSetup\)/, '代理页不能复用外层保存按钮')
 })
 

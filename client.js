@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "054d9130739366b7";
+		const CLIENT_BUILD_ID = "2b122451d829c4e1";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -3819,6 +3819,71 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   backdrop-filter:var(--ui-glass-blur);
   -webkit-backdrop-filter:var(--ui-glass-blur);
 }
+
+/* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
+   五个入口一行放不下时，按钮会互相压住（现场：知识库 / 技能库 / 情报 重叠）。
+   允许换行 + 按钮自己截断，不靠父级 overflow 硬撑。 */
+:is(.rt-dock,.rt-full) > .rt-subnav,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav{
+  flex-wrap:wrap;
+  row-gap:6px;
+  min-width:0;
+}
+:is(.rt-dock,.rt-full) > .rt-subnav .rt-tab,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav .rt-tab{
+  white-space:nowrap;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* ── 访问会话卡：5 个字段，5 列；窄屏改成两行 ─────────────────────────────── */
+.rt-access-card{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto minmax(0,.8fr) minmax(0,1.2fr);
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-bottom:1px solid var(--rt-border,var(--dsw-alias-border-l1));
+  font-size:12px;
+}
+.rt-access-card:hover{background:var(--rt-bg-subtle,var(--dsw-alias-bg-layer-2))}
+@media (max-width:720px){
+  .rt-access-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}
+}
+
+/* 凭据列表：卡片之间留白，不靠 .rt-cred 的 margin-bottom 撑 */
+.rt-credential-list{display:flex;flex-direction:column;gap:8px;padding:14px 18px}
+
+/* ── 页签栏：五个入口不要把按钮压扁 ───────────────────────────────────────
+   .rt-tabs 是 nowrap + overflow-x:auto，按钮默认会被压缩，文字互相压住。 */
+.rt-tabs .rt-tab-group{flex:none;min-width:0}
+.rt-tabs .rt-tab{flex:none;white-space:nowrap}
+
+/* ── 凭据卡 ────────────────────────────────────────────────────────────────
+   一行「主机 + 账号/类型标签 + 复制」，值单独一行；窄屏时标签换行，不撑破卡片。 */
+.rt-credential-header{flex-wrap:wrap;row-gap:4px;min-width:0}
+.rt-credential-host{min-width:0;overflow-wrap:anywhere}
+.rt-credential-copy{flex:none}
+.rt-credential-secret{min-width:0}
+.rt-credential-secret .rt-secret{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+.rt-credential-secret .rt-secret > span{min-width:0;overflow-wrap:anywhere}
+.rt-access-card{min-width:0;overflow-wrap:anywhere}
+/* summary 允许换行：折叠箭头是绝对定位，overflow:hidden 会把它裁掉。 */
+
+/* ── 概览：仪表盘下方的回顾区 ──────────────────────────────────────────────
+   OverviewWorkReview 自带 .rt-pane（内部滚动）。放进 .rt-ov-scroll 后
+   会出现两条滚动条，这里让它跟随外层一起滚。 */
+.rt-ov-workreview{display:block;min-width:0}
+.rt-ov-workreview>.rt-pane,
+.rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
+.rt-ov-workreview .rt-ops-hero{margin-top:12px}
 
 /* __DSH_PRODUCT_SHELL_END__ */
 `;
@@ -10420,14 +10485,18 @@ const productTheme = createProductTheme();
     }
     function activeWorkbenchTab(tab) {
       switch (tab) {
-        case 'skills': return 'knowledge-center'
+        /* 资源中心分页后：skills 是真实入口，不再折进 knowledge-center。 */
+        case 'tunnel':
+        case 'entry': return 'sessions'
+        case 'creds':
+        case 'files': return 'artifacts'
+        case 'knowledge': return 'knowledge-center'
+        case 'local-search': return 'env'
         case 'superagent': // Legacy saved tab; no separate page.
         case 'antiforensics': // Legacy standalone cleanup workflow; now an agent role/tool.
         case 'prompts': return 'agents'
         case 'artex': // Legacy standalone page; complete integration now lives in Environment.
-        case 'low-impact': // Legacy saved tab; privacy settings now live under Environment.
-        case 'local-search':
-        case 'knowledge': return 'env'
+        case 'low-impact': return 'env' // Legacy saved tab; privacy settings now live under Environment.
         default: return tab
       }
     }
@@ -19812,6 +19881,71 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   -webkit-backdrop-filter:var(--ui-glass-blur);
 }
 
+/* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
+   五个入口一行放不下时，按钮会互相压住（现场：知识库 / 技能库 / 情报 重叠）。
+   允许换行 + 按钮自己截断，不靠父级 overflow 硬撑。 */
+:is(.rt-dock,.rt-full) > .rt-subnav,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav{
+  flex-wrap:wrap;
+  row-gap:6px;
+  min-width:0;
+}
+:is(.rt-dock,.rt-full) > .rt-subnav .rt-tab,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav .rt-tab{
+  white-space:nowrap;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* ── 访问会话卡：5 个字段，5 列；窄屏改成两行 ─────────────────────────────── */
+.rt-access-card{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto minmax(0,.8fr) minmax(0,1.2fr);
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-bottom:1px solid var(--rt-border,var(--dsw-alias-border-l1));
+  font-size:12px;
+}
+.rt-access-card:hover{background:var(--rt-bg-subtle,var(--dsw-alias-bg-layer-2))}
+@media (max-width:720px){
+  .rt-access-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}
+}
+
+/* 凭据列表：卡片之间留白，不靠 .rt-cred 的 margin-bottom 撑 */
+.rt-credential-list{display:flex;flex-direction:column;gap:8px;padding:14px 18px}
+
+/* ── 页签栏：五个入口不要把按钮压扁 ───────────────────────────────────────
+   .rt-tabs 是 nowrap + overflow-x:auto，按钮默认会被压缩，文字互相压住。 */
+.rt-tabs .rt-tab-group{flex:none;min-width:0}
+.rt-tabs .rt-tab{flex:none;white-space:nowrap}
+
+/* ── 凭据卡 ────────────────────────────────────────────────────────────────
+   一行「主机 + 账号/类型标签 + 复制」，值单独一行；窄屏时标签换行，不撑破卡片。 */
+.rt-credential-header{flex-wrap:wrap;row-gap:4px;min-width:0}
+.rt-credential-host{min-width:0;overflow-wrap:anywhere}
+.rt-credential-copy{flex:none}
+.rt-credential-secret{min-width:0}
+.rt-credential-secret .rt-secret{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+.rt-credential-secret .rt-secret > span{min-width:0;overflow-wrap:anywhere}
+.rt-access-card{min-width:0;overflow-wrap:anywhere}
+/* summary 允许换行：折叠箭头是绝对定位，overflow:hidden 会把它裁掉。 */
+
+/* ── 概览：仪表盘下方的回顾区 ──────────────────────────────────────────────
+   OverviewWorkReview 自带 .rt-pane（内部滚动）。放进 .rt-ov-scroll 后
+   会出现两条滚动条，这里让它跟随外层一起滚。 */
+.rt-ov-workreview{display:block;min-width:0}
+.rt-ov-workreview>.rt-pane,
+.rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
+.rt-ov-workreview .rt-ops-hero{margin-top:12px}
+
 /* __DSH_PRODUCT_SKIN_END__ */
 `    /* ---------------------------------------------------------- 桥接与状态 */
     /** 是否在「全面浏览」独立窗口里（URL hash 标记，复用同一套界面代码）。 */
@@ -22732,6 +22866,216 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
     /* ---------------------------------------------------------- 攻击文件 */
     const FILE_KIND = { poc: 'POC', exp: 'EXP', script: '脚本', wordlist: '字典', other: '其他' }
+
+    /* ---------------------------------------------------------- 凭据 / 访问会话 / 攻击文件（资源） */
+    /**
+     * 凭据值默认遮挡，点一下才展开。
+     * 展开只是遮罩开关，不改变复制取原值——复制与展示是两条路。
+     */
+    function SecretText(props) {
+      const [shown, setShown] = React.useState(false)
+      const value = String(props.value === undefined || props.value === null ? '' : props.value)
+      if (!value) return h('span', { className: 'rt-secret-none' }, props.empty || '未记明文')
+      return h('span', {
+        className: props.className || 'rt-mono',
+        /* 一行放下「值 + 按钮」，宽度不够时值换行、按钮不被挤走。 */
+        style: { display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%' },
+      },
+        h('span', { style: { wordBreak: 'break-all' }, title: value.length + ' 字符' },
+          shown ? value : '••••••••'),
+        h('button', {
+          type: 'button', className: 'rt-btn',
+          style: { padding: '0 12px', fontSize: 'var(--ui-text-control)', flex: 'none' },
+          'aria-pressed': shown,
+          onClick: (e) => { e.stopPropagation(); setShown((open) => !open) },
+        }, shown ? '隐藏' : '显示'))
+    }
+
+    /** 凭据列表：默认脱敏；复制取原值，失败会如实提示。 */
+    function CredentialList(props) {
+      const creds = props.items || []
+      const copy = props.onCopy || (() => {})
+      if (!creds.length) {
+        return h('div', { className: 'rt-empty rt-credential-empty' },
+          '暂无凭据（拿到口令/密钥/Hash 后用 redteam_credential_add 落库，秒级可复用）')
+      }
+      return h('div', { className: 'rt-pane rt-credential-list' }, creds.map((c) => h('article', {
+        key: 'c' + c.id, className: 'rt-cred rt-credential-card',
+      },
+        h('header', { className: 'rt-cred-head rt-credential-header' },
+          h('span', { className: 'rt-cred-host rt-credential-host' }, c.host),
+          c.username ? h('span', { className: 'rt-tag' }, c.username) : null,
+          h('span', { className: 'rt-tag rt-tag-passive' }, c.secret_type || 'password'),
+          c.privilege ? h('span', { className: 'rt-tag rt-tag-active' }, c.privilege) : null,
+          h('div', { className: 'rt-spacer' }),
+          h('button', {
+            className: 'rt-btn rt-credential-copy',
+            style: { marginLeft: 'auto', flex: 'none' },
+            disabled: !c.secret_value,
+            title: c.secret_value ? '复制原值' : '库里没有明文，无法复制',
+            onClick: (e) => { e.stopPropagation(); copy(String(c.secret_value || ''), c.host + ' 的凭据') },
+          }, '复制')),
+        h('div', { className: 'rt-credential-secret' },
+          h(SecretText, {
+            value: c.secret_value, className: 'rt-secret',
+            empty: '未记明文 —— 请用 redteam_credential_add 的 secret_value 补上，面板才能直显',
+          })),
+        h('div', { className: 'rt-cred-meta rt-credential-meta' },
+          [c.source ? '来源 ' + c.source : null,
+            c.tool ? '工具 ' + c.tool : null,
+            c.secret_ref ? '证据 ' + c.secret_ref : null,
+            c.found_by_agent ? 'by ' + c.found_by_agent : null,
+            c.found_at ? fmt(c.found_at) : null].filter(Boolean).join(' · ')),
+        c.note ? h('div', { className: 'rt-cred-meta rt-credential-note' }, '备注：' + c.note) : null)))
+    }
+
+    /** 已获得访问会话：只读一行一条。 */
+    function AccessList(props) {
+      const accesses = props.items || []
+      if (!accesses.length) return h('div', { className: 'rt-empty rt-access-empty' }, '暂无访问会话')
+      return h('div', { className: 'rt-pane rt-access-list' }, accesses.map((a) => h('div', {
+        key: 'a' + a.id, className: 'rt-access-card',
+      },
+        h('span', { className: 'rt-mono rt-access-host' }, a.host),
+        h('span', { className: 'rt-access-user' }, a.username || '—'),
+        h('span', { className: 'rt-access-method' }, h('span', { className: 'rt-tag rt-tag-active' }, a.method || '—')),
+        h('span', { className: 'rt-access-privilege' }, a.privilege || '—'),
+        h('span', { className: 'rt-mono rt-access-session', title: a.session_ref || '' }, a.session_ref || '—'))))
+    }
+
+    /**
+     * 凭据与文件：只读三块（凭据 / 访问会话 / 攻击文件），默认折叠。
+     *
+     * 与上游的差别只在这里：每条凭据能复制、整表能导出 Markdown。
+     * 导出默认脱敏；要带明文必须点两次（上膛 → 确认），不替操作者做决定。
+     */
+    function ArtifactsTab(props) {
+      const eng = props.engagement
+      const refreshKey = props.refreshKey || 0
+      const [files, setFiles] = React.useState([])
+      const [creds, setCreds] = React.useState([])
+      const [accesses, setAccesses] = React.useState([])
+      const [err, setErr] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+      const [msg, setMsg] = React.useState(null)
+      const [withSecret, setWithSecret] = React.useState(false)
+      const [armed, setArmed] = React.useState(false)
+
+      const load = () => {
+        if (!eng) { setFiles([]); setCreds([]); setAccesses([]); return }
+        setBusy(true); setErr(null)
+        let left = 3
+        const done = () => { left -= 1; if (left <= 0) setBusy(false) }
+        api({ op: 'credentials', engagement: eng }).then((r) => {
+          setCreds((r && r.items) || []); done()
+        }, (e) => { setErr(String((e && e.message) || e)); done() })
+        api({ op: 'access', engagement: eng }).then((r) => {
+          setAccesses((r && r.items) || []); done()
+        }, () => done())
+        api({ op: 'attackFiles', engagement: eng }).then((r) => {
+          setFiles((r && r.items) || []); done()
+        }, () => done())
+      }
+      React.useEffect(load, [eng, refreshKey])
+      React.useEffect(() => { setArmed(false) }, [withSecret, eng])
+
+      const fileCount = (files || []).reduce((n, group) => n + ((group && group.files) || []).length, 0)
+      const copy = (text, label) => copyWithFeedback(text, label, (okFlag, message) => {
+        setMsg(okFlag ? { ok: message } : { err: message })
+      })
+      const buildMarkdown = () => {
+        const lines = []
+        lines.push('# 凭据与文件 · ' + (eng || '未选择靶标'))
+        lines.push('')
+        lines.push('## 凭据 · ' + creds.length)
+        if (!creds.length) lines.push('（暂无）')
+        for (const c of creds) {
+          lines.push('- **' + (c.host || '—') + '**'
+            + (c.username ? ' · 账号 ' + c.username : '')
+            + ' · 类型 ' + (c.secret_type || 'password')
+            + (c.privilege ? ' · 权限 ' + c.privilege : ''))
+          lines.push('  - 凭据值：' + (withSecret && c.secret_value ? c.secret_value : '（已脱敏）'))
+          const meta = [c.source ? '来源 ' + c.source : null, c.tool ? '工具 ' + c.tool : null,
+            c.secret_ref ? '证据 ' + c.secret_ref : null, c.found_at ? fmt(c.found_at) : null].filter(Boolean)
+          if (meta.length) lines.push('  - ' + meta.join(' · '))
+        }
+        lines.push('')
+        lines.push('## 已获得访问会话 · ' + accesses.length)
+        if (!accesses.length) lines.push('（暂无）')
+        for (const a of accesses) {
+          lines.push('- ' + (a.host || '—') + ' · ' + (a.username || '—') + ' · ' + (a.method || '—')
+            + (a.privilege ? ' · ' + a.privilege : '') + (a.session_ref ? ' · ' + a.session_ref : ''))
+        }
+        lines.push('')
+        lines.push('## 攻击文件 · ' + fileCount)
+        for (const group of files) {
+          for (const f of ((group && group.files) || [])) {
+            lines.push('- ' + (f.path || f.name || '—') + (f.kind ? ' · ' + f.kind : ''))
+          }
+        }
+        if (!fileCount) lines.push('（暂无）')
+        return lines.join('\n') + '\n'
+      }
+      const exportMarkdown = () => {
+        if (withSecret && !armed) { setArmed(true); setMsg({ ok: '导出会带上明文凭据值：再点一次「确认导出」才开始。' }); return }
+        const text = buildMarkdown()
+        try {
+          const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = 'purge-artifacts-' + String(eng || 'no-target').replace(/[^w.-]/g, '_') + '.md'
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+          setArmed(false)
+          setMsg({ ok: '已导出 Markdown（' + (withSecret ? '含明文' : '已脱敏') + '）。' })
+        } catch (e) {
+          setMsg({ err: '导出失败：' + String((e && e.message) || e) })
+        }
+      }
+
+      if (!eng) {
+        return h('div', { className: 'rt-main rt-artifacts-page' },
+          h('div', { className: 'rt-toolbar' },
+            h('span', { style: { fontWeight: 600 } }, '凭据与文件')),
+          h('div', { className: 'rt-pane' },
+            h('div', { className: 'rt-note', role: 'status' }, '先选择靶标：凭据、访问会话与攻击文件都按靶标分别记账。')))
+      }
+      return h('div', { className: 'rt-main rt-artifacts-page' },
+        h('div', { className: 'rt-toolbar' },
+          h('span', { style: { fontWeight: 600 } }, '凭据与文件'),
+          h('span', { className: 'rt-tag' }, '凭据 ' + creds.length),
+          h('span', { className: 'rt-tag' }, '访问会话 ' + accesses.length),
+          h('span', { className: 'rt-tag' }, '攻击文件 ' + fileCount),
+          h('div', { className: 'rt-spacer' }),
+          h('label', { className: 'rt-kb-check', title: '导出时是否带上明文凭据值；默认不带' },
+            h('input', {
+              type: 'checkbox', checked: withSecret,
+              onChange: (e) => setWithSecret(e.target.checked),
+            }), '导出含明文'),
+          h('button', {
+            className: 'rt-btn rt-btn-primary', disabled: busy,
+            onClick: exportMarkdown,
+          }, armed ? '确认导出' : '导出 Markdown'),
+          h('button', { className: 'rt-btn', disabled: busy, onClick: load }, busy ? '刷新中…' : '刷新')),
+        msg ? h('div', { className: msg.err ? 'rt-err' : 'rt-note', role: msg.err ? 'alert' : 'status' }, msg.err || msg.ok) : null,
+        err ? h('div', { className: 'rt-err', role: 'alert' }, err) : null,
+        h('div', { className: 'rt-artifacts-scroll' },
+          h('details', { className: 'rt-card rt-artifacts-section rt-artifacts-section-credentials' },
+            h('summary', { className: 'rt-artifacts-summary' }, '凭据 · ' + creds.length + '（默认脱敏，点开查看）'),
+            h('div', { className: 'rt-artifacts-content', role: 'region', tabIndex: 0, 'aria-label': '凭据内容，支持滚动' },
+              h(CredentialList, { items: creds, onCopy: copy }))),
+          h('details', { className: 'rt-card rt-artifacts-section rt-artifacts-section-access' },
+            h('summary', { className: 'rt-artifacts-summary' }, '已获得访问会话 · ' + accesses.length),
+            h('div', { className: 'rt-artifacts-content', role: 'region', tabIndex: 0, 'aria-label': '访问会话内容，支持滚动' },
+              h(AccessList, { items: accesses }))),
+          h('details', { className: 'rt-card rt-artifacts-section rt-artifacts-section-files' },
+            h('summary', { className: 'rt-artifacts-summary' }, '攻击文件 · ' + fileCount),
+            h('div', { className: 'rt-artifacts-content', role: 'region', tabIndex: 0, 'aria-label': '文件内容，支持滚动' },
+              h(AttackFilesTab, { engagement: eng, refreshKey: refreshKey })))))
+    }
 
     function AttackFilesTab(props) {
       const eng = props.engagement
@@ -26534,7 +26878,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('details', { className: 'rt-env-more' },
             h('summary', { className: 'rt-btn' }, '更多设置' + (activeExtra ? ' · ' + activeExtra[1] : '')),
             h('div', null, extraSections.map(sectionButton)))),
-        section === 'proxy' ? h(ProxySettings, { refreshKey, active: section === 'proxy' }) :
+        section === 'proxy' ? h('div', { className: 'rt-pane rt-settings-scroll', ref: paneRef, style: { minHeight: 0 } },
+          h(ProxySettings, { refreshKey, active: section === 'proxy' })) :
         section === 'local-search' ? h(React.Fragment, null,
           h('div', { className: 'rt-foot', style: { padding: '4px 12px' } },
             '测绘偏好在本页单独保存；外部提交同意不持久化。'),
@@ -32292,7 +32637,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         { label: '资产台账', pages: [['assets', '资产'], ['scan-history', '扫描记录']] },
         { label: '协同进度', pages: [['agents', '智能体']] },
         { label: '成果与报告', pages: [['report', '报告'], ['findings', '漏洞'], ['chain', '攻击链'], ['scores', '得分']] },
-        { label: '资源中心', pages: [['sessions', '入口'], ['intel', '情报'], ['knowledge-center', '技能与知识库']] },
+        { label: '资源中心', pages: [['sessions', '会话隧道'], ['artifacts', '凭据与文件'], ['knowledge-center', '知识库'], ['skills', '技能库'], ['intel', '情报']] },
         { label: '环境与设置', pages: [['env', '环境'], ['planner', '计划'], ['guide', '指南']] },
       ]
       const tabs = tabSections.flatMap((section) => section.pages)
@@ -32380,8 +32725,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           : h('div', { className: 'rt-note', role: 'status' }, summaryStatus)
       }
       /* 全局页：没有靶标也能查看环境适配、技能库和智能体概览。 */
-      else if (st.tab === 'env' || st.tab === 'knowledge' || st.tab === 'local-search' || st.tab === 'low-impact' || st.tab === 'artex') body = h(EnvTab, { engagement: eng, refreshKey, visible: full || embedded || st.open, initialSection: st.tab === 'low-impact' ? 'privacy' : st.tab === 'local-search' ? 'local-search' : st.tab === 'artex' ? 'artex' : 'summary', navigationRevision: st.artexIntel?.revision || 0, artexProps })
-      else if (st.tab === 'knowledge-center' || st.tab === 'skills') body = h(LibraryTab, { refreshKey, initialView: st.tab === 'skills' ? 'skills' : 'search' })
+      else if (st.tab === 'env' || st.tab === 'local-search' || st.tab === 'low-impact' || st.tab === 'artex') body = h(EnvTab, { engagement: eng, refreshKey, visible: full || embedded || st.open, initialSection: st.tab === 'low-impact' ? 'privacy' : st.tab === 'local-search' ? 'local-search' : st.tab === 'artex' ? 'artex' : 'summary', navigationRevision: st.artexIntel?.revision || 0, artexProps })
+      else if (st.tab === 'artifacts') body = h(ArtifactsTab, { engagement: eng, refreshKey })
+      else if (st.tab === 'knowledge-center' || st.tab === 'knowledge' || st.tab === 'skills') body = h(LibraryTab, { refreshKey, initialView: st.tab === 'skills' ? 'skills' : 'search' })
       else if (activeTab === 'agents') body = h(AgentsTab, { engagement: eng, refreshKey, onReportReceipt,
         onPageReady: (node) => focusAgentReview(node, eng, 'page', agentReviewFocus),
         onReportSectionReady: (node) => focusAgentReview(node, eng, 'reports', agentReviewFocus),
