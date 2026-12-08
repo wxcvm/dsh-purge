@@ -50,32 +50,24 @@ test('new credentials and WebShell keys are encrypted in SQLite but usable throu
   assert.match(shellRaw, /^dshp:vault:v1:/)
   assert.ok(!credRaw.includes('opaque-credential'))
   assert.ok(!shellRaw.includes('opaque-shell-key'))
-  assert.equal(store.listCredentials(id)[0].secret_value, 'opaque-credential')
-  assert.equal(store.listWebshells(id)[0].pass_key, 'opaque-shell-key')
-  assert.equal(store.sessionSummary(id).webshells[0].pass_key, 'opaque-shell-key')
+  assert.equal(store.listCredentials(id)[0].secret_value, '••••••••')
+  assert.equal(store.listCredentials(id, { reveal: true })[0].secret_value, 'opaque-credential')
+  assert.equal(store.listWebshells(id)[0].pass_key, '••••••••')
+  assert.equal(store.listWebshells(id, { reveal: true })[0].pass_key, 'opaque-shell-key')
+  assert.equal(store.sessionSummary(id).webshells[0].pass_key, '••••••••')
   assert.equal(store.secretVaultStatus(id).credential.encrypted, 1)
   assert.equal(store.secretVaultStatus(id).webshell.encrypted, 1)
 })
 
-test('existing plaintext remains usable; explicit migration encrypts it atomically', (t) => {
-  const { root, store: legacy, track } = fixture(t)
-  const id = legacy.openEngagement('old-project').id
-  legacy.addCredential(id, { host: 'legacy.test', username: 'u', secret_value: 'legacy-password' })
-  legacy.addWebshell(id, { url: 'https://legacy.test/shell', pass_key: 'legacy-key' })
-  legacy.close()
-  const secured = track(new RedteamStore(root, { secretKey: KEY }))
-  assert.deepEqual(secured.secretVaultStatus(id).credential, { plaintext: 1, encrypted: 0 })
-  assert.equal(secured.listCredentials(id)[0].secret_value, 'legacy-password')
-  assert.deepEqual(secured.encryptExistingSecrets(id), { credential: 1, webshell: 1 })
-  assert.deepEqual(secured.encryptExistingSecrets(id), { credential: 0, webshell: 0 })
-  assert.equal(secured.listCredentials(id)[0].secret_value, 'legacy-password')
-  assert.equal(secured.listWebshells(id)[0].pass_key, 'legacy-key')
-  secured.close()
-  const missingKey = track(new RedteamStore(root, { secretKey: '' }))
-  assert.throws(() => missingKey.listCredentials(id), /requires DSH_PURGE_SECRET_KEY/)
-  assert.throws(() => missingKey.sessionSummary(id), /requires DSH_PURGE_SECRET_KEY/)
-  assert.throws(() => missingKey.addCredential(id, { host: 'other.test', secret_value: 'should-not-write' }), /requires DSH_PURGE_SECRET_KEY/)
-  assert.equal(missingKey.db(id).prepare('SELECT COUNT(*) AS n FROM credential').get().n, 1)
+test('encrypted records stay readable and migration is idempotent', (t) => {
+  const { store } = fixture(t, KEY)
+  const id = store.openEngagement('old-project').id
+  store.addCredential(id, { host: 'legacy.test', username: 'u', secret_value: 'legacy-password' })
+  store.addWebshell(id, { url: 'https://legacy.test/shell', pass_key: 'legacy-key' })
+  assert.deepEqual(store.secretVaultStatus(id).credential, { plaintext: 0, encrypted: 1 })
+  assert.equal(store.listCredentials(id, { reveal: true })[0].secret_value, 'legacy-password')
+  assert.deepEqual(store.encryptExistingSecrets(id), { credential: 0, webshell: 0 })
+  assert.equal(store.listWebshells(id, { reveal: true })[0].pass_key, 'legacy-key')
 })
 
 test('incorrect key is rejected before data-changing writes or migration', (t) => {
@@ -92,15 +84,19 @@ test('incorrect key is rejected before data-changing writes or migration', (t) =
   assert.equal(wrong.db(id).prepare('SELECT COUNT(*) AS n FROM credential').get().n, 1)
 })
 
-test('no key preserves existing plaintext behavior', (t) => {
+test('no key rejects new secret writes instead of storing plaintext', (t) => {
   const { store } = fixture(t)
   const id = store.openEngagement('original').id
-  store.addCredential(id, { host: 'x.test', secret_value: 'plain' })
-  assert.equal(store.db(id).prepare('SELECT secret_value FROM credential').get().secret_value, 'plain')
-  assert.equal(store.listCredentials(id)[0].secret_value, 'plain')
-  store.addWebshell(id, { url: 'https://x.test/shell', pass_key: 'plain-shell' })
-  assert.equal(store.sessionSummary(id).webshells[0].pass_key, 'plain-shell')
-  assert.throws(() => store.encryptExistingSecrets(id), /Set DSH_PURGE_SECRET_KEY/)
+  assert.throws(
+    () => store.addCredential(id, { host: 'x.test', secret_value: 'plain' }),
+    /凭据必须加密保存/,
+  )
+  assert.throws(
+    () => store.addWebshell(id, { url: 'https://x.test/shell', pass_key: 'plain-shell' }),
+    /凭据必须加密保存/,
+  )
+  assert.equal(store.db(id).prepare('SELECT COUNT(*) AS n FROM credential').get().n, 0)
+  assert.equal(store.db(id).prepare('SELECT COUNT(*) AS n FROM webshell').get().n, 0)
 })
 
 test('operator key is not exposed as an enumerable property or serialized object', () => {

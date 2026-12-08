@@ -65,4 +65,4 @@ ARTEX [PR #154](https://github.com/wxcvm/ARTEX/pull/154) 已合并至 `main`；�
 
 **停止点：** 此文档仅提供联合发版的事实基线与验收顺序，不创建任何正式标签、不执行 `dry_run: false`、不推送 `release/v*`，也不声称未完成的实机检查成功。
 
-参考：[Purge 版本中心](RELEASE_CENTER.zh-CN.md) · [Purge 作战台指南](OPERATIONS_GUIDE.zh-CN.md) · [ARTEX 操作指南](https://github.com/wxcvm/ARTEX/blob/main/docs/USER_GUIDE_ZH.md)。
+参考：[Purge 版本中心]](../RELEASE_CENTER.zh-CN.md) · [Purge 作战台指南]](../OPERATIONS_GUIDE.zh-CN.md) · [ARTEX 操作指南](https://github.com/wxcvm/ARTEX/blob/main/docs/USER_GUIDE_ZH.md)。

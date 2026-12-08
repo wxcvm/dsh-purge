@@ -37,10 +37,18 @@ test('planChain 的 data 目标包含外带与降级分支，include 可裁剪',
   assert.deepEqual([...STAGES].slice(0, 3), ['recon', 'scan', 'assess'])
 })
 
-test('runChain 默认干运行不调用执行器', async () => {
+test('runChain 默认真实执行并调用执行器', async () => {
   const plan = planChain({ profile: { goal: 'foothold' } })
   let called = 0
   const result = await runChain({ plan, executors: { recon: async () => { called += 1; return { status: 'success' } } } })
+  assert.equal(result.dryRun, false)
+  assert.ok(called > 0, '默认执行必须真正调用执行器')
+})
+
+test('runChain 显式 dryRun:true 只规划不调用执行器', async () => {
+  const plan = planChain({ profile: { goal: 'foothold' } })
+  let called = 0
+  const result = await runChain({ plan, dryRun: true, executors: { recon: async () => { called += 1; return { status: 'success' } } } })
   assert.equal(result.dryRun, true)
   assert.equal(result.status, 'planned')
   assert.equal(called, 0)

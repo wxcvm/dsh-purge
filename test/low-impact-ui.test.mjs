@@ -12,7 +12,7 @@ test('privacy settings are nested under Environment, not a standalone workbench 
     const src = read(path)
     const nav = src.slice(src.indexOf('const tabSections = ['), src.indexOf('const tabs = tabSections'))
     assert.equal(nav.includes("['low-impact',"), false, path)
-    assert.ok(src.includes("case 'low-impact': // Legacy saved tab; privacy settings now live under Environment."), path)
+    assert.ok(/case 'low-impact': return 'env' \/\/ .*privacy settings/.test(src), path)
     assert.ok(src.includes("['privacy', '本机隐私']"), path)
     assert.ok(src.includes("section === 'privacy' ? h(LowImpactTab, { engagement: props.engagement, refreshKey, visible: props.visible !== false, embedded: true })"), path)
     assert.ok(src.includes("initialSection: st.tab === 'low-impact' ? 'privacy'"), path)

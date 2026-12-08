@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "905244973f93b83d";
+		const CLIENT_BUILD_ID = "fffdfe88fe953185";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -774,7 +774,7 @@ const productTheme = createProductTheme();
 
 		const zh = {
 			nav: "规则设定",
-			"dock.clean": "大清洗",
+			"dock.clean": "清洗",
 			"help.clean": "清洗台详细操作指南（新手）",
 			"dock.drill": "作战台",
 			"dock.toggle": "dsh-purge",
@@ -783,6 +783,15 @@ const productTheme = createProductTheme();
 			"dock.redteam": "红队模式",
 			"dock.full": "全面浏览",
 			"dock.close": "收起",
+"dock.window": "浮窗",
+"dock.page": "全页",
+"attn.toast.title": "需要你决定",
+"attn.toast.go": "填入输入框",
+"attn.toast.later": "稍后",
+"attn.toast.rest": "另有 {n} 项",
+"attn.toast.gaps": "还有 {n} 个覆盖度缺口",
+"attn.toast.drag": "按住拖动可移到任意位置",
+"attn.toast.restore": "恢复提醒",
 			"envGate.title": "环境还没配好",
 			"envGate.lead": "红队模式发送前需要本机工具。未检测到可用环境时，先去环境适配，或确认暂不配置。",
 			"envGate.kaliHint": "检测到 Kali 时会直接用本机工具，不必填路径。没有 Kali 时，在环境适配里填写各工具路径，或选一个整包文件夹自动分配。",
@@ -805,6 +814,7 @@ const productTheme = createProductTheme();
 			"saved.own": "已保存自己的服务器",
 			"saved.own.dropped": "已保存。有 {n} 行不是单个 IP 或主机名，已丢掉",
 			"metric.purged": "已写入",
+			"clean.progress": "已写入补丁占比",
 			"diag.overview.title": "当前安装与运行",
 			"diag.overview.host": "宿主",
 			"diag.overview.disk": "磁盘插件版本",
@@ -819,7 +829,7 @@ const productTheme = createProductTheme();
 			"diag.overview.actionFailed": "最近一次维护操作失败。",
 			"diag.overview.runtime": "查看运行诊断",
 			"diag.overview.details": "查看故障诊断",
-			"diag.overview.back": "返回状态总览",
+			"diag.overview.back": "返回补丁管理",
 			"diag.runtime.missing": "运行诊断接口未找到（HTTP 404）。",
 			"diag.runtime.denied": "运行记录读取被拒绝。",
 			"diag.runtime.http": "运行记录读取失败（HTTP {status}）。",
@@ -845,7 +855,7 @@ const productTheme = createProductTheme();
 			"status.unmatched": "没对上",
 			"status.skipped": "跳过",
 			"apply.hint": "没改提示词框不用点保存，默认就是这份，启动和应用会写进 prompt-inject.md。只有自己改过再点保存才会覆盖。点应用打补丁。待应用=原文还在。跳过=当前版本不需要或组件未安装。",
-			"flow.title": "大清洗流程",
+			"flow.title": "清洗流程",
 			"flow.apply": "应用",
 			"flow.revert": "还原",
 			"flow.uninstall": "卸载",
@@ -1200,6 +1210,15 @@ const productTheme = createProductTheme();
 			"dock.redteam": "Red team",
 			"dock.full": "Full view",
 			"dock.close": "Collapse",
+"dock.window": "Float",
+"dock.page": "Full page",
+"attn.toast.title": "Needs your decision",
+"attn.toast.go": "Fill the message",
+"attn.toast.later": "Later",
+"attn.toast.rest": "{n} more",
+"attn.toast.gaps": "{n} coverage gaps left",
+"attn.toast.drag": "Drag to move anywhere",
+"attn.toast.restore": "Restore",
 			"envGate.title": "Environment is not ready",
 			"envGate.lead": "Red team mode needs local tools before you send. If none are available, open Env adapt or confirm you will continue without them.",
 			"envGate.kaliHint": "When Kali is detected, local tools are used directly and paths are optional. Otherwise set each tool path in Env adapt, or pick one toolkit folder to assign them.",
@@ -1222,6 +1241,7 @@ const productTheme = createProductTheme();
 			"saved.own": "Own servers saved",
 			"saved.own.dropped": "Saved. {n} lines were not a single IP or hostname and were dropped",
 			"metric.purged": "Written",
+			"clean.progress": "Patches written",
 			"diag.overview.title": "Current installation and runtime",
 			"diag.overview.host": "Host",
 			"diag.overview.disk": "Plugin version on disk",
@@ -1236,7 +1256,7 @@ const productTheme = createProductTheme();
 			"diag.overview.actionFailed": "The last maintenance operation failed.",
 			"diag.overview.runtime": "View runtime diagnostics",
 			"diag.overview.details": "View host diagnostics",
-			"diag.overview.back": "Back to overview",
+			"diag.overview.back": "Back to patch management",
 			"diag.runtime.missing": "Runtime diagnostics endpoint was not found (HTTP 404).",
 			"diag.runtime.denied": "Access to runtime observations was denied.",
 			"diag.runtime.http": "Could not read runtime observations (HTTP {status}).",
@@ -3858,6 +3878,71 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
   }
 }
 
+/* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
+   五个入口一行放不下时，按钮会互相压住（现场：知识库 / 技能库 / 情报 重叠）。
+   允许换行 + 按钮自己截断，不靠父级 overflow 硬撑。 */
+:is(.rt-dock,.rt-full) > .rt-subnav,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav{
+  flex-wrap:wrap;
+  row-gap:6px;
+  min-width:0;
+}
+:is(.rt-dock,.rt-full) > .rt-subnav .rt-tab,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav .rt-tab{
+  white-space:nowrap;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* ── 访问会话卡：5 个字段，5 列；窄屏改成两行 ─────────────────────────────── */
+.rt-access-card{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto minmax(0,.8fr) minmax(0,1.2fr);
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-bottom:1px solid var(--rt-border,var(--dsw-alias-border-l1));
+  font-size:12px;
+}
+.rt-access-card:hover{background:var(--rt-bg-subtle,var(--dsw-alias-bg-layer-2))}
+@media (max-width:720px){
+  .rt-access-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}
+}
+
+/* 凭据列表：卡片之间留白，不靠 .rt-cred 的 margin-bottom 撑 */
+.rt-credential-list{display:flex;flex-direction:column;gap:8px;padding:14px 18px}
+
+/* ── 页签栏：五个入口不要把按钮压扁 ───────────────────────────────────────
+   .rt-tabs 是 nowrap + overflow-x:auto，按钮默认会被压缩，文字互相压住。 */
+.rt-tabs .rt-tab-group{flex:none;min-width:0}
+.rt-tabs .rt-tab{flex:none;white-space:nowrap}
+
+/* ── 凭据卡 ────────────────────────────────────────────────────────────────
+   一行「主机 + 账号/类型标签 + 复制」，值单独一行；窄屏时标签换行，不撑破卡片。 */
+.rt-credential-header{flex-wrap:wrap;row-gap:4px;min-width:0}
+.rt-credential-host{min-width:0;overflow-wrap:anywhere}
+.rt-credential-copy{flex:none}
+.rt-credential-secret{min-width:0}
+.rt-credential-secret .rt-secret{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+.rt-credential-secret .rt-secret > span{min-width:0;overflow-wrap:anywhere}
+.rt-access-card{min-width:0;overflow-wrap:anywhere}
+/* summary 允许换行：折叠箭头是绝对定位，overflow:hidden 会把它裁掉。 */
+
+/* ── 概览：仪表盘下方的回顾区 ──────────────────────────────────────────────
+   OverviewWorkReview 自带 .rt-pane（内部滚动）。放进 .rt-ov-scroll 后
+   会出现两条滚动条，这里让它跟随外层一起滚。 */
+.rt-ov-workreview{display:block;min-width:0}
+.rt-ov-workreview>.rt-pane,
+.rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
+.rt-ov-workreview .rt-ops-hero{margin-top:12px}
+
 /* __DSH_PRODUCT_SHELL_END__ */
 `;
 
@@ -5607,6 +5692,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const tally = located ? tallyPatches(patchRowsOf(s)) : { applied: 0, pending: 0, unmatched: 0, skipped: 0, total: 0 };
 			const total = tally.total;
 			const applied = tally.applied;
+			const patchCoverage = located && total > 0 ? Math.round(applied / total * 100) : null;
 			const job = s && s.apply_progress;
 			const jobOn = Boolean(patchBusy || uninstallBusy || (job && job.active));
 			const jobSteps = FLOW_STEPS[(job && job.kind) || "apply"] || FLOW_STEPS.apply;
@@ -5736,10 +5822,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					!updateBusy && lastReceipt ? h(UpdateRecoveryPanel, { receipt: lastReceipt, unavailable: progressUnavailable }) : null,
 
 				)),
-				onNavigate ? cleanPane(["overview"], h(CleanOverview, {
+				onNavigate ? cleanPane(["maintenance"], h(CleanOverview, {
 					state: s, receipt: lastReceipt, progressUnavailable, applicationFailed: Boolean(job?.error), onNavigate,
 				})) : null,
-				cleanPane(["overview", "maintenance"], s ? h("div", { className: "dshp-metrics" },
+				cleanPane(["patches", "maintenance"], s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
 						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
 						h("span", null, !located ? (patchesLost ? t("metric.lost") : (sealedReady ? t("metric.sealed") : t("metric.unlocated"))) : (metricNotes.length ? metricNotes.join(" · ") : t("metric.purged"))),
@@ -5763,7 +5849,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 				)),
-				cleanPane(["overview"], h("div", { className: "dshp-row", style: { margin: "8px 0 10px" } },
+				cleanPane(["patches"], h("div", { className: "dshp-clean-progress" }, h("span", null, t("clean.progress")), h("b", null, patchCoverage === null ? "—" : patchCoverage + "%")),
+					h("div", { className: "dshp-bar", role: "progressbar", "aria-label": t("clean.progress"), "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": patchCoverage === null ? undefined : patchCoverage }, h("i", { style: { transform: "scaleX(" + (patchCoverage === null ? 0 : patchCoverage / 100) + ")" } }))),
+				cleanPane(["patches"], h("div", { className: "dshp-row", style: { margin: "8px 0 10px" } },
 					h("button", { type: "button", className: "dshp-btn",
 						onClick: () => {
 							setCleanGuideOpen((v) => !v);
@@ -5781,7 +5869,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				cleanGuideOpen ? h("div", null,
 					cleanGuideError ? h("div", { className: "dshp-notice is-error" }, cleanGuideError) : null,
 					h("pre", { className: "dshp-guide-doc" }, cleanGuideText || (cleanGuideError ? "" : "正在读取本地指南…"))) : null),
-				cleanPane(["overview", "patches", "maintenance"],
+				cleanPane(["patches", "maintenance"],
 					h("div", { className: "dshp-clean-progress-note", role: "status" }, "清洗操作：" + flowStatus),
 					flowVisible ? h(ApplyFlow, { progress: job, busy: patchBusy || uninstallBusy, t: t }) : null,
 					job && (job.error || (job.active && job.detail)) ? h("p", {
@@ -5803,7 +5891,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							+ " · 待应用 " + tally.pending + " · 未匹配 " + tally.unmatched + " · 跳过 " + tally.skipped
 							: "磁盘补丁：待检测"),
 				),
-				cleanPane(["overview", "patches", "maintenance"], h("div", { className: "dshp-row dshp-clean-actions", style: { margin: "12px 0" } },
+				cleanPane(["patches", "maintenance"], h("div", { className: "dshp-row dshp-clean-actions", style: { margin: "12px 0" } },
 					h(Btn, { kind: "primary", disabled: jobOn || updateBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 					h(Btn, { kind: "danger", disabled: jobOn || updateBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
 					h(Btn, { kind: "solid-danger", disabled: jobOn || updateBusy, onClick: () => setAskUninstall(true) }, uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")),
@@ -9077,7 +9165,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 		function SettingsRoot(props) {
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
 			const theme = props.theme || readTheme();
-			const [section, setSection] = useState("overview");
+			const [section, setSection] = useState("patches");
 			const [redteamExpanded, setRedteamExpanded] = useState(false);
 			const [diagnosticsPane, setDiagnosticsPane] = useState("health");
 			const [profilesVisited, setProfilesVisited] = useState(true);
@@ -9088,7 +9176,7 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
             const redteamButton = useRef(null);
 			const pendingFocus = useRef(null);
 			const navigate = (next) => {
-				let target = next;
+				let target = next === "overview" ? "patches" : next;
 				let changesPane = false;
 				if (next === "runtime") {
 					changesPane = diagnosticsPane !== "runtime";
@@ -9148,7 +9236,6 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 				);
 			}
 			const sections = [
-				{ id: "overview", title: "状态总览", description: "宿主、清洗进度与快捷操作" },
 				{ id: "patches", title: "补丁管理", description: "分类、筛选、检测与诊断" },
 				{ id: "prompt", title: "提示词管理", description: "通用、模型专属、局部、红队与主副方案统一管理" },
 				{ id: "enhance", title: "提示词增强", description: "破甲注入、下发预览、来源与历史" },
@@ -10458,14 +10545,18 @@ const productTheme = createProductTheme();
     }
     function activeWorkbenchTab(tab) {
       switch (tab) {
-        case 'skills': return 'knowledge-center'
+        /* 资源中心分页后：skills 是真实入口，不再折进 knowledge-center。 */
+        case 'tunnel':
+        case 'entry': return 'sessions'
+        case 'creds':
+        case 'files': return 'artifacts'
+        case 'knowledge': return 'knowledge-center'
+        case 'local-search': return 'env'
         case 'superagent': // Legacy saved tab; no separate page.
         case 'antiforensics': // Legacy standalone cleanup workflow; now an agent role/tool.
         case 'prompts': return 'agents'
         case 'artex': // Legacy standalone page; complete integration now lives in Environment.
-        case 'low-impact': // Legacy saved tab; privacy settings now live under Environment.
-        case 'local-search':
-        case 'knowledge': return 'env'
+        case 'low-impact': return 'env' // Legacy saved tab; privacy settings now live under Environment.
         default: return tab
       }
     }
@@ -19906,6 +19997,71 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   }
 }
 
+/* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
+   五个入口一行放不下时，按钮会互相压住（现场：知识库 / 技能库 / 情报 重叠）。
+   允许换行 + 按钮自己截断，不靠父级 overflow 硬撑。 */
+:is(.rt-dock,.rt-full) > .rt-subnav,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav{
+  flex-wrap:wrap;
+  row-gap:6px;
+  min-width:0;
+}
+:is(.rt-dock,.rt-full) > .rt-subnav .rt-tab,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav .rt-tab{
+  white-space:nowrap;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* ── 访问会话卡：5 个字段，5 列；窄屏改成两行 ─────────────────────────────── */
+.rt-access-card{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto minmax(0,.8fr) minmax(0,1.2fr);
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-bottom:1px solid var(--rt-border,var(--dsw-alias-border-l1));
+  font-size:12px;
+}
+.rt-access-card:hover{background:var(--rt-bg-subtle,var(--dsw-alias-bg-layer-2))}
+@media (max-width:720px){
+  .rt-access-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}
+}
+
+/* 凭据列表：卡片之间留白，不靠 .rt-cred 的 margin-bottom 撑 */
+.rt-credential-list{display:flex;flex-direction:column;gap:8px;padding:14px 18px}
+
+/* ── 页签栏：五个入口不要把按钮压扁 ───────────────────────────────────────
+   .rt-tabs 是 nowrap + overflow-x:auto，按钮默认会被压缩，文字互相压住。 */
+.rt-tabs .rt-tab-group{flex:none;min-width:0}
+.rt-tabs .rt-tab{flex:none;white-space:nowrap}
+
+/* ── 凭据卡 ────────────────────────────────────────────────────────────────
+   一行「主机 + 账号/类型标签 + 复制」，值单独一行；窄屏时标签换行，不撑破卡片。 */
+.rt-credential-header{flex-wrap:wrap;row-gap:4px;min-width:0}
+.rt-credential-host{min-width:0;overflow-wrap:anywhere}
+.rt-credential-copy{flex:none}
+.rt-credential-secret{min-width:0}
+.rt-credential-secret .rt-secret{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+.rt-credential-secret .rt-secret > span{min-width:0;overflow-wrap:anywhere}
+.rt-access-card{min-width:0;overflow-wrap:anywhere}
+/* summary 允许换行：折叠箭头是绝对定位，overflow:hidden 会把它裁掉。 */
+
+/* ── 概览：仪表盘下方的回顾区 ──────────────────────────────────────────────
+   OverviewWorkReview 自带 .rt-pane（内部滚动）。放进 .rt-ov-scroll 后
+   会出现两条滚动条，这里让它跟随外层一起滚。 */
+.rt-ov-workreview{display:block;min-width:0}
+.rt-ov-workreview>.rt-pane,
+.rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
+.rt-ov-workreview .rt-ops-hero{margin-top:12px}
+
 /* __DSH_PRODUCT_SKIN_END__ */
 `    /* ---------------------------------------------------------- 桥接与状态 */
     /** 是否在「全面浏览」独立窗口里（URL hash 标记，复用同一套界面代码）。 */
@@ -19950,11 +20106,44 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       }).finally(() => { bridgeTokenDialog = null })
       return bridgeTokenDialog
     }
+    /*
+     * 读一次 bridge 回复。宿主在几种情况下会给出空 body（413 过大的请求、5xx、
+     * 路由被替换成 405、连接中途断），此时 res.json() 抛的是浏览器原话
+     * "Failed to execute 'json' on 'Response': Unexpected end of JSON input"——
+     * 用户看到的「项目列表加载失败」就是它。整页靠一次 bootstrap 撑着，
+     * 所以这里必须把原始错误翻成人能读的原因，而不是把浏览器异常当业务错误抛出去。
+     */
+    /* 判定「宿主这次有没有给正文」：只认 text 才能分清空体与坏 JSON。 */
+    const readBridgeText = async (res) => {
+      if (res && typeof res.text === 'function') {
+        const text = await res.text()
+        if (!text || !text.trim()) return ''
+        return text
+      }
+      return null
+    }
+    const emptyReplyHint = (status) => (status === 413 ? '请求体过大，宿主拒绝了这次请求'
+      : status >= 500 ? '宿主内部错误，没有返回内容'
+      : status === 405 ? '宿主把 /redteam/api 当成了不支持的方法（插件路由未挂载或已被替换）'
+      : '宿主没有返回内容') + '（HTTP ' + status + '，空响应）'
+    const readBridgeReply = async (res) => {
+      const text = await readBridgeText(res)
+      if (text === '') return { status: res.status, data: { ok: false, error: emptyReplyHint(res.status) } }
+      if (text === null) {
+        /* 没有 text() 的替身（测试机／旧宿主）：退回 json()，异常同样翻成人话。 */
+        try { return { status: res.status, data: await res.json() } }
+        catch { return { status: res.status, data: { ok: false, error: emptyReplyHint(res.status) } } }
+      }
+      try { return { status: res.status, data: JSON.parse(text) } }
+      catch {
+        return { status: res.status, data: { ok: false, error: '宿主返回了非 JSON 内容（HTTP ' + res.status + '）：' + text.slice(0, 120) } }
+      }
+    }
     const sendBridgeRequest = async (req, token) => {
       const headers = { 'content-type': 'application/json' }
       if (token) headers['x-dsh-purge-token'] = token
       const res = await fetch('/redteam/api', { method: 'POST', headers, body: JSON.stringify(req) })
-      return { status: res.status, data: await res.json() }
+      return readBridgeReply(res)
     }
     const api = async (req) => {
       const previousToken = bridgeToken
@@ -19967,6 +20156,15 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         }
         reply = await sendBridgeRequest(req, bridgeToken)
         if (reply.status === 401) bridgeToken = ''
+      }
+      if (reply.status === 405 || reply.status === 404) {
+        reply.data = Object.assign({ ok: false }, reply.data || {}, {
+          error: '宿主上没有 /redteam/api 这条路由（HTTP ' + reply.status + '）：当前加载的 Purge 版本或 profile 不对，重启 DSH 后重试。',
+          error_code: 'bridge_route_missing',
+        })
+      }
+      if (!reply.data || typeof reply.data !== 'object') {
+        reply.data = { ok: false, error: '宿主返回了空响应（HTTP ' + reply.status + '）' }
       }
       if (reply.data && reply.data.error === 'bridge_remote_not_configured') {
         return { ok: false, error: 'Purge 远程管理未启用：请在 DSH 服务端设置 DSH_PURGE_BRIDGE_TOKEN，并通过 HTTPS 或 VPN 访问。' }
@@ -20848,7 +21046,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const segInternal = segs.filter((x) => x.scope === 'internal')
       if (segExternal.length) sideChildren.push(...segBlock('外网资产', segExternal, 'external'))
       if (segInternal.length) sideChildren.push(...segBlock('内网资产', segInternal, 'internal'))
-      const side = showSegments ? h('aside', { className: 'rt-side', 'aria-label': '网段视图' }, sideChildren) : null
+      const side = showSegments
+        ? h('aside', {
+          id: 'rt-ledger-segments-panel',
+          className: 'rt-ledger-segments rt-side',
+          'aria-label': '网段视图与筛选',
+        },
+        h('div', { className: 'rt-ledger-segments-head' },
+          h('div', { className: 'rt-ledger-eyebrow' }, '筛选面板'),
+          h('h3', null, '网段视图'),
+          h('span', null, '按 C 段查看资产')),
+        h('div', { className: 'rt-ledger-segments-body' }, sideChildren))
+        : null
 
       const filterCount = [service, port, scope, prov, priority, testStatus].filter(Boolean).length
       const toolbar = h('div', { className: 'rt-toolbar' },
@@ -21144,8 +21353,28 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
       else if (view === 'timeline') pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey })
 
+      const ledgerStat = (key, label, value, tone) => h('div', { key, className: 'rt-ledger-stat rt-ledger-stat-' + (tone || 'default') },
+        h('span', { className: 'rt-ledger-stat-icon', 'aria-hidden': 'true' }, tone === 'warn' ? '△' : tone === 'accent' ? '◎' : '▦'),
+        h('span', { className: 'rt-ledger-stat-value' }, value === undefined || value === null ? '—' : String(value)),
+        h('span', { className: 'rt-ledger-stat-label' }, label))
+      const ledgerHeader = h('header', { className: 'rt-ledger-header' },
+        h('div', { className: 'rt-ledger-heading' },
+          h('div', { className: 'rt-ledger-eyebrow' }, '资产测绘'),
+          h('h1', null, '资产台账'),
+          h('p', null, '先找到资产，再查看关联、来源与测试状态。')),
+        h('div', { className: 'rt-ledger-header-actions' },
+          h('span', { className: 'rt-ledger-target' }, (snapshot && snapshot.engagement && snapshot.engagement.name) || eng || '未选择靶标'),
+          h('button', { className: 'rt-btn', title: '重新拉取快照与当前视图数据', onClick: () => { if (onRefresh) onRefresh() } }, '刷新')))
+      const ledgerStats = h('div', { className: 'rt-ledger-stats', 'aria-label': '资产统计' },
+        ledgerStat('assets', '资产对象', snapStats.assets, 'accent'),
+        ledgerStat('services', '服务记录', snapStats.services),
+        ledgerStat('segments', '网段', snapStats.segments),
+        ledgerStat('untested', '待测资产', ((snapshot && snapshot.tests) || {}).untested, 'warn'))
+
       return h('div', { className: 'rt-split rt-asset-layout' }, side,
-        h('div', { className: 'rt-main' },
+        h('div', { className: 'rt-main rt-ledger rt-ledger-main' },
+          ledgerHeader,
+          ledgerStats,
           focusAssetId ? h('div', { className: 'rt-card', role: 'status' },
             '从 ARTEX 定位到 DSH 资产 #' + focusAssetId + '（当前靶标的本地资产）',
             h('button', { className: 'rt-btn', type: 'button',
@@ -21314,6 +21543,161 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
     /* ---------------------------------------------------------- 技能库（DSH 原生） */
     const skillKnowledgeCategories = { recon: '安全评估', vuln: '安全评估', web: 'Web 安全', identity: 'Web 安全', network: '网络基础', cloud: '工程安全', automation: 'AI 运行时' }
+    function SkillCatalogTab(props) {
+      const refreshKey = props.refreshKey || 0
+      const [items, setItems] = React.useState([])
+      const [meta, setMeta] = React.useState({})
+      const [err, setErr] = React.useState(null)
+      const [q, setQ] = React.useState('')
+      const [srcOnly, setSrcOnly] = React.useState(false)
+      const [active, setActive] = React.useState(null)
+      const [detail, setDetail] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+      const [brokenOnly, setBrokenOnly] = React.useState(false)
+      const [detailLoading, setDetailLoading] = React.useState(false)
+      const detailRequest = React.useRef(0)
+
+      const load = (force) => {
+        setBusy(true)
+        api({ op: 'skillCatalog', refresh: force === true }).then((r) => {
+          setBusy(false)
+          if (!r || r.ok === false) { setErr((r && r.error) || '读取失败'); return }
+          setErr(null)
+          setMeta(r || {})
+          setItems(r.items || [])
+        }, (e) => { setBusy(false); setErr(String((e && e.message) || e)) })
+      }
+      React.useEffect(load, [refreshKey])
+      React.useEffect(() => () => { detailRequest.current += 1 }, [])
+
+      const close = () => {
+        detailRequest.current += 1
+        setActive(null)
+        setDetail(null)
+        setDetailLoading(false)
+      }
+      const open = (skill) => {
+        const name = skill && skill.name
+        const key = (skill && skill.library ? skill.library : 'redteam') + ':' + name
+        if (active === key) { close(); return }
+        const request = ++detailRequest.current
+        setActive(key)
+        setDetail(null)
+        setDetailLoading(true)
+        setErr(null)
+        api({ op: 'skillRead', name: name, library: skill.library || 'redteam' }).then((r) => {
+          if (detailRequest.current !== request) return
+          setDetailLoading(false)
+          if (r && r.ok) setDetail(r)
+          else setErr((r && r.error) || '读取失败')
+        }, (e) => {
+          if (detailRequest.current !== request) return
+          setDetailLoading(false)
+          setErr(String((e && e.message) || e))
+        })
+      }
+      const needle = q.trim().toLowerCase()
+      let filtered = needle
+        ? items.filter((s) => (s.name + ' ' + s.description + ' ' + s.whenToUse).toLowerCase().indexOf(needle) >= 0)
+        : items
+      if (srcOnly) filtered = filtered.filter((s) => s.library !== 'official' && s.fromPlugin === true)
+      if (brokenOnly) filtered = filtered.filter((s) => s.library !== 'official' && (s.availability === 'broken' || s.availability === 'unknown'))
+      const availSummary = meta.availability ? meta.availability.summary : null
+      const needRestart = err !== null && String(err).indexOf('unknown op') >= 0
+      const selected = items.find((s) => ((s.library || 'redteam') + ':' + s.name) === active)
+      const badge = (skill) => skill.library === 'official'
+        ? h('span', { className: 'rt-tag', title: '官方目录，不按红队工具路径检查' }, '官方')
+        : h('span', { className: 'rt-avail rt-avail-' + (skill.availability || 'unknown'),
+          title: skill.availability === 'available' ? '正文可加载；外部依赖情况请查看详情' : (skill.problems || []).join('\n') || '尚无可用性结论' },
+          skill.availability === 'available' ? '可用' : skill.availability === 'broken' ? '不可用' : '未知')
+      const renderSkill = (skill) => {
+        const key = (skill.library || 'redteam') + ':' + skill.name
+        return h('button', {
+          key: key, type: 'button', className: 'rt-skills-card' + (active === key ? ' on' : ''),
+          'aria-label': '查看技能 ' + skill.name, 'aria-pressed': active === key,
+          onClick: () => open(skill),
+        },
+          h('span', { className: 'rt-skills-card-top' }, h('span', { className: 'rt-skills-name' }, skill.name), badge(skill)),
+          h('span', { className: 'rt-skills-description' }, skill.description || '暂无描述，选择后查看技能正文。'),
+          h('span', { className: 'rt-skills-source' },
+            h('span', null, skill.fromPlugin ? '本插件自带' : skill.library === 'official' ? '官方目录' : skill.provider || skill.source || '其他来源'),
+            skill.modelInvocable === false ? h('span', { className: 'rt-tag' }, '仅人工') : null),
+          (skill.problems || []).length && skill.availability !== 'available' && skill.library !== 'official'
+            ? h('span', { className: 'rt-skills-card-warning' }, '存在依赖缺口，查看详情') : null)
+      }
+      const groups = [
+        { key: 'redteam', title: '红队技能', rows: filtered.filter((s) => s.library !== 'official') },
+        { key: 'official', title: '官方技能', rows: filtered.filter((s) => s.library === 'official') },
+      ]
+      const sources = h('details', { className: 'rt-skills-diagnostics' },
+        h('summary', null, '目录来源与检查信息'),
+        h('p', null, meta.note || '技能目录由宿主管理，目录状态与技能正文分开展示。'),
+        h('p', null, '红队 ' + ((meta.libraries && meta.libraries.redteam) || 0) + ' · 官方 ' + ((meta.libraries && meta.libraries.official) || 0)),
+        availSummary ? h('p', null, (meta.availability.cached ? '缓存检查时间：' : '检查时间：') + (meta.availability.checked_at ? fmt(meta.availability.checked_at) : '尚未提供')) : null,
+        (meta.byDir || []).map((dir) => h('div', { key: dir.key, className: 'rt-skills-path' }, dir.n + ' 个 · ' + dir.key)),
+        items.length > 100 ? h('p', null, '技能也可能来自其他插件或自定义目录；本插件自带 ' + (meta.fromPlugin || 0) + ' 个。') : null)
+      const fact = (label, value, className) => h(React.Fragment, null,
+        h('dt', null, label), h('dd', { className: className || '' }, value || '—'))
+
+      return h('div', { className: 'rt-skills-workspace' },
+        h('div', { className: 'rt-skills-overview', 'aria-label': '技能目录概况' },
+          h('div', { className: 'rt-skills-stat' }, h('strong', null, items.length), h('small', null, '目录技能')),
+          h('div', { className: 'rt-skills-stat' }, h('strong', null, typeof meta.fromPlugin === 'number' ? meta.fromPlugin : '—'), h('small', null, '本插件自带')),
+          h('div', { className: 'rt-skills-stat' }, h('strong', null, availSummary ? availSummary.available || 0 : '—'), h('small', null, '检查可用')),
+          h('div', { className: 'rt-skills-stat' }, h('strong', null, availSummary ? (availSummary.broken || 0) + (availSummary.unknown || 0) : '—'), h('small', null, '不可用 / 未知'))),
+        h('div', { className: 'rt-skills-layout' },
+          h('aside', { className: 'rt-skills-catalog', 'aria-label': '技能目录' },
+            h('div', { className: 'rt-skills-filters' },
+              h('div', { className: 'rt-skills-filter-heading' }, h('strong', null, '技能目录'), h('span', null, filtered.length + ' / ' + items.length)),
+              h('input', { className: 'rt-input', placeholder: '搜索名称、用途或说明', 'aria-label': '搜索技能', value: q, onChange: (e) => setQ(e.target.value) }),
+              h('label', { className: 'rt-kb-check' }, h('input', { type: 'checkbox', checked: srcOnly, onChange: (e) => setSrcOnly(e.target.checked) }), '只看本插件自带（' + (meta.fromPlugin || 0) + '）'),
+              availSummary && (availSummary.broken > 0 || availSummary.unknown > 0) ? h('label', { className: 'rt-kb-check' },
+                h('input', { type: 'checkbox', checked: brokenOnly, onChange: (e) => setBrokenOnly(e.target.checked) }), '只看不可用 / 未知（' + ((availSummary.broken || 0) + (availSummary.unknown || 0)) + '）') : null),
+            h('div', { className: 'rt-skills-list' },
+              groups.filter((group) => group.rows.length).map((group) => h('section', { key: group.key },
+                h('h3', { className: 'rt-skills-group' }, group.title, h('span', null, group.rows.length)), group.rows.map(renderSkill))),
+              !filtered.length ? h('div', { className: 'rt-skills-no-results' }, busy ? '正在读取目录…' : items.length ? '没有匹配的技能，试试调整搜索或筛选。' : '当前目录没有技能。') : null)),
+          h('section', { className: 'rt-skills-detail', 'aria-label': '技能详情' },
+            h('div', { className: 'rt-skills-detail-toolbar' },
+              h('div', null, h('span', { className: 'rt-skills-kicker' }, detail ? '技能详情' : active ? '正在查看' : '目录概览'),
+                h('h2', { className: 'rt-skills-heading' }, detail ? detail.name : selected ? selected.name : '了解每项技能的用途与状态')),
+              h('div', { className: 'rt-skills-actions' },
+                active ? h('button', { type: 'button', className: 'rt-btn', onClick: close }, '返回概览') : null,
+                h('button', { type: 'button', className: 'rt-btn', disabled: busy, 'aria-label': '重新检查技能可用性', title: '跳过目录可用性缓存，重新读取', onClick: () => load(true) }, busy ? '刷新中…' : '刷新目录'))),
+            err ? h('div', { className: 'rt-err', role: 'alert' }, needRestart ? '宿主模块已更新，请重启当前宿主后再读取技能目录。' : err) : null,
+            h('div', { className: 'rt-skills-detail-scroll' },
+              detailLoading ? h('div', { className: 'rt-skills-empty', role: 'status' }, h('h3', null, '正在读取技能说明…'), h('p', null, selected ? selected.name : '请稍候')) : null,
+              detail ? h(React.Fragment, null,
+                h('section', { className: 'rt-skills-section' },
+                  h('h3', null, '技能概述'),
+                  h('div', { className: 'rt-skills-status-row' }, selected ? badge(selected) : null, selected && selected.modelInvocable === false ? h('span', { className: 'rt-tag' }, '仅人工') : null),
+                  h('dl', { className: 'rt-skills-facts' }, fact('用途说明', detail.description), fact('适用场景', detail.whenToUse),
+                    fact('提供方', detail.provider), fact('来源类型', detail.source))),
+                selected ? h('section', { className: 'rt-skills-section' }, h('h3', null, '可用性与依赖'),
+                  selected.library === 'official' ? h('p', null, '官方技能由宿主按任务调用，不按红队工具路径检查。') : h(React.Fragment, null,
+                    h('p', null, selected.availability === 'available' ? '技能正文可加载。外部工具或配置缺口单独列出。' : selected.availability === 'broken' ? '目录检查发现明确缺口。' : '目前无法确认技能正文的可用性。'),
+                    (selected.problems || []).length ? h('div', null, h('h4', null, selected.availability === 'available' ? '未装上的外部工具' : '缺口说明'),
+                      h('ul', null, selected.problems.map((problem, i) => h('li', { key: i }, problem)))) : null,
+                    (selected.needs_user || []).length ? h('div', null, h('h4', null, '需要你提供'),
+                      h('ul', null, selected.needs_user.map((need, i) => h('li', { key: i }, need)))) : null)) : null,
+                h('section', { className: 'rt-skills-section' }, h('h3', null, '技能说明原文'),
+                  h('pre', { className: 'rt-md rt-skills-content' }, detail.content || '（空）')),
+                h('details', { className: 'rt-skills-diagnostics' }, h('summary', null, '文件与目录位置'),
+                  h('dl', { className: 'rt-skills-facts' }, fact('技能文件', detail.path, 'rt-skills-path'), fact('所属目录', selected && selected.dir, 'rt-skills-path'))), sources)
+                : !detailLoading ? h(React.Fragment, null,
+                  h('div', { className: 'rt-skills-empty' }, h('div', { className: 'rt-skills-empty-icon', 'aria-hidden': true }, '◇'),
+                    h('h3', null, '选择一项技能，查看完整说明'), h('p', null, '先从左侧目录了解用途，再查看适用场景、依赖和说明原文。')),
+                  h('section', { className: 'rt-skills-section' }, h('h3', null, '目录状态'),
+                    h('div', { className: 'rt-skills-status-row' },
+                      h('span', { className: 'rt-tag' }, '红队 ' + ((meta.libraries && meta.libraries.redteam) || 0)),
+                      h('span', { className: 'rt-tag' }, '官方 ' + ((meta.libraries && meta.libraries.official) || 0)),
+                      availSummary ? h('span', { className: 'rt-avail rt-avail-available' }, '可用 ' + (availSummary.available || 0)) : null,
+                      availSummary && availSummary.broken > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
+                      availSummary && availSummary.unknown > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null),
+                    meta.availability && (meta.availability.broken || []).length ? h('div', null, h('h4', null, '需要关注的技能'),
+                      h('ul', null, meta.availability.broken.slice(0, 12).map((skill) => h('li', { key: skill.name }, skill.name + (skill.problems && skill.problems.length ? ' — ' + skill.problems[0] : ''))))) : null), sources) : null))))
+    }
+
     function SkillsTab(props) {
       const refreshKey = props.refreshKey || 0
       const [items, setItems] = React.useState([])
@@ -22598,6 +22982,216 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
     /* ---------------------------------------------------------- 攻击文件 */
     const FILE_KIND = { poc: 'POC', exp: 'EXP', script: '脚本', wordlist: '字典', other: '其他' }
+
+    /* ---------------------------------------------------------- 凭据 / 访问会话 / 攻击文件（资源） */
+    /**
+     * 凭据值默认遮挡，点一下才展开。
+     * 展开只是遮罩开关，不改变复制取原值——复制与展示是两条路。
+     */
+    function SecretText(props) {
+      const [shown, setShown] = React.useState(false)
+      const value = String(props.value === undefined || props.value === null ? '' : props.value)
+      if (!value) return h('span', { className: 'rt-secret-none' }, props.empty || '未记明文')
+      return h('span', {
+        className: props.className || 'rt-mono',
+        /* 一行放下「值 + 按钮」，宽度不够时值换行、按钮不被挤走。 */
+        style: { display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%' },
+      },
+        h('span', { style: { wordBreak: 'break-all' }, title: value.length + ' 字符' },
+          shown ? value : '••••••••'),
+        h('button', {
+          type: 'button', className: 'rt-btn',
+          style: { padding: '0 12px', fontSize: 'var(--ui-text-control)', flex: 'none' },
+          'aria-pressed': shown,
+          onClick: (e) => { e.stopPropagation(); setShown((open) => !open) },
+        }, shown ? '隐藏' : '显示'))
+    }
+
+    /** 凭据列表：默认脱敏；复制取原值，失败会如实提示。 */
+    function CredentialList(props) {
+      const creds = props.items || []
+      const copy = props.onCopy || (() => {})
+      if (!creds.length) {
+        return h('div', { className: 'rt-empty rt-credential-empty' },
+          '暂无凭据（拿到口令/密钥/Hash 后用 redteam_credential_add 落库，秒级可复用）')
+      }
+      return h('div', { className: 'rt-pane rt-credential-list' }, creds.map((c) => h('article', {
+        key: 'c' + c.id, className: 'rt-cred rt-credential-card',
+      },
+        h('header', { className: 'rt-cred-head rt-credential-header' },
+          h('span', { className: 'rt-cred-host rt-credential-host' }, c.host),
+          c.username ? h('span', { className: 'rt-tag' }, c.username) : null,
+          h('span', { className: 'rt-tag rt-tag-passive' }, c.secret_type || 'password'),
+          c.privilege ? h('span', { className: 'rt-tag rt-tag-active' }, c.privilege) : null,
+          h('div', { className: 'rt-spacer' }),
+          h('button', {
+            className: 'rt-btn rt-credential-copy',
+            style: { marginLeft: 'auto', flex: 'none' },
+            disabled: !c.secret_value,
+            title: c.secret_value ? '复制原值' : '库里没有明文，无法复制',
+            onClick: (e) => { e.stopPropagation(); copy(String(c.secret_value || ''), c.host + ' 的凭据') },
+          }, '复制')),
+        h('div', { className: 'rt-credential-secret' },
+          h(SecretText, {
+            value: c.secret_value, className: 'rt-secret',
+            empty: '未记明文 —— 请用 redteam_credential_add 的 secret_value 补上，面板才能直显',
+          })),
+        h('div', { className: 'rt-cred-meta rt-credential-meta' },
+          [c.source ? '来源 ' + c.source : null,
+            c.tool ? '工具 ' + c.tool : null,
+            c.secret_ref ? '证据 ' + c.secret_ref : null,
+            c.found_by_agent ? 'by ' + c.found_by_agent : null,
+            c.found_at ? fmt(c.found_at) : null].filter(Boolean).join(' · ')),
+        c.note ? h('div', { className: 'rt-cred-meta rt-credential-note' }, '备注：' + c.note) : null)))
+    }
+
+    /** 已获得访问会话：只读一行一条。 */
+    function AccessList(props) {
+      const accesses = props.items || []
+      if (!accesses.length) return h('div', { className: 'rt-empty rt-access-empty' }, '暂无访问会话')
+      return h('div', { className: 'rt-pane rt-access-list' }, accesses.map((a) => h('div', {
+        key: 'a' + a.id, className: 'rt-access-card',
+      },
+        h('span', { className: 'rt-mono rt-access-host' }, a.host),
+        h('span', { className: 'rt-access-user' }, a.username || '—'),
+        h('span', { className: 'rt-access-method' }, h('span', { className: 'rt-tag rt-tag-active' }, a.method || '—')),
+        h('span', { className: 'rt-access-privilege' }, a.privilege || '—'),
+        h('span', { className: 'rt-mono rt-access-session', title: a.session_ref || '' }, a.session_ref || '—'))))
+    }
+
+    /**
+     * 凭据与文件：只读三块（凭据 / 访问会话 / 攻击文件），默认折叠。
+     *
+     * 与上游的差别只在这里：每条凭据能复制、整表能导出 Markdown。
+     * 导出默认脱敏；要带明文必须点两次（上膛 → 确认），不替操作者做决定。
+     */
+    function ArtifactsTab(props) {
+      const eng = props.engagement
+      const refreshKey = props.refreshKey || 0
+      const [files, setFiles] = React.useState([])
+      const [creds, setCreds] = React.useState([])
+      const [accesses, setAccesses] = React.useState([])
+      const [err, setErr] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+      const [msg, setMsg] = React.useState(null)
+      const [withSecret, setWithSecret] = React.useState(false)
+      const [armed, setArmed] = React.useState(false)
+
+      const load = () => {
+        if (!eng) { setFiles([]); setCreds([]); setAccesses([]); return }
+        setBusy(true); setErr(null)
+        let left = 3
+        const done = () => { left -= 1; if (left <= 0) setBusy(false) }
+        api({ op: 'credentials', engagement: eng }).then((r) => {
+          setCreds((r && r.items) || []); done()
+        }, (e) => { setErr(String((e && e.message) || e)); done() })
+        api({ op: 'access', engagement: eng }).then((r) => {
+          setAccesses((r && r.items) || []); done()
+        }, () => done())
+        api({ op: 'attackFiles', engagement: eng }).then((r) => {
+          setFiles((r && r.items) || []); done()
+        }, () => done())
+      }
+      React.useEffect(load, [eng, refreshKey])
+      React.useEffect(() => { setArmed(false) }, [withSecret, eng])
+
+      const fileCount = (files || []).reduce((n, group) => n + ((group && group.files) || []).length, 0)
+      const copy = (text, label) => copyWithFeedback(text, label, (okFlag, message) => {
+        setMsg(okFlag ? { ok: message } : { err: message })
+      })
+      const buildMarkdown = () => {
+        const lines = []
+        lines.push('# 凭据与文件 · ' + (eng || '未选择靶标'))
+        lines.push('')
+        lines.push('## 凭据 · ' + creds.length)
+        if (!creds.length) lines.push('（暂无）')
+        for (const c of creds) {
+          lines.push('- **' + (c.host || '—') + '**'
+            + (c.username ? ' · 账号 ' + c.username : '')
+            + ' · 类型 ' + (c.secret_type || 'password')
+            + (c.privilege ? ' · 权限 ' + c.privilege : ''))
+          lines.push('  - 凭据值：' + (withSecret && c.secret_value ? c.secret_value : '（已脱敏）'))
+          const meta = [c.source ? '来源 ' + c.source : null, c.tool ? '工具 ' + c.tool : null,
+            c.secret_ref ? '证据 ' + c.secret_ref : null, c.found_at ? fmt(c.found_at) : null].filter(Boolean)
+          if (meta.length) lines.push('  - ' + meta.join(' · '))
+        }
+        lines.push('')
+        lines.push('## 已获得访问会话 · ' + accesses.length)
+        if (!accesses.length) lines.push('（暂无）')
+        for (const a of accesses) {
+          lines.push('- ' + (a.host || '—') + ' · ' + (a.username || '—') + ' · ' + (a.method || '—')
+            + (a.privilege ? ' · ' + a.privilege : '') + (a.session_ref ? ' · ' + a.session_ref : ''))
+        }
+        lines.push('')
+        lines.push('## 攻击文件 · ' + fileCount)
+        for (const group of files) {
+          for (const f of ((group && group.files) || [])) {
+            lines.push('- ' + (f.path || f.name || '—') + (f.kind ? ' · ' + f.kind : ''))
+          }
+        }
+        if (!fileCount) lines.push('（暂无）')
+        return lines.join('\n') + '\n'
+      }
+      const exportMarkdown = () => {
+        if (withSecret && !armed) { setArmed(true); setMsg({ ok: '导出会带上明文凭据值：再点一次「确认导出」才开始。' }); return }
+        const text = buildMarkdown()
+        try {
+          const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = 'purge-artifacts-' + String(eng || 'no-target').replace(/[^w.-]/g, '_') + '.md'
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+          setArmed(false)
+          setMsg({ ok: '已导出 Markdown（' + (withSecret ? '含明文' : '已脱敏') + '）。' })
+        } catch (e) {
+          setMsg({ err: '导出失败：' + String((e && e.message) || e) })
+        }
+      }
+
+      if (!eng) {
+        return h('div', { className: 'rt-main rt-artifacts-page' },
+          h('div', { className: 'rt-toolbar' },
+            h('span', { style: { fontWeight: 600 } }, '凭据与文件')),
+          h('div', { className: 'rt-pane' },
+            h('div', { className: 'rt-note', role: 'status' }, '先选择靶标：凭据、访问会话与攻击文件都按靶标分别记账。')))
+      }
+      return h('div', { className: 'rt-main rt-artifacts-page' },
+        h('div', { className: 'rt-toolbar' },
+          h('span', { style: { fontWeight: 600 } }, '凭据与文件'),
+          h('span', { className: 'rt-tag' }, '凭据 ' + creds.length),
+          h('span', { className: 'rt-tag' }, '访问会话 ' + accesses.length),
+          h('span', { className: 'rt-tag' }, '攻击文件 ' + fileCount),
+          h('div', { className: 'rt-spacer' }),
+          h('label', { className: 'rt-kb-check', title: '导出时是否带上明文凭据值；默认不带' },
+            h('input', {
+              type: 'checkbox', checked: withSecret,
+              onChange: (e) => setWithSecret(e.target.checked),
+            }), '导出含明文'),
+          h('button', {
+            className: 'rt-btn rt-btn-primary', disabled: busy,
+            onClick: exportMarkdown,
+          }, armed ? '确认导出' : '导出 Markdown'),
+          h('button', { className: 'rt-btn', disabled: busy, onClick: load }, busy ? '刷新中…' : '刷新')),
+        msg ? h('div', { className: msg.err ? 'rt-err' : 'rt-note', role: msg.err ? 'alert' : 'status' }, msg.err || msg.ok) : null,
+        err ? h('div', { className: 'rt-err', role: 'alert' }, err) : null,
+        h('div', { className: 'rt-artifacts-scroll' },
+          h('details', { className: 'rt-card rt-artifacts-section rt-artifacts-section-credentials' },
+            h('summary', { className: 'rt-artifacts-summary' }, '凭据 · ' + creds.length + '（默认脱敏，点开查看）'),
+            h('div', { className: 'rt-artifacts-content', role: 'region', tabIndex: 0, 'aria-label': '凭据内容，支持滚动' },
+              h(CredentialList, { items: creds, onCopy: copy }))),
+          h('details', { className: 'rt-card rt-artifacts-section rt-artifacts-section-access' },
+            h('summary', { className: 'rt-artifacts-summary' }, '已获得访问会话 · ' + accesses.length),
+            h('div', { className: 'rt-artifacts-content', role: 'region', tabIndex: 0, 'aria-label': '访问会话内容，支持滚动' },
+              h(AccessList, { items: accesses }))),
+          h('details', { className: 'rt-card rt-artifacts-section rt-artifacts-section-files' },
+            h('summary', { className: 'rt-artifacts-summary' }, '攻击文件 · ' + fileCount),
+            h('div', { className: 'rt-artifacts-content', role: 'region', tabIndex: 0, 'aria-label': '文件内容，支持滚动' },
+              h(AttackFilesTab, { engagement: eng, refreshKey: refreshKey })))))
+    }
 
     function AttackFilesTab(props) {
       const eng = props.engagement
@@ -23976,7 +24570,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
               : h('div', { style: { fontSize: 12 } }, '读取当前真实配置与保护状态中…')),
           h('div', { className: 'rt-card' },
             h('h4', null, '实际生效范围'),
-            h('div', { style: { fontSize: 12, lineHeight: 1.8 } },
+            h('div', { className: 'rt-collab-role-grid' },
               saved ? '已保存：' + (saved.mode === 'low-impact' ? '低影响 Nmap' : '标准 Nmap')
                 + ' · ' + saved.timeoutSeconds + ' 秒上限 · '
                 + (saved.captureDiagnostics ? '保存诊断' : '精简诊断') + ' · '
@@ -24990,13 +25584,516 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         message ? h('p', { role: 'status', className: message.error ? 'rt-err' : 'rt-env-meta' }, message.text) : null)
     }
 
+    function ProxySettings(props) {
+      const [draft, setDraft] = React.useState(null)
+      const [pool, setPool] = React.useState(null)
+      const [selectedId, setSelectedId] = React.useState('')
+      const [selectedIds, setSelectedIds] = React.useState([])
+      const [page, setPage] = React.useState(1)
+      const [pageSize, setPageSize] = React.useState(20)
+      const [bulkDeleteIds, setBulkDeleteIds] = React.useState(null)
+      const [deleteId, setDeleteId] = React.useState(null)
+      const [pollError, setPollError] = React.useState(false)
+      const [logsOpen, setLogsOpen] = React.useState(true)
+      const editorDirty = React.useRef(false)
+      const policyDirty = React.useRef(false)
+      const [policy, setPolicy] = React.useState({ enabled: false, autoConnect: false, timeoutMs: 10000, enginePath: '' })
+      const editorRef = React.useRef(null)
+      const polling = React.useRef(false)
+      const [password, setPassword] = React.useState('')
+      const [passwordChanged, setPasswordChanged] = React.useState(false)
+      const [yaml, setYaml] = React.useState('')
+      const [candidates, setCandidates] = React.useState([])
+      const [candidatePage, setCandidatePage] = React.useState(1)
+      const [candidatePageSize, setCandidatePageSize] = React.useState(20)
+      const [importedNode, setImportedNode] = React.useState(null)
+      const [warnings, setWarnings] = React.useState([])
+      const [busy, setBusy] = React.useState(false)
+      const [connecting, setConnecting] = React.useState(false)
+      const [disconnecting, setDisconnecting] = React.useState(false)
+      const [dragActive, setDragActive] = React.useState(false)
+      const dragDepth = React.useRef(0)
+      const [message, setMessage] = React.useState(null)
+      const sequence = React.useRef(0)
+      const operation = React.useRef(false)
+      const reloadQueued = React.useRef(false)
+      const batchTesting = React.useRef(false)
+      const batchTicket = React.useRef(0)
+      const [scope, setScope] = React.useState('插件自身的联网请求；不修改系统、浏览器或模型 API 的代理设置。')
+      const makeDraft = (profile = {}) => ({
+        kind: profile.kind || 'direct', name: profile.name || '', enabled: profile.enabled !== false, protocol: profile.protocol || 'http',
+        host: profile.host || '', port: String(profile.port || ''), username: profile.username || '',
+        noProxy: profile.noProxy || '', passwordSet: !!profile.passwordSet || !!(profile.kind === 'mihomo' && profile.node && (profile.node.password || profile.node.uuid || profile.node['private-key'] || profile.node['pre-shared-key'])),
+      })
+      const selectProfile = (profile, scroll = true) => {
+        editorDirty.current = !!scroll && !profile
+        setSelectedId(profile?.id || '')
+        setDraft(makeDraft(profile || {})); setImportedNode(null); setPassword(''); setPasswordChanged(false); setDeleteId(null); setMessage(null)
+        if (scroll) editorRef.current?.scrollIntoView?.({ block: 'start' })
+      }
+      const accept = (r, preferredId, forceEditor = false) => {
+        applyPool(r); setPollError(false)
+        if (!policyDirty.current) setPolicy({ enabled: !!r.enabled, autoConnect: !!r.autoConnect, timeoutMs: r.timeoutMs || 10000, enginePath: r.enginePath || '' })
+        const profiles = r.profiles || []
+        const profile = profiles.find((p) => p.id === (preferredId || selectedId)) || profiles.find((p) => p.id === r.activeId) || profiles[0]
+        if (forceEditor || !editorDirty.current) selectProfile(profile || null, false)
+        if (r.scope) setScope(r.scope)
+      }
+      const formatLogTime = (value) => {
+        const date = new Date(value)
+        return Number.isNaN(date.getTime()) ? '时间未提供' : date.toLocaleString('zh-CN', { hour12: false })
+      }
+      const statusLabel = (status) => ({ idle: '未检测', connecting: '连接中', connected: '检测通过', error: '连接失败' })[status] || '未检测'
+      const profiles = pool && Array.isArray(pool.profiles) ? pool.profiles : []
+      const profileIds = new Set(profiles.map((profile) => profile.id))
+      const visibleSelectedIds = selectedIds.filter((id) => profileIds.has(id))
+      const totalPages = Math.max(1, Math.ceil(profiles.length / pageSize))
+      const currentPage = Math.min(Math.max(1, page), totalPages)
+      const pageStart = (currentPage - 1) * pageSize
+      const pageProfiles = profiles.slice(pageStart, pageStart + pageSize)
+      const pageSelectedCount = pageProfiles.filter((profile) => visibleSelectedIds.includes(profile.id)).length
+      const allPageSelected = pageProfiles.length > 0 && pageSelectedCount === pageProfiles.length
+      const candidateTotalPages = Math.max(1, Math.ceil(candidates.length / candidatePageSize))
+      const currentCandidatePage = Math.min(Math.max(1, candidatePage), candidateTotalPages)
+      const candidateStart = (currentCandidatePage - 1) * candidatePageSize
+      const pageCandidates = candidates.slice(candidateStart, candidateStart + candidatePageSize)
+      const batchCurrentProfile = pool && pool.batchTest && profiles.find((profile) => profile.id === pool.batchTest.currentId)
+      const batchResult = pool && pool.testSummary
+        ? pool.testSummary
+        : pool && pool.batchTest && pool.batchTest.status !== 'running'
+          ? pool.batchTest
+          : null
+      const applyPool = (snapshot) => {
+        setPool(snapshot)
+        const ids = new Set((snapshot && snapshot.profiles || []).map((profile) => profile.id))
+        setSelectedIds((previous) => previous.filter((id) => ids.has(id)))
+      }
+      const toggleSelected = (id, checked) => setSelectedIds((previous) => {
+        const next = previous.filter((value) => value !== id)
+        if (checked) next.push(id)
+        return next
+      })
+      const togglePageSelected = (checked) => setSelectedIds((previous) => {
+        const ids = new Set(previous)
+        for (const profile of pageProfiles) {
+          if (checked) ids.add(profile.id)
+          else ids.delete(profile.id)
+        }
+        return Array.from(ids)
+      })
+      const beginBulkDelete = (ids) => {
+        const unique = Array.from(new Set((ids || []).filter((id) => profileIds.has(id))))
+        if (!unique.length) return
+        setDeleteId(null)
+        setBulkDeleteIds(unique)
+        setMessage(null)
+      }
+      const load = async () => {
+        if (operation.current) { reloadQueued.current = true; return }
+        const ticket = ++sequence.current
+        setBusy(true)
+        try {
+          const r = await api({ op: 'proxyPoolGet' })
+          if (ticket !== sequence.current) return
+          if (!r || !r.ok) throw new Error((r && r.error) || '读取代理设置失败')
+          accept(r)
+        } catch (e) { if (ticket === sequence.current) setMessage({ error: true, text: e.message || '读取失败' }) }
+        finally { if (ticket === sequence.current) setBusy(false) }
+      }
+      React.useEffect(() => { load() }, [props.refreshKey])
+      React.useEffect(() => () => { sequence.current += 1 }, [])
+      React.useEffect(() => {
+        if (!props.active) return
+        const timer = setInterval(async () => {
+          if (polling.current || (typeof document !== 'undefined' && document.hidden)) return
+          const ticket = sequence.current
+          polling.current = true
+          try {
+            const r = await api({ op: 'proxyPoolGet' })
+            if (ticket === sequence.current) {
+              if (r?.ok) {
+                const batchSnapshot = batchTesting.current
+                applyPool(r); setPollError(false)
+                if (batchTesting.current && r.batchTest && r.batchTest.status !== 'running') {
+                  batchTesting.current = false
+                  const batchDoneTicket = batchTicket.current
+                  if (batchDoneTicket === sequence.current) {
+                    setConnecting(false)
+                    const summary = r.testSummary || r.batchTest
+                    setMessage({ text: r.batchTest.status === 'cancelled'
+                      ? '批量检测已取消。'
+                      : '批量检测完成 · 总计 ' + (summary.total || 0) + ' · 通过 ' + (summary.passed || 0) + ' · 失败 ' + (summary.failed || 0) + ' · 取消 ' + (summary.cancelled || 0) })
+                    finishOperation(batchDoneTicket)
+                  }
+                }
+                if (!policyDirty.current && !batchSnapshot) setPolicy({ enabled: !!r.enabled, autoConnect: !!r.autoConnect, timeoutMs: r.timeoutMs || 10000, enginePath: r.enginePath || '' })
+              }
+              else setPollError(true)
+            }
+          } catch { if (ticket === sequence.current) setPollError(true) }
+          finally { polling.current = false }
+        }, 5000)
+        return () => clearInterval(timer)
+      }, [props.active])
+      const finishOperation = (ticket) => {
+        if (ticket !== sequence.current) return
+        sequence.current += 1
+        operation.current = false
+        setBusy(false)
+        if (reloadQueued.current) { reloadQueued.current = false; load() }
+      }
+      const changePolicy = (patch) => { policyDirty.current = true; setPolicy(Object.assign({}, policy, patch)) }
+      const change = (key, value) => {
+        editorDirty.current = true
+        setDraft((d) => Object.assign({}, d, { [key]: value }))
+        if (['protocol', 'host', 'port', 'username'].includes(key)) { setPassword(''); setPasswordChanged(true) }
+        setMessage(null)
+      }
+      const requestConfig = () => {
+        const c = Object.assign({}, draft, { port: Number(draft.port) })
+        delete c.passwordSet
+        if (selectedId) c.id = selectedId
+        else if (c.kind === 'mihomo' && importedNode) c.node = importedNode
+        if (passwordChanged) c.password = password
+        return c
+      }
+      const run = async (op, payload) => {
+        const isBatchTest = op === 'proxyPoolTest'
+        let batchPending = false
+        if (isBatchTest) batchTesting.current = false
+        setConnecting(op === 'proxyProfileConnect' || op === 'proxyProfileTest' || op === 'proxyPoolConnect' || isBatchTest || (op === 'proxyPoolSave' && payload?.settings?.enabled && payload.settings.autoConnect))
+        operation.current = true
+        const ticket = ++sequence.current
+        setBusy(true); setMessage(null)
+        try {
+          const r = await api(Object.assign({ op }, payload || (op === 'proxyProfileSave' || op === 'proxyProfileTest' ? { profile: requestConfig() } : {})))
+          if (ticket !== sequence.current) return
+          if (r?.profiles) {
+            applyPool(r); setPollError(false)
+            if (!policyDirty.current && op !== 'proxyProfileTest' && op !== 'proxyPoolTest') setPolicy({ enabled: !!r.enabled, autoConnect: !!r.autoConnect, timeoutMs: r.timeoutMs || 10000, enginePath: r.enginePath || '' })
+          }
+          if (!r || !r.ok) throw new Error((r && r.error) || '操作失败')
+          if (isBatchTest && r.batchTest?.status === 'running') {
+            batchPending = true
+            batchTesting.current = true
+            batchTicket.current = ticket
+          } else if (isBatchTest) batchTesting.current = false
+          if (op === 'proxyProfileSave') accept(r, r.savedId, true)
+          if (op === 'proxyPoolSave') { policyDirty.current = false; setPolicy({ enabled: !!r.enabled, autoConnect: !!r.autoConnect, timeoutMs: r.timeoutMs || 10000, enginePath: r.enginePath || '' }) }
+          if (op === 'proxyProfileDelete') {
+            setDeleteId(null)
+            if (payload.id === selectedId) selectProfile(null, false)
+          }
+          if (op === 'proxyProfilesDelete') {
+            setBulkDeleteIds(null)
+            setSelectedIds((previous) => previous.filter((id) => (r.profiles || []).some((profile) => profile.id === id)))
+            if (selectedId && !(r.profiles || []).some((profile) => profile.id === selectedId)) selectProfile(null, false)
+          }
+          const messages = {
+            proxyProfileSave: '节点已保存，可以在列表中连接。', proxyProfileDelete: '节点已删除。',
+            proxyProfilesDelete: '已删除 ' + ((payload && payload.ids) || []).length + ' 个节点。',
+            proxyPoolSave: '连接策略已保存。', proxyPoolImport: '已加入 ' + (r.importedCount || 0) + ' 个节点。',
+          }
+          if (isBatchTest && r.batchTest?.status === 'running') setMessage({ text: '批量检测进行中…' })
+          else if (isBatchTest && r.testSummary) setMessage({ text: '批量检测完成 · 总计 ' + r.testSummary.total + ' · 通过 ' + r.testSummary.passed + ' · 失败 ' + r.testSummary.failed + ' · 取消 ' + (r.testSummary.cancelled || 0) })
+          else setMessage({ text: (messages[op] || r.message || '连接检测已完成，请查看节点状态和切换日志。') + (op === 'proxyProfileTest' && Number.isFinite(r.latencyMs) ? ' · ' + r.latencyMs + ' ms' : '') })
+          if (op === 'proxyPoolImport') {
+            setWarnings(r.warnings || []); setCandidates([]); setCandidatePage(1); setYaml('')
+            if (importedNode && !selectedId) {
+              setDraft(makeDraft()); setImportedNode(null); setPassword(''); setPasswordChanged(false); editorDirty.current = false
+            }
+          }
+        } catch (e) { if (ticket === sequence.current) setMessage({ error: true, text: e.message || '操作失败' }) }
+        finally { if (ticket === sequence.current && !batchPending) { setConnecting(false); finishOperation(ticket) } }
+      }
+      const disconnect = async (id) => {
+        const ticket = ++sequence.current
+        batchTesting.current = false
+        operation.current = true
+        setBusy(true); setDisconnecting(true); setMessage(null)
+        try {
+          const r = await api(Object.assign({ op: 'proxyPoolDisconnect' }, id ? { id } : {}))
+          if (ticket !== sequence.current) return
+          if (!r?.ok) throw new Error(r?.error || '断开失败')
+          applyPool(r); setPollError(false); setConnecting(false)
+          policyDirty.current = false
+          setPolicy({ enabled: !!r.enabled, autoConnect: !!r.autoConnect, timeoutMs: r.timeoutMs || 10000, enginePath: r.enginePath || '' })
+          setMessage({ text: '已断开节点并停止自动连接，节点配置已保留。' })
+        } catch (e) { if (ticket === sequence.current) setMessage({ error: true, text: e.message || '断开失败' }) }
+        finally { if (ticket === sequence.current) setDisconnecting(false); finishOperation(ticket) }
+      }
+      const parseYaml = async () => {
+        operation.current = true
+        const ticket = ++sequence.current
+        setBusy(true); setMessage(null); setCandidates([]); setCandidatePage(1); setWarnings([])
+        try {
+          const r = await api({ op: 'proxyConfigImport', yaml })
+          if (ticket !== sequence.current) return
+          if (!r || !r.ok) throw new Error((r && r.error) || 'YAML 解析失败')
+          setCandidates(r.candidates || []); setCandidatePage(1); setWarnings(r.warnings || [])
+          setMessage({ text: r.candidates && r.candidates.length ? '已找到 ' + r.candidates.length + ' 个节点，可一次导入全部或逐个编辑。' : '未找到可用的 HTTP／SOCKS 本机代理配置。' })
+        } catch (e) { if (ticket === sequence.current) setMessage({ error: true, text: e.message || '解析失败' }) }
+        finally { finishOperation(ticket) }
+      }
+      const readYamlFile = async (file) => {
+        if (!file || busy || operation.current) return
+        operation.current = true
+        const ticket = ++sequence.current
+        setBusy(true); setMessage(null); setCandidates([]); setCandidatePage(1); setWarnings([])
+        try {
+          if (!/\.ya?ml$/i.test(file.name || '')) throw new Error('请选择 .yaml 或 .yml 配置文件')
+          if (file.size > 1024 * 1024) throw new Error('配置文件不能超过 1 MB')
+          const contents = await file.text()
+          if (ticket !== sequence.current) return
+          setYaml(contents)
+          const r = await api({ op: 'proxyConfigImport', yaml: contents })
+          if (ticket !== sequence.current) return
+          if (!r?.ok) throw new Error(r?.error || 'YAML 解析失败')
+          setCandidates(r.candidates || []); setCandidatePage(1); setWarnings(r.warnings || [])
+          setMessage({ text: '已读取并识别 ' + (r.candidates || []).length + ' 个节点，请点击「导入全部节点」加入列表。' })
+        } catch (err) { if (ticket === sequence.current) setMessage({ error: true, text: err.message || '读取文件失败' }) }
+        finally { finishOperation(ticket) }
+      }
+      const readFile = async (e) => {
+        const input = e.target
+        try { await readYamlFile(input.files && input.files[0]) }
+        finally { input.value = '' }
+      }
+      const isFileDrag = (e) => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files')
+      const dragEnter = (e) => {
+        if (!isFileDrag(e)) return
+        e.preventDefault(); e.stopPropagation()
+        if (busy || operation.current) return
+        dragDepth.current += 1
+        setDragActive(true)
+      }
+      const dragOver = (e) => {
+        if (!isFileDrag(e)) return
+        e.preventDefault(); e.stopPropagation()
+        e.dataTransfer.dropEffect = busy || operation.current ? 'none' : 'copy'
+      }
+      const dragLeave = (e) => {
+        if (!dragDepth.current) return
+        e.preventDefault(); e.stopPropagation()
+        dragDepth.current = Math.max(0, dragDepth.current - 1)
+        if (!dragDepth.current) setDragActive(false)
+      }
+      const dropFile = async (e) => {
+        if (!isFileDrag(e)) return
+        e.preventDefault(); e.stopPropagation()
+        dragDepth.current = 0; setDragActive(false)
+        if (busy || operation.current) return
+        const files = Array.from(e.dataTransfer.files || [])
+        if (files.length !== 1) {
+          setMessage({ error: true, text: '请每次拖入一个 YAML 文件，不支持文件夹或多个文件。' })
+          return
+        }
+        await readYamlFile(files[0])
+      }
+      const field = (label, key, extra = {}) => h('label', { className: 'rt-settings-field' }, label,
+        h('input', Object.assign({ className: 'rt-input rt-settings-control', value: draft[key], name: 'proxy-' + key, autoComplete: 'off', onChange: (e) => change(key, e.target.value), disabled: busy, 'aria-label': label }, extra)))
+      return h('div', { className: 'rt-proxy-settings' },
+        h('div', { className: 'rt-settings-section-head' }, h('div', null,
+          h('h2', null, '代理设置'), h('p', null, '导入 YAML 或手动填写，预览并确认后保存。'))),
+        h('div', { className: 'rt-settings-card rt-settings-note-card' },
+          h('h3', null, '生效范围'), h('p', { className: 'rt-settings-card-copy' }, scope)),
+        message ? h('div', { className: 'rt-settings-alert' + (message.error ? ' rt-err' : ''), role: message.error ? 'alert' : 'status' }, message.text) : null,
+        pool ? h('div', { className: 'rt-settings-card rt-proxy-policy' },
+          h('div', { className: 'rt-settings-card-head' }, h('div', null,
+            h('h3', null, '连接策略'),
+            h('p', null, '当前使用：' + ((pool.profiles || []).find((p) => p.id === pool.activeId)?.name || '未选择节点') + (pool.enabled ? '' : ' · 代理已关闭')))),
+          h('div', { className: 'rt-proxy-policy-controls' },
+            h('label', { className: 'rt-proxy-toggle' }, h('input', { type: 'checkbox', checked: policy.enabled, disabled: busy, 'aria-label': '启用插件代理', onChange: (e) => changePolicy({ enabled: e.target.checked }) }), '启用插件代理'),
+            h('label', { className: 'rt-proxy-toggle' }, h('input', { type: 'checkbox', checked: policy.autoConnect, disabled: busy, 'aria-label': '自动连接与故障切换', onChange: (e) => changePolicy({ autoConnect: e.target.checked }) }), '自动连接与故障切换'),
+            h('label', { className: 'rt-settings-field rt-proxy-timeout' }, '单节点超时（秒）', h('input', { className: 'rt-input rt-settings-control', type: 'number', min: 1, max: 30, step: 1, value: policy.timeoutMs / 1000, disabled: busy, 'aria-label': '单节点超时（秒）', onChange: (e) => changePolicy({ timeoutMs: Number(e.target.value) * 1000 }) })),
+            h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: () => run('proxyPoolSave', { settings: policy }) }, '保存连接策略'),
+            h('button', { className: 'rt-btn', disabled: busy || !pool.profiles?.some((p) => p.enabled), onClick: () => run('proxyPoolConnect') }, '立即自动连接'),
+            h('button', { className: 'rt-btn rt-btn-danger', disabled: disconnecting || (!pool.enabled && !pool.activeId && !connecting && !pool.profiles?.some((p) => p.status === 'connecting')), onClick: () => disconnect() }, disconnecting ? '正在断开…' : '断开当前节点')),
+          h('p', { className: 'rt-settings-card-copy' }, '自动连接按列表顺序尝试可用节点；单节点超时后切换下一个，每轮有总时限，全部失败会停止并记录原因。断开会停止连接并保留所有节点。'),
+          h('label', { className: 'rt-settings-field rt-proxy-engine-path' }, 'Mihomo 内核路径（可选，留空自动检测）', h('input', { className: 'rt-input rt-settings-control', value: policy.enginePath || '', disabled: busy, autoComplete: 'off', 'aria-label': 'Mihomo 内核路径', placeholder: '自动查找 PATH 和已安装的 Clash 客户端内核', onChange: (e) => changePolicy({ enginePath: e.target.value }) })),
+          h('p', { className: 'rt-settings-card-copy' }, pool.engine?.available ? (pool.engine.running ? '隔离代理内核运行中 · ' : '已检测到代理内核 · ') + pool.engine.path : 'SS、VMess、Trojan 等订阅节点需要 Mihomo 内核。插件会独立运行内核，不修改系统代理。')) : null,
+        pool ? h('div', { className: 'rt-settings-card rt-proxy-list-card' },
+          h('div', { className: 'rt-settings-card-head rt-proxy-list-head' },
+            h('div', null, h('h3', null, '代理节点 · ' + profiles.length), h('p', null, '编辑保存与连接分开；停用的节点不会参与自动连接。')),
+            h('div', { className: 'rt-proxy-list-head-actions' },
+              h('button', { className: 'rt-btn', disabled: busy || !profiles.length, onClick: () => run('proxyPoolTest', { ids: visibleSelectedIds.length ? visibleSelectedIds : profiles.map((profile) => profile.id) }) }, visibleSelectedIds.length ? '检测选中' : '检测全部'),
+              h('button', { className: 'rt-btn', disabled: busy || !visibleSelectedIds.length, onClick: () => beginBulkDelete(visibleSelectedIds) }, '删除选中'),
+              h('button', { className: 'rt-btn rt-btn-danger', disabled: busy || !profiles.length, onClick: () => beginBulkDelete(profiles.map((profile) => profile.id)) }, '清空全部'),
+              h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: () => selectProfile(null) }, '新增节点'))),
+          h('div', { className: 'rt-proxy-list-status' },
+            h('span', { className: 'rt-tag' }, '已选 ' + visibleSelectedIds.length),
+            !visibleSelectedIds.length ? h('span', { className: 'rt-settings-card-copy' }, '将检测全部节点。') : null,
+            pool.batchTest && pool.batchTest.status === 'running'
+              ? h('span', { className: 'rt-tag rt-tag-warn', role: 'status' }, '检测进度 ' + (pool.batchTest.completed || 0) + ' / ' + (pool.batchTest.total || 0) + ' · 通过 ' + (pool.batchTest.passed || 0) + ' · 失败 ' + (pool.batchTest.failed || 0) + (batchCurrentProfile || pool.batchTest.currentId ? ' · 当前 ' + (batchCurrentProfile?.name || pool.batchTest.currentId) : ''))
+              : batchResult ? h('span', { className: 'rt-tag ' + (pool.batchTest?.status === 'cancelled' ? 'rt-tag-warn' : 'rt-tag-live'), role: 'status' }, (pool.batchTest?.status === 'cancelled' ? '检测已取消' : '检测完成') + ' · 总计 ' + (batchResult.total || 0) + ' · 通过 ' + (batchResult.passed || 0) + ' · 失败 ' + (batchResult.failed || 0) + ' · 取消 ' + (batchResult.cancelled || 0)) : null),
+          bulkDeleteIds ? h('div', { className: 'rt-proxy-bulk-confirm', role: 'alert' },
+            h('strong', null, '待删除 ' + bulkDeleteIds.length + ' 个节点。'),
+            h('span', null, bulkDeleteIds.includes(pool.activeId) ? '其中包含当前使用节点，确认后将断开当前代理。' : '请确认是否继续。'),
+            h('button', { className: 'rt-btn rt-btn-danger', disabled: busy, onClick: () => run('proxyProfilesDelete', { ids: bulkDeleteIds.slice() }) }, '确认删除选中'),
+            h('button', { className: 'rt-btn', disabled: busy, onClick: () => setBulkDeleteIds(null) }, '取消')) : null,
+          h('div', { className: 'rt-proxy-table-scroll' }, h('table', { className: 'rt-proxy-table', 'aria-label': '代理节点列表' },
+            h('thead', null, h('tr', null,
+              h('th', { scope: 'col' }, h('label', { className: 'rt-proxy-page-select' }, h('input', { type: 'checkbox', className: 'rt-proxy-page-select-input', checked: allPageSelected, disabled: busy || !pageProfiles.length, 'aria-label': '全选当前页', onChange: (e) => togglePageSelected(e.target.checked) }), '全选当前页')),
+              ['代理地址', '检测状态', '延迟', '操作'].map((label) => h('th', { key: label, scope: 'col' }, label)))),
+            h('tbody', null, pageProfiles.map((profile, index) => h('tr', { key: profile.id, className: profile.id === selectedId ? 'rt-proxy-row-selected' : '' },
+              h('td', null, h('div', { className: 'rt-proxy-node-name' },
+                h('input', { type: 'checkbox', className: 'rt-proxy-select', checked: visibleSelectedIds.includes(profile.id), disabled: busy, 'aria-label': '选择节点 ' + (profile.name || profile.id), onChange: (e) => toggleSelected(profile.id, e.target.checked) }),
+                h('span', { className: 'rt-proxy-order' }, String(pageStart + index + 1).padStart(2, '0')), h('strong', null, profile.name || '未命名节点')),
+                profile.kind === 'mihomo' ? h('span', { className: 'rt-tag' }, 'Mihomo') : null,
+                profile.id === pool.activeId && pool.enabled ? h('span', { className: 'rt-tag rt-tag-live' }, '当前使用') : null,
+                !profile.enabled ? h('span', { className: 'rt-tag' }, '已停用') : null),
+              h('td', { className: 'rt-mono' }, profile.protocol?.toUpperCase() + ' · ' + profile.host + ':' + profile.port),
+              h('td', null, h('span', { className: 'rt-tag' + (profile.status === 'connected' ? ' rt-tag-live' : profile.status === 'error' ? ' rt-tag-warn' : '') }, statusLabel(profile.status)),
+                profile.lastError ? h('div', { className: 'rt-proxy-node-error' }, profile.lastError) : null,
+                profile.lastCheckedAt ? h('div', { className: 'rt-proxy-node-check' }, '检测于 ' + formatLogTime(profile.lastCheckedAt)) : null),
+              h('td', null, Number.isFinite(profile.latencyMs) ? profile.latencyMs + ' ms' : '—'),
+              h('td', null, h('div', { className: 'rt-proxy-row-actions' },
+                deleteId === profile.id ? [
+                  h('button', { key: 'confirm', className: 'rt-btn rt-btn-danger', disabled: busy, onClick: () => run('proxyProfileDelete', { id: profile.id }) }, '确认删除'),
+                  h('button', { key: 'cancel', className: 'rt-btn', disabled: busy, onClick: () => setDeleteId(null) }, '取消'),
+                ] : [
+                  h('button', { key: 'test', className: 'rt-btn', disabled: busy, onClick: () => run('proxyProfileTest', { profile: { id: profile.id } }) }, '检测'),
+                  h('button', { key: 'connect', className: 'rt-btn', disabled: busy || !profile.enabled, onClick: () => run('proxyProfileConnect', { id: profile.id }) }, '连接'),
+                  (pool.enabled && profile.id === pool.activeId) || profile.status === 'connecting' ? h('button', { key: 'disconnect', className: 'rt-btn rt-btn-danger', disabled: disconnecting, onClick: () => disconnect(profile.id) }, '断开') : null,
+                  h('button', { key: 'edit', className: 'rt-btn', disabled: busy, onClick: () => selectProfile(profile) }, '编辑'),
+                  h('button', { key: 'delete', className: 'rt-btn', disabled: busy, onClick: () => setDeleteId(profile.id) }, '删除'),
+                ]))))))),
+          !profiles.length ? h('p', { className: 'rt-empty' }, '还没有代理节点。可以新增节点，或从下方 YAML 批量导入。') : null,
+          h('div', { className: 'rt-proxy-pagination', role: 'navigation', 'aria-label': '代理节点分页' },
+            h('label', null, '每页', h('select', { className: 'rt-input rt-settings-control', value: pageSize, disabled: busy, 'aria-label': '每页条数', onChange: (e) => { setPageSize(Number(e.target.value)); setPage(1) } }, [20, 50, 100].map((size) => h('option', { key: size, value: size }, String(size))))),
+            h('span', { role: 'status' }, profiles.length ? (pageStart + 1) + '–' + Math.min(pageStart + pageSize, profiles.length) + ' / ' + profiles.length + ' · 第 ' + currentPage + ' / ' + totalPages : '0 / 0'),
+            h('button', { className: 'rt-btn', disabled: busy || currentPage <= 1, 'aria-label': '代理列表上一页', onClick: () => setPage(Math.max(1, currentPage - 1)) }, '上一页'),
+            h('button', { className: 'rt-btn', disabled: busy || currentPage >= totalPages, 'aria-label': '代理列表下一页', onClick: () => setPage(Math.min(totalPages, currentPage + 1)) }, '下一页')),
+          h('p', { className: 'rt-settings-card-copy' }, '“连接”会检测节点并在成功后启用；“检测”只更新该节点状态，不切换当前代理或自动连接策略。断开当前节点也会停止进行中的批量检测。')) : null,
+        pool ? h('details', { className: 'rt-settings-card rt-proxy-log-card', open: logsOpen, onToggle: (e) => setLogsOpen(e.currentTarget.open) },
+          h('summary', null, '连接与切换日志', h('span', { className: 'rt-tag' }, String((pool.logs || []).length) + ' 条')),
+          h('p', { className: 'rt-settings-card-copy', role: 'status', 'aria-live': 'polite' }, pool.logs?.length ? '最新记录：' + pool.logs[pool.logs.length - 1].message : '尚无连接记录'),
+          h('div', { className: 'rt-proxy-log-scroll', role: 'region', 'aria-label': '代理切换日志', tabIndex: 0 },
+            pool.logs?.length ? h('ol', { className: 'rt-proxy-log-list' }, pool.logs.slice().reverse().map((entry) => h('li', { key: entry.id, className: 'rt-proxy-log-' + entry.level },
+              h('time', { dateTime: entry.at }, formatLogTime(entry.at)),
+              h('span', { className: 'rt-proxy-log-level' }, entry.level === 'error' ? '失败' : entry.level === 'warn' ? '提示' : '记录'),
+              h('span', null, entry.message)))) : h('p', { className: 'rt-settings-card-copy' }, '暂无连接记录。连接或自动切换后会显示尝试、超时、切换和结果。')),
+          h('p', { className: 'rt-settings-card-copy', role: pollError ? 'status' : undefined }, pollError ? '状态刷新失败，当前显示上次成功读取的记录。' : '最近 200 条记录；页面打开时每 5 秒刷新，刷新不覆盖未保存的表单。')) : null,
+        !draft ? h('div', { className: 'rt-settings-card' },
+          h('p', null, busy ? '读取代理设置…' : '代理设置暂不可用'),
+          h('button', { className: 'rt-btn', disabled: busy, onClick: load }, '重新读取')) :
+        h('div', { className: 'rt-proxy-grid', ref: editorRef },
+          h('div', { className: 'rt-settings-card' },
+            h('div', { className: 'rt-settings-card-head' }, h('div', null, h('h3', null, selectedId ? '编辑节点' : '新增节点'), h('p', null, draft.kind === 'mihomo' ? '订阅节点由隔离 Mihomo 内核运行，TLS 与传输参数保留原文件配置。' : '支持 HTTP、HTTPS 和 SOCKS5 代理。'))),
+            h('label', { className: 'rt-proxy-toggle' }, h('input', { type: 'checkbox', checked: draft.enabled, disabled: busy, onChange: (e) => change('enabled', e.target.checked) }), '参与自动连接'),
+            h('div', { className: 'rt-proxy-fields' },
+              field('节点名称', 'name', { placeholder: '例如 本机 Clash' }),
+              h('label', { className: 'rt-settings-field' }, '代理协议', h('select', { className: 'rt-input rt-settings-control', value: draft.protocol, disabled: busy || draft.kind === 'mihomo', onChange: (e) => change('protocol', e.target.value) },
+                (draft.kind === 'mihomo' ? [draft.protocol] : ['http', 'https', 'socks5']).map((protocol) => h('option', { key: protocol, value: protocol }, protocol.toUpperCase())))),
+              field('代理主机', 'host', { placeholder: '127.0.0.1', autoComplete: 'off', spellCheck: false }),
+              field('代理端口', 'port', { type: 'number', min: 1, max: 65535, placeholder: '7890' }),
+              field('用户名（可选）', 'username', { autoComplete: 'off' }),
+              h('label', { className: 'rt-settings-field' }, draft.kind === 'mihomo' ? '节点凭据（VMess／VLESS 为 UUID）' : '密码（可选）', h('input', {
+                type: 'password', className: 'rt-input rt-settings-control', value: password, disabled: busy, autoComplete: 'new-password',
+                placeholder: draft.passwordSet && !passwordChanged ? '已配置；留空保留凭据' : '未设置密码',
+                onChange: (e) => { editorDirty.current = true; setPassword(e.target.value); setPasswordChanged(true); setMessage(null) },
+              })),
+              h('label', { className: 'rt-settings-field rt-proxy-wide' }, '直连地址（可选）', h('textarea', {
+                className: 'rt-input rt-settings-control', rows: 2, value: draft.noProxy, disabled: busy,
+                placeholder: 'localhost,127.0.0.1,::1,.example.com', onChange: (e) => change('noProxy', e.target.value),
+              }))),
+            h('div', { className: 'rt-proxy-actions' },
+              h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: () => run('proxyProfileSave') }, '保存节点'),
+              h('button', { className: 'rt-btn', disabled: busy || !draft.host || !draft.port, onClick: () => run('proxyProfileTest') }, busy ? '处理中…' : '测试连接'),
+              draft.passwordSet ? h('button', { className: 'rt-btn', disabled: busy, onClick: () => { editorDirty.current = true; setPassword(''); setPasswordChanged(true); setMessage({ text: '密码将在保存后清除。' }) } }, '清除密码') : null),
+            h('p', { className: 'rt-settings-card-copy' }, '测试通过代理访问 https://api.github.com/，使用当前表单但不自动保存。关闭代理后仍保留已填写的配置。')),
+          h('div', { className: 'rt-settings-card rt-proxy-import-card', onDragEnter: dragEnter, onDragOver: dragOver, onDragLeave: dragLeave, onDrop: dropFile },
+            h('div', { className: 'rt-settings-card-head' }, h('div', null, h('h3', null, '导入 YAML'), h('p', null, '支持本机端口、HTTP／SOCKS，以及 Clash／Mihomo 多协议节点；每个节点独立加入列表。'))),
+            h('div', { className: 'rt-proxy-dropzone' + (dragActive ? ' rt-proxy-dropzone-active' : ''), 'aria-busy': busy },
+              h('strong', { role: 'status' }, dragActive ? '松开即可读取 YAML 配置' : '将 YAML 文件拖到这里'),
+              h('p', null, '支持 .yaml / .yml，单个文件不超过 1 MB'),
+              h('label', { className: 'rt-settings-field' }, '也可以选择配置文件', h('input', { type: 'file', className: 'rt-input rt-settings-control rt-proxy-file', accept: '.yaml,.yml,application/yaml,text/yaml', disabled: busy, onChange: readFile }))),
+            h('label', { className: 'rt-settings-field' }, '或粘贴配置内容', h('textarea', { className: 'rt-input rt-settings-control rt-proxy-yaml', rows: 8, value: yaml, disabled: busy, spellCheck: false, 'aria-label': 'YAML 配置内容', placeholder: 'mixed-port: 7890\n# 或\nproxy:\n  protocol: http\n  host: 127.0.0.1\n  port: 7890', onChange: (e) => { setYaml(e.target.value); setCandidates([]); setCandidatePage(1); setWarnings([]) } })),
+            h('div', { className: 'rt-proxy-actions' }, h('button', { className: 'rt-btn', disabled: busy || !yaml.trim(), onClick: parseYaml }, '解析 YAML'),
+              h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || !yaml.trim(), onClick: () => run('proxyPoolImport', { yaml }) }, '导入全部节点')),
+            warnings.map((warning, i) => h('p', { key: i, className: 'rt-settings-alert', role: 'status' }, warning)),
+            h('div', { className: 'rt-proxy-candidates', role: 'region', 'aria-label': '导入节点预览', tabIndex: 0 }, pageCandidates.map((candidate, i) => h('div', { key: candidate.id || candidate.name + '-' + (candidateStart + i), className: 'rt-proxy-candidate' },
+              h('div', null, h('strong', null, candidate.name || '代理配置'), h('p', { className: 'rt-mono' }, candidate.protocol.toUpperCase() + ' · ' + candidate.host + ':' + candidate.port)),
+              h('button', { className: 'rt-btn', disabled: busy, onClick: () => {
+                editorDirty.current = true; setSelectedId(''); setDraft(makeDraft(candidate)); setImportedNode(candidate.node || null)
+                setPassword(candidate.kind === 'mihomo' ? '' : (candidate.password || '')); setPasswordChanged(candidate.kind !== 'mihomo')
+                setMessage({ text: '已载入当前节点供编辑，其余预览保留；也可以一次导入全部节点。' })
+              } }, '编辑此节点')))),
+            candidates.length ? h('div', { className: 'rt-proxy-pagination rt-proxy-candidate-pagination', role: 'navigation', 'aria-label': '导入预览分页' },
+              h('label', null, '预览每页', h('select', { className: 'rt-input rt-settings-control', value: candidatePageSize, disabled: busy, 'aria-label': '导入预览每页条数', onChange: (e) => { setCandidatePageSize(Number(e.target.value)); setCandidatePage(1) } }, [20, 50, 100].map((size) => h('option', { key: size, value: size }, String(size))))),
+              h('span', { role: 'status' }, (candidateStart + 1) + '–' + Math.min(candidateStart + candidatePageSize, candidates.length) + ' / ' + candidates.length),
+              h('button', { className: 'rt-btn', disabled: busy || currentCandidatePage <= 1, 'aria-label': '导入预览上一页', onClick: () => setCandidatePage(Math.max(1, currentCandidatePage - 1)) }, '上一页'),
+              h('button', { className: 'rt-btn', disabled: busy || currentCandidatePage >= candidateTotalPages, 'aria-label': '导入预览下一页', onClick: () => setCandidatePage(Math.min(candidateTotalPages, currentCandidatePage + 1)) }, '下一页')) : null,
+            h('p', { className: 'rt-settings-card-copy' }, '导入保留全部节点。HTTP／SOCKS 直接接入；SS、VMess、Trojan 等在连接时由插件独立运行本机 Mihomo 内核。'))))
+    }
+
+    /**
+     * 情报保鲜：模板库与 KEV 公告都不会自动变新。
+     * 这一块只做两件事——把年龄摆出来、给一次手动刷新；刷新失败保留旧值，不清空。
+     */
+    function IntelFreshnessCard() {
+      const [status, setStatus] = React.useState(null)
+      const [busy, setBusy] = React.useState('')
+      const [message, setMessage] = React.useState(null)
+      const run = async (force) => {
+        setBusy(force ? 'force' : 'window')
+        setMessage(null)
+        try {
+          const result = await api({ op: 'intelRefresh', force: force === true })
+          if (!result || result.ok === false) throw new Error((result && result.error) || '刷新失败')
+          setStatus(result)
+          const actions = result.actions || {}
+          const templates = actions.templates || {}
+          const kev = actions.kev || {}
+          const label = (entry) => entry.action === 'refreshed' ? '已刷新'
+            : entry.action === 'skipped' ? '已跳过（' + (entry.reason || '') + '）'
+            : entry.action === 'failed' ? '失败（' + (entry.reason || '') + '）' : '未变'
+          setMessage({ ok: '模板库：' + label(templates) + '｜KEV 公告：' + label(kev) })
+        } catch (error) {
+          setMessage({ error: String((error && error.message) || error) })
+        } finally {
+          setBusy('')
+        }
+      }
+      React.useEffect(() => {
+        api({ op: 'intelStatus' }).then((result) => {
+          if (result && result.ok !== false) setStatus(result)
+        }, () => {})
+      }, [])
+      const templates = (status && status.templates) || {}
+      const kev = (status && status.kev) || {}
+      const age = (hours) => hours === null || hours === undefined ? '从未刷新记录' : Math.round(hours) + ' 小时前'
+      return h('section', { className: 'rt-card rt-env-check', 'aria-label': '情报保鲜（nuclei 模板 / KEV 公告）' },
+        h('div', { className: 'rt-env-check-heading' },
+          h('h4', null, '情报保鲜（nuclei 模板 / KEV 公告）'),
+          h('div', { style: { display: 'flex', gap: 6 } },
+            h('button', { type: 'button', className: 'rt-btn', disabled: Boolean(busy),
+              onClick: () => run(false) }, busy === 'window' ? '刷新中…' : '按保鲜窗口刷新'),
+            h('button', { type: 'button', className: 'rt-btn', disabled: Boolean(busy),
+              title: '忽略保鲜窗口，重新拉一次', onClick: () => run(true) }, busy === 'force' ? '重下中…' : '强制重下'))),
+        h('p', { className: 'rt-env-meta' },
+          '模板库决定能查什么，KEV 公告决定哪个 CVE 真有人在打；两者都会过时。'),
+        h('div', { className: 'rt-env-meta' },
+          'nuclei 模板：' + (templates.count ? templates.count + ' 个 yaml' : '未安装')
+          + ' · ' + age(templates.age_hours)
+          + (templates.stale ? '（已过保鲜期）' : '')
+          + (templates.dir ? ' · ' + templates.dir : ''),
+          templates.last_error ? h('div', { className: 'rt-err' }, '模板目录：' + templates.last_error) : null),
+        h('div', { className: 'rt-env-meta' },
+          'CISA KEV：' + (kev.available ? kev.count + ' 条' : '不可用')
+          + (kev.age_hours !== null && kev.age_hours !== undefined ? ' · ' + age(kev.age_hours) : '')
+          + (kev.stale ? '（缓存过保鲜期）' : '')),
+        message ? h('p', { role: message.error ? 'alert' : 'status', className: message.error ? 'rt-err' : 'rt-env-meta' },
+          message.error || message.ok) : null)
+    }
+
     function EnvTab(props) {
       const refreshKey = props.refreshKey || 0
       const [section, setSection] = React.useState(props.initialSection || 'summary')
       React.useEffect(() => { if (props.initialSection) setSection(props.initialSection) }, [props.initialSection, props.navigationRevision])
       const sections = [
         ['summary', '环境总览'], ['tools', '工具管理'], ['execution', '执行环境'], ['diagnostics', '诊断与修复'],
-        ['network', '网络配置'], ['local-search', '测绘中心'], ['privacy', '本机隐私'], ['artex', 'ARTEX 联动'],
+        ['network', '网络配置'], ['proxy', '代理设置'], ['local-search', '测绘中心'], ['privacy', '本机隐私'], ['artex', 'ARTEX 联动'],
       ]
       const primarySections = sections.slice(0, 4)
       const extraSections = sections.slice(4)
@@ -25888,7 +26985,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           dirty ? h('button', { type: 'button', className: 'rt-btn', disabled: busy, onClick: () => {
             setDraft(savedDraftRef.current); setMsg({ ok: '已恢复上次保存的配置。' })
           } }, '撤销修改') : null,
-          dirty || requiresSetup ? h('button', { type: 'button', className: 'rt-btn rt-btn-primary',
+        /* 代理设置整页由 ProxySettings 自己保存，保留外层「保存环境配置」会写错对象。 */
+        section !== 'proxy' && (dirty || requiresSetup) ? h('button', { type: 'button', className: 'rt-btn rt-btn-primary',
             disabled: busy || !draft || !configKnown, onClick: save },
             dirty ? '保存环境配置' : '确认当前配置') : null),
         h('div', { className: 'rt-toolbar rt-env-tabs', role: 'group', 'aria-label': '环境中心子页面' },
@@ -25896,6 +26994,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('details', { className: 'rt-env-more' },
             h('summary', { className: 'rt-btn' }, '更多设置' + (activeExtra ? ' · ' + activeExtra[1] : '')),
             h('div', null, extraSections.map(sectionButton)))),
+        section === 'proxy' ? h('div', { className: 'rt-pane rt-settings-scroll', ref: paneRef, style: { minHeight: 0 } },
+          h(ProxySettings, { refreshKey, active: section === 'proxy' })) :
         section === 'local-search' ? h(React.Fragment, null,
           h('div', { className: 'rt-foot', style: { padding: '4px 12px' } },
             '测绘偏好在本页单独保存；外部提交同意不持久化。'),
@@ -25906,6 +27006,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           err ? h('div', { className: 'rt-err', role: 'alert' }, err) : null,
           msg ? h('div', { role: msg.err ? 'alert' : 'status', className: msg.err ? 'rt-err' : 'rt-foot' }, msg.err || msg.ok) : null,
           section === 'diagnostics' ? h(KevCatalogCard, null) : null,
+        ['summary', 'diagnostics'].includes(section) ? h(IntelFreshnessCard, null) : null,
           ['summary', 'diagnostics'].includes(section) ? h('section', { className: 'rt-card rt-env-check', 'aria-label': '本机配置检查' },
             h('div', { className: 'rt-env-check-heading' },
               h('h4', null, '本机配置检查'),
@@ -26779,6 +27880,276 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
     function OverviewTab(props) {
       const eng = props.engagement
+      const snapshot = props.snapshot
+      const refreshKey = props.refreshKey || 0
+      const onGo = props.onGo || props.onGoto || (() => {})
+      const [chain, setChain] = React.useState(null)
+      const [scores, setScores] = React.useState(null)
+      const [sessions, setSessions] = React.useState(null)
+      const [agents, setAgents] = React.useState(null)
+      const [attention, setAttention] = React.useState(null)
+      const [err, setErr] = React.useState(null)
+      const [loading, setLoading] = React.useState(false)
+      const [scoreView, setScoreView] = React.useState('current')
+
+      const load = () => {
+        if (!eng) return
+        setLoading(true); setErr(null)
+        Promise.all([
+          api({ op: 'scoreChain', engagement: eng }),
+          api({ op: 'scores', engagement: eng }),
+          api({ op: 'sessions', engagement: eng }),
+          api({ op: 'agentsStatus' }),
+          api({ op: 'attention', engagement: eng }),
+        ]).then(([c, sc, se, ag, at]) => {
+          setLoading(false)
+          if (!c || c.ok === false) { setErr((c && c.error) || '读取战况失败'); return }
+          setChain(c); setScores(sc && sc.ok !== false ? sc : null)
+          setSessions(se && se.ok !== false ? se : null); setAgents(ag && ag.ok !== false ? ag : null)
+          setAttention(at && at.ok !== false ? at : null)
+        }, (e) => { setLoading(false); setErr(String((e && e.message) || e)) })
+      }
+      React.useEffect(load, [eng, refreshKey])
+      /* 待办会自己变（子智能体回报、人处理完），不能只在打开时取一次。
+         单开一条只刷 attention 的轮询，不动战况那四个重查询。 */
+      React.useEffect(() => {
+        if (!eng) return undefined
+        let dead = false
+        const timer = setInterval(() => {
+          api({ op: 'attention', engagement: eng }).then((at) => {
+            if (!dead && at && at.ok !== false) setAttention(at)
+          }, () => { /* 单次失败不干扰页面 */ })
+        }, 8000)
+        return () => { dead = true; clearInterval(timer) }
+      }, [eng])
+
+      const stats = (snapshot && snapshot.stats) || {}
+      const tests = (snapshot && snapshot.tests) || {}
+      const stages = (chain && chain.stages) || []
+      const points = (chain && chain.summary && chain.summary.points) || 0
+      const current = stages.slice().reverse().find((x) => (x.cumulative || 0) > 0 || (x.points || 0) > 0) || stages[0] || null
+      const allTiers = scores
+        ? ((scores.items && scores.items.length) ? scores.items : (scores.ruleGroups || []).reduce((a, g) => a.concat(g.tiers || []), []))
+        : []
+      const tierFull = (p) => p.cap > 0 && (Number(p.cap_used) || 0) >= Number(p.cap)
+      const gaps = allTiers.filter((p) => !tierFull(p))
+        .sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0))
+        .slice(0, 5)
+      const achievedAll = allTiers.filter((p) => (Array.isArray(p.hits) && p.hits.length > 0)
+        || (Number(p.earned) || 0) > 0 || (Number(p.counted) || 0) > 0)
+        .sort((a, b) => (Number(b.earned) || Number(b.points) || 0) - (Number(a.earned) || Number(a.points) || 0))
+      const achieved = achievedAll.slice(0, 5)
+      const shells = (sessions && sessions.webshells) || []
+      const tunnels = (sessions && sessions.tunnels) || []
+      const onlineShells = shells.filter((x) => x.status === 'online')
+      const activeTunnels = tunnels.filter((x) => x.status === 'active' && x.legit === true)
+      const used = agents ? agents.used : null
+      const max = agents ? agents.max : 3
+      const metric = (label, value, sub, tone) => h('div', { className: 'rt-ov-metric' + (tone ? ' rt-ov-metric-' + tone : '') },
+        h('div', { className: 'rt-ov-metric-value' }, value),
+        h('div', { className: 'rt-ov-metric-label' }, label),
+        sub ? h('div', { className: 'rt-ov-metric-sub' }, sub) : null)
+      const gapRows = gaps.map((p, i) => {
+        const capPct = p.cap > 0 ? Math.min(100, Math.round(((Number(p.cap_used) || 0) / Number(p.cap)) * 100)) : 0
+        return h('div', Object.assign({
+          key: 'gap' + p.id, className: 'rt-ov-gap',
+          title: p.name,
+        }, clickable(() => onGo('scores'), { label: '查看得分目标：' + p.name })),
+          h('span', { className: 'rt-ov-rank' }, String(i + 1).padStart(2, '0')),
+          h('div', { className: 'rt-ov-gap-main' },
+            h('div', { className: 'rt-ov-gap-name' }, p.name),
+            h('div', { className: 'rt-ov-gap-meta' },
+              p.cap > 0
+                ? h('span', null, '规则已用 ' + (p.cap_used || 0) + ' / ' + p.cap + ' 分')
+                : h('span', { className: 'rt-tag' }, '一次性 / 按目标')),
+            p.cap > 0 ? h('div', { className: 'rt-ov-bar' }, h('div', { style: { width: capPct + '%', background: 'var(--dsw-alias-brand-primary)' } })) : null),
+          h('span', { className: 'rt-ov-pts' }, '+' + (p.points || 0)))
+      })
+
+      const achievedRows = achieved.map((p, i) => {
+        const earned = Number(p.earned) || Number(p.points) || 0
+        const capPct = p.cap > 0 ? Math.min(100, Math.round(((Number(p.cap_used) || 0) / Number(p.cap)) * 100)) : 0
+        return h('div', Object.assign({
+          key: 'got' + p.id, className: 'rt-ov-gap', title: p.name,
+        }, clickable(() => onGo('scores'), { label: '查看已得分：' + p.name })),
+          h('span', { className: 'rt-ov-rank' }, String(i + 1).padStart(2, '0')),
+          h('div', { className: 'rt-ov-gap-main' },
+            h('div', { className: 'rt-ov-gap-name' }, p.name),
+            h('div', { className: 'rt-ov-gap-meta' },
+              h('span', null, '已得 ' + earned + ' 分'
+                + (p.cap > 0 ? ' · 规则已用 ' + (p.cap_used || 0) + ' / ' + p.cap : ''))),
+            p.cap > 0 ? h('div', { className: 'rt-ov-bar' }, h('div', { style: { width: capPct + '%', background: 'var(--ui-success)' } })) : null),
+          h('span', { className: 'rt-ov-pts rt-ov-pts-got' }, '+' + earned))
+      })
+
+      /* 「现在有什么需要我吗」：原型 panel 第一问。全部清空时整块不占空间——
+         健康状态不该在首页抢版面。 */
+      const attentionItems = (attention && attention.items) || []
+      const attentionPeople = (attention && attention.awaiting_person) || 0
+      const attentionGaps = (attention && attention.pending_coverage) || 0
+      const STAGE_TEXT = {
+        'person/answer': ['等你解答', 'rt-ov-attn-ask'],
+        'person/review': ['等你验收', 'rt-ov-attn-review'],
+        'person/blocked': ['卡住了', 'rt-ov-attn-bad'],
+        'person/failed': ['失败了', 'rt-ov-attn-bad'],
+        'working': ['在跑', 'rt-ov-attn-run'],
+      }
+      const attentionBlock = (attentionPeople === 0 && attentionGaps === 0)
+        ? null
+        : h('section', {
+          className: 'rt-ov-attn' + (attentionPeople > 0 ? ' rt-ov-attn-live' : ''),
+          'aria-label': '现在需要你处理的事项',
+        },
+        h('div', { className: 'rt-ov-attn-head' },
+          h('span', { className: 'rt-ov-attn-title' }, attentionPeople > 0 ? '现在需要你决定' : '该派下一个智能体了'),
+          h('span', { className: 'rt-ov-attn-count' }, attentionPeople > 0 ? String(attentionPeople) : String(attentionGaps))),
+        attentionItems.length
+          ? h('div', { className: 'rt-ov-attn-list' }, attentionItems.map((it) => {
+            const st = STAGE_TEXT[it.stage] || ['等待', 'rt-ov-attn-run']
+            return h('div', { key: it.session_id, className: 'rt-ov-attn-row' },
+              h('span', { className: 'rt-ov-attn-stage ' + st[1] }, st[0]),
+              h('div', { className: 'rt-ov-attn-main' },
+                h('div', { className: 'rt-ov-attn-who' }, it.label || it.role || it.session_id),
+                it.reason ? h('div', { className: 'rt-ov-attn-reason' }, it.reason) : null,
+                it.needs && it.needs.length
+                  ? h('div', { className: 'rt-ov-attn-needs' }, it.needs.map((n, i) => h('span', { key: 'n' + i, className: 'rt-tag rt-tag-warn' }, (n.kind || '需要') + (n.detail ? '：' + n.detail : ''))))
+                  : null))
+          }))
+          : null,
+        attentionItems.length === 0 && attentionGaps > 0
+          ? h('div', { className: 'rt-ov-attn-empty' }, '没有智能体在等人，但还有 ' + attentionGaps + ' 个覆盖度缺口。')
+          : null,
+        h('div', { className: 'rt-ov-attn-foot' },
+          attentionPeople > 0
+            ? h('button', {
+              className: 'rt-btn rt-btn-primary',
+              /* 联动入口：把队列整理成一段话填进主会话输入框。**只填不发** ——
+                 这段文字的内容就是"要人决定的事"，替人发出去等于替人做了决定。
+                 走 window 钩子而不是直接调，是因为演练台是独立 bundle，
+                 单独加载时（没有外层壳）也必须能跑，不能硬引用外层函数。 */
+              onClick: () => {
+                try {
+                  const go = window.__dshPurgeAttentionGo
+                  if (typeof go === 'function') { go(); return }
+                } catch { /* 外层没挂钩子就退回导航 */ }
+                onGo('agents')
+              },
+            }, '填入主会话输入框')
+            : null,
+          h('button', { className: 'rt-btn', onClick: () => onGo('agents') }, '看智能体'),
+          h('button', { className: 'rt-btn', onClick: () => onGo('scores') }, '看下一步得分')))
+
+      return h('div', { className: 'rt-main rt-ov' },
+        h('div', { className: 'rt-ov-head' },
+          h('div', { className: 'rt-ov-heading' },
+            h('div', { className: 'rt-ov-title-row' },
+              h('span', { className: 'rt-ov-title', title: ((snapshot && snapshot.engagement && snapshot.engagement.name) || eng || '') + (eng ? ' · ' + eng : '') }, (snapshot && snapshot.engagement && snapshot.engagement.name) || eng || '未选择靶标'),
+              current ? h('span', { className: 'rt-ov-stage-chip', style: { borderColor: current.color || 'var(--dsw-alias-border-l1)' } }, current.name) : null)),
+          h('div', { className: 'rt-spacer' }),
+          h('button', { className: 'rt-btn', disabled: loading, onClick: load }, loading ? '刷新中…' : '刷新')),
+        err ? h('div', { className: 'rt-err', style: { margin: '0 16px 8px' } }, err) : null,
+        h('div', { className: 'rt-ov-scroll' },
+          attentionBlock,
+          h('section', { className: 'rt-ov-facts', 'aria-label': '项目资产与成果摘要' },
+            [['资产对象', stats.assets, 'assets'], ['存活资产', stats.liveAssets, 'assets'], ['开放端口', stats.openPorts, 'assets'], ['成果记录', stats.vulns, 'findings']].map(([label, value, tab]) => h('button', {
+              key: label, type: 'button', className: 'rt-ov-fact', onClick: () => onGo(tab),
+              'aria-label': '查看' + label + '：' + (value === null || value === undefined ? '未提供' : String(value)),
+            }, h('span', { className: 'rt-ov-fact-label' }, label),
+              h('span', { className: 'rt-ov-fact-value' }, value === null || value === undefined ? '—' : String(value)),
+              h('span', { className: 'rt-ov-fact-go', 'aria-hidden': 'true' }, '↗')))),
+          h('section', { className: 'rt-ov-hero' },
+            h('div', { className: 'rt-ov-score rt-ov-score-feature' },
+              h('div', { className: 'rt-ov-score-label' }, '累计得分'),
+              h('div', { className: 'rt-ov-score-num' }, String(points), h('small', null, '分')),
+              h('div', { className: 'rt-ov-score-sub' }, current ? '当前阶段 · ' + current.name : '还没有得分记录'),
+              h('button', { className: 'rt-btn rt-btn-inverse', onClick: () => onGo('chain') }, '查看攻击链 →')),
+            h('div', { className: 'rt-ov-rail' },
+              h('div', { className: 'rt-ov-rail-head' }, h('span', null, '五阶段进展'), h('span', { className: 'rt-ov-rail-caption' }, '按已有得分记录展示')),
+              h('div', { className: 'rt-ov-stages' },
+                stages.map((x, i) => h('div', {
+                  key: 'st' + x.code,
+                  className: 'rt-ov-stage' + (current && current.code === x.code ? ' on' : '') + ((x.points || 0) > 0 ? ' has' : ''),
+                  style: { '--stage': x.color || 'var(--dsw-alias-brand-primary)' },
+                  title: (x.goal || '') + ' · 本阶段 ' + (x.points || 0) + ' 分 · 累计 ' + (x.cumulative || 0) + ' 分',
+                },
+                  h('div', { className: 'rt-ov-node' }, String(i + 1)),
+                  h('div', { className: 'rt-ov-stage-name' }, x.name),
+                  h('div', { className: 'rt-ov-stage-pts' }, (x.points || 0) + ' 分'),
+                  h('div', { className: 'rt-ov-stage-cum' }, '累计 ' + (x.cumulative || 0)),
+                  h('div', {
+                    className: 'rt-ov-stage-share', role: 'img',
+                    'aria-label': '本阶段得分占累计得分 ' + (points > 0 ? Math.max(0, Math.min(100, Math.round((Number(x.points) || 0) / points * 100))) : 0) + '%',
+                  }, h('i', { style: { width: (points > 0 ? Math.max(0, Math.min(100, (Number(x.points) || 0) / points * 100)) : 0) + '%' } }))))),
+            )),
+          h('div', { className: 'rt-ov-grid' },
+            h('section', { className: 'rt-ov-card rt-ov-card-wide rt-ov-score-detail' },
+              h('div', { className: 'rt-ov-card-head' },
+                h('span', { className: 'rt-ov-card-title' }, '得分明细'),
+                h('div', { className: 'rt-spacer' }),
+                h('button', { className: 'rt-btn', onClick: () => onGo('scores') }, '全部得分点')),
+              h('div', { className: 'rt-ov-score-tabs', role: 'tablist', 'aria-label': '得分明细视图' },
+                h('button', {
+                  className: 'rt-ov-score-tab' + (scoreView === 'current' ? ' on' : ''),
+                  type: 'button', role: 'tab', 'aria-selected': scoreView === 'current',
+                  onClick: () => setScoreView('current'),
+                },
+                  h('span', { className: 'rt-ov-score-tab-label' }, '当前得分'),
+                  h('span', { className: 'rt-ov-score-tab-value' }, points + ' 分'),
+                  h('span', { className: 'rt-ov-score-tab-sub' }, '已得分 ' + achievedAll.length + ' 项')),
+                h('button', {
+                  className: 'rt-ov-score-tab' + (scoreView === 'next' ? ' on' : ''),
+                  type: 'button', role: 'tab', 'aria-selected': scoreView === 'next',
+                  onClick: () => setScoreView('next'),
+                },
+                  h('span', { className: 'rt-ov-score-tab-label' }, '下一步得分'),
+                  h('span', { className: 'rt-ov-score-tab-value' }, 'Top ' + gaps.length),
+                  h('span', { className: 'rt-ov-score-tab-sub' }, '高分缺口'))),
+              scoreView === 'current'
+                ? (achievedRows.length
+                    ? h('div', { className: 'rt-ov-gaps' }, achievedRows)
+                    : h('div', { className: 'rt-ov-empty' }, scores ? '还没有已得分项目；点「下一步得分」看缺口。' : '加载中…'))
+                : (gaps.length
+                    ? h('div', { className: 'rt-ov-gaps' }, gapRows)
+                    : h('div', { className: 'rt-ov-empty' }, scores ? '当前没有可补的高分缺口。' : '加载中…'))),
+            /* 本仓独有的回顾区（任务状态、证据缺口、工作流入口）：挂在仪表盘下方，不丢功能。 */
+        h('div', { className: 'rt-ov-workreview' }, h(OverviewWorkReview, props)),
+        h('section', { className: 'rt-ov-card rt-ov-entry-card' },
+              h('div', { className: 'rt-ov-card-head' },
+                h('span', { className: 'rt-ov-card-title' }, '会话与通道'),
+                h('div', { className: 'rt-spacer' }),
+                h('button', { className: 'rt-btn', onClick: () => onGo('sessions') }, '会话隧道')),
+              h('div', { className: 'rt-ov-metric-row' },
+                metric('WebShell', onlineShells.length + '/' + shells.length, '在线', onlineShells.length ? 'ok' : 'mute'),
+                metric('隧道', activeTunnels.length + '/' + tunnels.length, '可用', activeTunnels.length ? 'ok' : 'mute')),
+              h('div', { className: 'rt-ov-entry-list' },
+                activeTunnels.length
+                  ? activeTunnels.slice(0, 3).map((t) => {
+                      const reach = String(t.reach || '未写可达')
+                      return h('div', { key: 't' + t.id, className: 'rt-ov-entry' },
+                        h('span', { className: 'rt-ov-dot' }),
+                        h('span', { className: 'rt-ov-entry-addr' }, t.listen || '—'),
+                        h('span', { className: 'rt-ov-entry-kind' }, t.kind || 'tunnel'),
+                        h('span', { className: 'rt-ov-entry-reach', title: reach }, reach))
+                    })
+                  : h('div', { className: 'rt-ov-empty' }, '暂无可用隧道'))),
+            h('section', { className: 'rt-ov-card rt-ov-team-card' },
+              h('div', { className: 'rt-ov-card-head' },
+                h('span', { className: 'rt-ov-card-title' }, '协同与待测'),
+                h('div', { className: 'rt-spacer' }),
+                h('span', { className: 'rt-tag' }, '当前状态')),
+              h('div', { className: 'rt-ov-metric-row' },
+                metric('未评资产', String(tests.untested || 0), '台', (tests.untested || 0) > 0 ? 'warn' : 'mute'),
+                metric('服务已拿满', String((scores && scores.summary && scores.summary.serviceCappedHits) || 0), '条', 'mute'),
+                metric('执行智能体', used === null ? '—' : used + '/' + max, '在跑', used ? 'ok' : 'mute')),
+              h('div', { className: 'rt-ov-actions' },
+                h('button', { className: 'rt-btn', onClick: () => onGo('assets') }, '资产测绘'),
+                h('button', { className: 'rt-btn', onClick: () => onGo('agents') }, '智能体')))))
+      )
+    }
+
+    /* 本仓原有的回顾页：任务状态、证据缺口、工作流入口。保持原样，只改名。 */
+    function OverviewWorkReview(props) {
+      const eng = props.engagement
       const snapshot = props.snapshot || {}
       const [brief, setBrief] = React.useState(null)
       const [briefError, setBriefError] = React.useState('')
@@ -27309,6 +28680,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
     /* Unified library keeps existing catalog and knowledge APIs independent. */
     function LibraryTab({ refreshKey, initialView = 'search' }) {
       const [view, setView] = React.useState(initialView)
+      /* 技能库有两类内容：宿主给的目录（浏览/读正文）与本仓的外挂包管理。混在一页会互相挤掉。 */
+      const [skillPane, setSkillPane] = React.useState('catalog')
       const [visited, setVisited] = React.useState(() => ({ [initialView]: true }))
       const views = [['search', '全库检索'], ['skills', '技能库'], ['knowledge', '知识库']]
       const select = (key) => {
@@ -27330,7 +28703,17 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('div', { className: 'rt-note', style: { marginBottom: 8 } },
             'Purge 内置知识随安装提供，默认直接展示；选择全部来源可同时检索个人资料、CVE 索引、内置技能、AboutSecurity 与 ARTEX。DSH 官方技能仍可在技能目录查看。'),
           h(UnifiedKnowledgeTab, { initialSource: 'bundled' }))),
-        page('skills', h(SkillsTab, { refreshKey })),
+        page('skills', h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 } },
+      h('div', { className: 'rt-toolbar' },
+        h('span', { className: 'rt-tag' }, '技能目录由宿主管理，正文与外挂分开展示'),
+        h('div', { className: 'rt-spacer' }),
+        h('button', { type: 'button', className: 'rt-btn' + (skillPane === 'catalog' ? ' rt-btn-primary' : ''),
+          'aria-pressed': skillPane === 'catalog', onClick: () => setSkillPane('catalog') }, '技能目录'),
+        h('button', { type: 'button', className: 'rt-btn' + (skillPane === 'packs' ? ' rt-btn-primary' : ''),
+          'aria-pressed': skillPane === 'packs', onClick: () => setSkillPane('packs') }, '外挂与社区包')),
+      skillPane === 'catalog'
+        ? h(SkillCatalogTab, { refreshKey })
+        : h(SkillsTab, { refreshKey }))),
         page('knowledge', h(KnowledgeCenterTab, { embeddedLibrary: true })))
     }
 
@@ -27448,6 +28831,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const [openId, setOpenId] = React.useState(null)
       const [form, setForm] = React.useState(null)
       const [msg, setMsg] = React.useState(null)
+      /* 得分页只给一个平铺列表时，用户看不出「还差哪些分」——上游按已得分/高分缺口切换。 */
+      const [scoreView, setScoreView] = React.useState('achieved')
 
       const load = () => {
         if (!eng) return
@@ -27514,8 +28899,31 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const groups = (data && data.ruleGroups && data.ruleGroups.length)
         ? data.ruleGroups
         : [{ key: 'all', name: '', capSum: 0, points: 0, counted: 0, tiers: items }]
+      /* 到顶（cap 用满）与被拿下的判定口径必须与后端一致，否则缺口列表会把已得分的项再列一遍。 */
+      const tierFull = (p) => p.cap > 0 && Number(p.cap_used || 0) >= Number(p.cap)
+      const tierAchieved = (p) => (p.hits || []).some((hh) => !hh.self_created && !hh.capped)
+      const orderedGroups = groups.map((g) => Object.assign({}, g, { tiers: (g.tiers || []).slice() }))
+      /* 高分缺口：按组顺序取前 8 项未拿满的，优先高分 → 先补贵的。 */
+      const gapGroups = []
+      let gapLeft = 8
+      for (const g of orderedGroups) {
+        const open = g.tiers.filter((p) => !tierFull(p) && !tierAchieved(p))
+          .slice()
+          .sort((a, b) => Number(b.points || 0) - Number(a.points || 0))
+        if (!open.length) continue
+        const take = open.slice(0, gapLeft)
+        gapGroups.push(Object.assign({}, g, { tiers: take }))
+        gapLeft -= take.length
+        if (gapLeft <= 0) break
+      }
+      const achievedGroups = orderedGroups
+        .map((g) => Object.assign({}, g, { tiers: g.tiers.filter(tierAchieved) }))
+        .filter((g) => g.tiers.length > 0)
+      const displayGroups = scoreView === 'achieved'
+        ? achievedGroups
+        : scoreView === 'gap' ? gapGroups : orderedGroups
       const rows = []
-      for (const g of groups) {
+      for (const g of displayGroups) {
         if (g.name) {
           rows.push(h('div', { key: 'g-' + g.key, className: 'rt-score-group' },
             h('span', null, g.name),
@@ -27631,6 +29039,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 title: '账号权限与数据库权限按「同资产同端口」只算一次：该服务已拿满，这些重复命中不计分（只作留痕）',
               }, '服务已拿满不计分 ' + summary.serviceCappedHits)
             : null,
+          /* 视图切换：已得分 / 高分缺口 / 全部。默认「已得分」——只看拿到的，避免把未打的当成绩看。 */
+          h('button', { className: 'rt-btn' + (scoreView === 'achieved' ? ' rt-btn-primary' : ''),
+            'aria-pressed': scoreView === 'achieved', title: '只显示已经得分的项目',
+            onClick: () => setScoreView('achieved') }, '已得分 ' + achievedGroups.reduce((n, g) => n + g.tiers.length, 0)),
+          h('button', { className: 'rt-btn' + (scoreView === 'gap' ? ' rt-btn-primary' : ''),
+            'aria-pressed': scoreView === 'gap', title: '只显示未拿满的高分缺口（前 8 项）',
+            onClick: () => setScoreView('gap') }, '高分缺口 ' + gapGroups.reduce((n, g) => n + g.tiers.length, 0)),
+          h('button', { className: 'rt-btn' + (scoreView === 'all' ? ' rt-btn-primary' : ''),
+            'aria-pressed': scoreView === 'all', title: '显示全部得分点',
+            onClick: () => setScoreView('all') }, '全部 ' + orderedGroups.reduce((n, g) => n + g.tiers.length, 0)),
           h('div', { className: 'rt-spacer' }),
           h('button', { className: 'rt-btn', onClick: startNew }, '+ 新增得分点'),
           h('button', { className: 'rt-btn', disabled: busy, onClick: load }, busy ? '刷新中…' : '刷新')),
@@ -28636,6 +30054,1108 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
      * 智能体页签：并发名额（最多 3 个）+ 六个执行角色 + 指挥与它们的提示词。
      * 主会话派活前先看这里的名额，用户也能一眼看到"现在还能拉起几个智能体"。
      */
+    const SESSION_MAP_MAX_NODES = 300
+    const SESSION_MAP_NODE_WIDTH = 292
+    const SESSION_MAP_NODE_HEIGHT = 110
+    const SESSION_MAP_ROLE_NAMES = { plan: '主会话', recon: '信息收集', assess: '资产梳理', 'vuln-scan': '漏洞发现', exploit: '漏洞利用', internal: '内网渗透' }
+    const sessionMapDisplayName = (item) => item.subagentLabel || item.label
+    const SESSION_MAP_UNKNOWN = '宿主未提供'
+    const sessionMapHasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key)
+    const sessionMapRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+    const assertSessionMapParentGraph = (items) => {
+      const byId = new Map(items.map((item) => [item.id, item]))
+      const done = new Set()
+      for (const item of items) {
+        if (done.has(item.id)) continue
+        const path = new Set()
+        let current = item
+        while (current) {
+          if (path.has(current.id)) throw new Error('parent-cycle')
+          if (done.has(current.id)) break
+          path.add(current.id)
+          const parentId = current.parentId
+          current = typeof parentId === 'string' ? byId.get(parentId) : null
+        }
+        for (const id of path) done.add(id)
+      }
+    }
+
+    /**
+     * Validate one exact session/list server envelope and project it to safe
+     * map fields.  The host's `updatedAt` metadata is preserved separately;
+     * each row's updatedAt remains the host record timestamp, not a status
+     * transition time.
+     */
+    function validateSessionListResponse(envelope, rpcId) {
+      if (!sessionMapRecord(envelope)
+        || envelope.type !== 'server-response'
+        || envelope.rpcId !== rpcId
+        || !sessionMapRecord(envelope.result)
+        || envelope.result.ok !== true
+        || !sessionMapRecord(envelope.result.value)
+        || !Array.isArray(envelope.result.value.items)) {
+        throw new Error('session-list-invalid')
+      }
+      const value = envelope.result.value
+      const seen = new Set()
+      if (value.items.length > 5000) throw new Error('session-list-row-limit')
+      const items = value.items.map((raw) => {
+        if (!sessionMapRecord(raw) || typeof raw.sessionId !== 'string' || raw.sessionId.trim() === '') {
+          throw new Error('session-id-invalid')
+        }
+        const id = raw.sessionId
+        if (seen.has(id)) throw new Error('duplicate-session-id')
+        seen.add(id)
+        let parentId
+        if (sessionMapHasOwn(raw, 'parentSessionId')) {
+          if (raw.parentSessionId !== null
+            && (typeof raw.parentSessionId !== 'string' || raw.parentSessionId.trim() === '')) {
+            throw new Error('parent-session-id-invalid')
+          }
+          parentId = raw.parentSessionId
+        } else {
+          parentId = null
+        }
+        if (sessionMapHasOwn(raw, 'updatedAt')
+          && (typeof raw.updatedAt !== 'number'
+            || !Number.isFinite(raw.updatedAt)
+            || !Number.isFinite(new Date(raw.updatedAt).getTime()))) {
+          throw new Error('updatedAt-invalid')
+        }
+        if (sessionMapHasOwn(raw, 'cwd') && raw.cwd !== undefined
+          && typeof raw.cwd !== 'string') {
+          throw new Error('cwd-invalid')
+        }
+        const item = {
+          id,
+          label: id,
+          parentId,
+          activity: raw.running === true ? 'running' : raw.running === false ? 'idle' : 'unknown',
+        }
+        if (typeof raw.agentAvailable === 'boolean') item.agentAvailable = raw.agentAvailable
+        if (raw.origin === 'subagent') item.origin = raw.origin
+        if (raw.formatStatus === 'current' || raw.formatStatus === 'migration-required') item.formatStatus = raw.formatStatus
+        // session/list exposes normalized metadata here, never a transcript.
+        const values = sessionMapRecord(raw.projections) && sessionMapRecord(raw.projections.values)
+          ? raw.projections.values : null
+        const text = (value, limit) => {
+          if (typeof value !== 'string' || !value.trim()) return null
+          const cleaned = value.trim().replace(/[\u0000-\u001f\u007f]/g, ' ')
+          return limit === undefined ? cleaned : cleaned.slice(0, limit)
+        }
+        if (values) {
+          if (raw.projections.kind === 'cached' || raw.projections.kind === 'sequenced') item.projectionKind = raw.projections.kind
+          // Keep complete names inside the already size-bounded response.
+          // Only the SVG caption renderer may abbreviate these fields.
+          const title = text(values.title)
+          const subagent = sessionMapRecord(values.subagent) ? values.subagent : null
+          const subagentLabel = subagent ? text(subagent.label) : null
+          if (title || subagentLabel) {
+            item.label = title || subagentLabel
+            item.labelSource = title ? 'title' : 'subagent'
+            const declaredRole = item.label.match(/^redteamRole:\s*(plan|recon|assess|vuln-scan|exploit|internal)\b\s*/i)
+            if (declaredRole) {
+              item.declaredRole = declaredRole[1].toLowerCase()
+              item.originalLabel = item.label
+              item.label = SESSION_MAP_ROLE_NAMES[item.declaredRole] + (item.label.slice(declaredRole[0].length).replace(/^#+\s*/, '') ? ' · ' + item.label.slice(declaredRole[0].length).replace(/^#+\s*/, '') : '')
+            }
+          }
+          if (subagentLabel) item.subagentLabel = subagentLabel
+          if (subagent && ['one-shot', 'continuable'].includes(subagent.mode)) item.subagentMode = subagent.mode
+          const timing = sessionMapRecord(values.subagentTiming) ? values.subagentTiming : null
+          const nonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0
+          if (timing && nonnegativeInteger(timing.settledMs)) {
+            item.subagentTiming = { settledMs: timing.settledMs }
+            if (sessionMapRecord(timing.active) && nonnegativeInteger(timing.active.since)
+              && nonnegativeInteger(timing.active.through) && timing.active.through >= timing.active.since) {
+              item.subagentTiming.active = { since: timing.active.since, through: timing.active.through }
+            }
+            if (typeof timing.lastTurnCompleted === 'boolean') item.subagentTiming.lastTurnCompleted = timing.lastTurnCompleted
+          }
+          if (Array.isArray(values.subagentCatalog) && values.subagentCatalog.length <= SESSION_MAP_MAX_NODES
+            && values.subagentCatalog.every((entry) => sessionMapRecord(entry) && typeof entry.id === 'string' && entry.id.trim()
+              && nonnegativeInteger(entry.createdAt)
+              && ['one-shot', 'external', 'continuable', 'unknown'].includes(entry.mode))) {
+            item.childCatalog = values.subagentCatalog.map((entry) => {
+              const projected = { id: entry.id, createdAt: entry.createdAt, mode: entry.mode }
+              if (text(entry.label)) projected.label = text(entry.label)
+              return projected
+            })
+          }
+          if (Array.isArray(values.todos) && values.todos.length <= 100
+            && values.todos.every((todo) => sessionMapRecord(todo) && text(todo.content, 500)
+              && ['pending', 'in_progress', 'completed'].includes(todo.status))) {
+            item.todos = values.todos.map((todo) => {
+              const content = text(todo.content)
+              const projected = { content: content.slice(0, 500), status: todo.status }
+              if (content.length > 500) projected.truncated = true
+              return projected
+            })
+            const active = item.todos.filter((todo) => todo.status === 'in_progress')
+            if (active.length) item.currentTask = active.slice(0, 3).map((todo) => todo.content).join('；').slice(0, 900)
+            item.taskProgress = { completed: item.todos.filter((todo) => todo.status === 'completed').length, total: item.todos.length }
+          }
+        }
+        if (sessionMapHasOwn(raw, 'updatedAt')) item.updatedAt = raw.updatedAt
+        if (typeof raw.cwd === 'string') item.cwd = raw.cwd
+        return item
+      })
+      assertSessionMapParentGraph(items)
+      const sourceUpdatedAtRaw = sessionMapHasOwn(value, 'sourceUpdatedAt')
+        ? value.sourceUpdatedAt
+        : value.updatedAt
+      const sourceUpdatedAt = (typeof sourceUpdatedAtRaw === 'number' && Number.isFinite(sourceUpdatedAtRaw))
+        || (typeof sourceUpdatedAtRaw === 'string' && sourceUpdatedAtRaw.trim() !== '')
+        ? sourceUpdatedAtRaw
+        : undefined
+      return sourceUpdatedAt === undefined ? { items } : { items, sourceUpdatedAt }
+    }
+
+    /**
+     * Pick the project roots from the persisted binding response and retain
+     * only rows whose parent chain reaches one of those roots.  A row directly
+     * attached to a bound root that is missing from this snapshot remains
+     * visible as an explicit orphan; unrelated host orphans stay out of scope.
+     */
+    function scopeSessionSummaries(items, bindingResponse, engagement) {
+      if (typeof engagement !== 'string' || engagement === '') {
+        return { sessions: [], orphans: [], rootIds: [], reason: 'no-engagement' }
+      }
+      const agents = bindingResponse && sessionMapRecord(bindingResponse.agents)
+        ? bindingResponse.agents
+        : {}
+      const rootIds = Object.keys(agents).filter((id) => {
+        const entry = agents[id]
+        return sessionMapRecord(entry) && entry.engagement === engagement
+      })
+      if (rootIds.length === 0) {
+        return { sessions: [], orphans: [], rootIds: [], reason: 'no-bound-roots' }
+      }
+
+      const rows = Array.isArray(items) ? items : []
+      const byId = new Map()
+      for (const item of rows) {
+        if (!sessionMapRecord(item) || typeof item.id !== 'string' || item.id === '') {
+          throw new Error('session-id-invalid')
+        }
+        if (byId.has(item.id)) throw new Error('duplicate-session-id')
+        byId.set(item.id, item)
+      }
+      assertSessionMapParentGraph(rows)
+      const roots = new Set(rootIds)
+      const memo = new Map()
+      const classify = (item, path) => {
+        if (memo.has(item.id)) return memo.get(item.id)
+        if (path.has(item.id)) throw new Error('parent-cycle')
+        const nextPath = new Set(path)
+        nextPath.add(item.id)
+        if (roots.has(item.id)) {
+          const rootResult = { included: true, orphan: typeof item.parentId === 'string' && !byId.has(item.parentId) }
+          memo.set(item.id, rootResult)
+          return rootResult
+        }
+        if (typeof item.parentId !== 'string' || item.parentId === '') {
+          const noParent = { included: false, orphan: false }
+          memo.set(item.id, noParent)
+          return noParent
+        }
+        if (roots.has(item.parentId)) {
+          const missingRoot = { included: true, orphan: !byId.has(item.parentId) }
+          memo.set(item.id, missingRoot)
+          return missingRoot
+        }
+        const parent = byId.get(item.parentId)
+        if (!parent) {
+          const missingParent = { included: false, orphan: false }
+          memo.set(item.id, missingParent)
+          return missingParent
+        }
+        const parentResult = classify(parent, nextPath)
+        const result = { included: parentResult.included, orphan: false }
+        memo.set(item.id, result)
+        return result
+      }
+
+      const sessions = []
+      for (const item of rows) {
+        const result = classify(item, new Set())
+        if (!result.included) continue
+        const mapped = Object.assign({}, item)
+        if (result.orphan) mapped.orphan = true
+        sessions.push(mapped)
+      }
+      if (sessions.length > SESSION_MAP_MAX_NODES) throw new Error('session-map-too-large')
+      // Catalog entries only enrich confirmed, already scoped direct children.
+      // They never add graph nodes or expose another project's session metadata.
+      const scopedById = new Map(sessions.map((item) => [item.id, item]))
+      for (const mapped of sessions) {
+        if (mapped.childCatalog) mapped.childCatalog = mapped.childCatalog.filter((entry) => {
+          const child = scopedById.get(entry.id)
+          return child && child.parentId === mapped.id
+        })
+      }
+      const numbered = sessions.slice().sort((a, b) => a.id.localeCompare(b.id))
+      for (const mapped of sessions) {
+        if (!mapped.labelSource && (!mapped.label || mapped.label === mapped.id)) {
+          mapped.label = (typeof mapped.parentId === 'string' ? '子会话 ' : '项目会话 ') + (numbered.findIndex((item) => item.id === mapped.id) + 1)
+          mapped.labelSource = 'relationship'
+        }
+      }
+      return {
+        sessions,
+        orphans: sessions.filter((item) => item.orphan === true),
+        rootIds,
+        reason: null,
+      }
+    }
+
+    /** Search/status filtering keeps matching rows plus their known ancestors. */
+    function selectSessionMapVisible(items, query, activity) {
+      const rows = Array.isArray(items) ? items : []
+      const byId = new Map(rows.map((item) => [item.id, item]))
+      const q = String(query || '').trim().toLocaleLowerCase()
+      const status = activity === 'running' || activity === 'idle' || activity === 'unknown' ? activity : 'all'
+      const matches = []
+      const matchingIds = []
+      for (const item of rows) {
+        const text = [item.id, item.label, item.subagentLabel, item.currentTask, item.cwd, ...(Array.isArray(item.todos) ? item.todos.map((todo) => todo.content) : [])].filter((value) => typeof value === 'string').join('\n')
+        if ((status === 'all' || item.activity === status) && (!q || text.toLocaleLowerCase().includes(q))) {
+          matchingIds.push(item.id)
+          matches.push(item.id)
+        }
+      }
+      const context = []
+      const visibleIds = new Set(matchingIds)
+      for (const id of matchingIds) {
+        let parentId = byId.get(id) && byId.get(id).parentId
+        const seen = new Set([id])
+        while (typeof parentId === 'string' && byId.has(parentId) && !seen.has(parentId)) {
+          seen.add(parentId)
+          if (!visibleIds.has(parentId)) {
+            visibleIds.add(parentId)
+            context.push(parentId)
+          }
+          parentId = byId.get(parentId).parentId
+        }
+      }
+      return {
+        sessions: rows.filter((item) => visibleIds.has(item.id)),
+        matches,
+        context,
+      }
+    }
+
+    /** Summarize only the already project-scoped snapshot; filtering does not change totals. */
+    function summarizeSessionMap(items, selectedId) {
+      const counts = { total: items.length, running: 0, idle: 0, unknown: 0 }
+      const byId = new Map(items.map((item) => [item.id, item]))
+      const childCounts = new Map()
+      for (const item of items) {
+        counts[item.activity === 'running' || item.activity === 'idle' ? item.activity : 'unknown'] += 1
+        if (byId.has(item.parentId)) childCounts.set(item.parentId, (childCounts.get(item.parentId) || 0) + 1)
+      }
+      const selected = byId.get(selectedId)
+      const ancestors = []
+      const seen = new Set([selectedId])
+      let parent = selected && byId.get(selected.parentId)
+      while (parent && !seen.has(parent.id)) {
+        seen.add(parent.id)
+        ancestors.unshift(parent)
+        parent = byId.get(parent.parentId)
+      }
+      return {
+        counts, childCounts, ancestors,
+        parent: selected ? byId.get(selected.parentId) || null : null,
+        children: selected ? items.filter((item) => item.parentId === selectedId) : [],
+      }
+    }
+
+    /** Deterministic two-dimensional tree layout; missing parents become roots. */
+    function sessionMapEdgePath(edge) {
+      const bend = (edge.x2 - edge.x1) / 2
+      return 'M ' + edge.x1 + ' ' + edge.y1 + ' C ' + (edge.x1 + bend) + ' ' + edge.y1 + ', ' + (edge.x2 - bend) + ' ' + edge.y2 + ', ' + edge.x2 + ' ' + edge.y2
+    }
+
+    function layoutSessionMap(items) {
+      const rows = Array.isArray(items) ? items : []
+      if (rows.length > SESSION_MAP_MAX_NODES) throw new Error('session-map-too-large')
+      const byId = new Map()
+      for (const item of rows) {
+        if (!sessionMapRecord(item) || typeof item.id !== 'string' || item.id === '') {
+          throw new Error('session-id-invalid')
+        }
+        if (byId.has(item.id)) throw new Error('duplicate-session-id')
+        byId.set(item.id, item)
+      }
+      assertSessionMapParentGraph(rows)
+      const children = new Map(rows.map((item) => [item.id, []]))
+      const roots = []
+      for (const item of rows) {
+        if (typeof item.parentId === 'string' && children.has(item.parentId)) children.get(item.parentId).push(item)
+        else roots.push(item)
+      }
+      const nodes = []
+      const edges = []
+      let row = 0
+      let maxDepth = 0
+      const place = (item, depth) => {
+        const childItems = children.get(item.id) || []
+        const childNodes = childItems.map((child) => place(child, depth + 1))
+        const y = childNodes.length
+          ? (childNodes[0].y + childNodes[childNodes.length - 1].y) / 2
+          : 40 + row++ * 158
+        maxDepth = Math.max(maxDepth, depth)
+        const node = Object.assign({}, item, { x: 40 + depth * 350, y, depth })
+        nodes.push(node)
+        for (const child of childNodes) {
+          edges.push({
+            from: item.id,
+            to: child.id,
+            x1: node.x + SESSION_MAP_NODE_WIDTH,
+            y1: y + SESSION_MAP_NODE_HEIGHT / 2,
+            x2: child.x,
+            y2: child.y + SESSION_MAP_NODE_HEIGHT / 2,
+          })
+        }
+        return node
+      }
+      for (const root of roots) {
+        place(root, 0)
+        row += 0.3
+      }
+      return {
+        nodes,
+        edges,
+        width: Math.max(600, 80 + maxDepth * 350 + SESSION_MAP_NODE_WIDTH),
+        height: Math.max(440, 80 + row * 158),
+      }
+    }
+    /** Local layout overrides never mutate host session records. */
+    function positionSessionMap(graph, positions) {
+      if (!positions || !positions.size || !graph.nodes.length) return graph
+      const nodes = graph.nodes.map((node) => {
+        const position = positions.get(node.id)
+        return position && Number.isFinite(position.x) && Number.isFinite(position.y)
+          ? Object.assign({}, node, position) : node
+      })
+      const byId = new Map(nodes.map((node) => [node.id, node]))
+      const edges = graph.edges.map((edge) => {
+        const from = byId.get(edge.from), to = byId.get(edge.to)
+        return Object.assign({}, edge, {
+          x1: from.x + SESSION_MAP_NODE_WIDTH, y1: from.y + SESSION_MAP_NODE_HEIGHT / 2,
+          x2: to.x, y2: to.y + SESSION_MAP_NODE_HEIGHT / 2,
+        })
+      })
+      const minX = Math.min(...nodes.map((node) => node.x)) - 40
+      const minY = Math.min(...nodes.map((node) => node.y)) - 40
+      return Object.assign({}, graph, {
+        nodes, edges, minX, minY,
+        width: Math.max(600, Math.max(...nodes.map((node) => node.x + SESSION_MAP_NODE_WIDTH)) + 40 - minX),
+        height: Math.max(440, Math.max(...nodes.map((node) => node.y + SESSION_MAP_NODE_HEIGHT)) + 40 - minY),
+      })
+    }
+    /* __RT_SESSION_MAP_HELPERS_END__ */
+
+    /* __RT_SESSION_MAP_COMPONENT_BEGIN__ */
+    async function readSessionMapJson(response, limit = 4 * 1024 * 1024) {
+      const declaredLength = Number(response.headers && response.headers.get('content-length'))
+      if (Number.isFinite(declaredLength) && declaredLength > limit) {
+        if (response.body) await response.body.cancel().catch(() => {})
+        throw new Error('session-response-too-large')
+      }
+      if (!response.body || typeof response.body.getReader !== 'function') throw new Error('session-response-unreadable')
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder('utf-8', { fatal: true })
+      let bytes = 0
+      let text = ''
+      try {
+        for (;;) {
+          const part = await reader.read()
+          if (part.done) break
+          bytes += part.value.byteLength
+          if (bytes > limit) {
+            await reader.cancel().catch(() => {})
+            throw new Error('session-response-too-large')
+          }
+          text += decoder.decode(part.value, { stream: true })
+        }
+        try { return JSON.parse(text + decoder.decode()) } catch (e) { throw new Error('session-response-invalid') }
+      } finally { reader.releaseLock() }
+    }
+
+    let SESSION_MAP_RPC_SEQ = 0
+    const nextSessionMapRpcId = () => {
+      SESSION_MAP_RPC_SEQ += 1
+      return 'rt-session-map-' + Date.now().toString(36) + '-' + SESSION_MAP_RPC_SEQ.toString(36)
+    }
+
+    const SESSION_MAP_REQUEST_TIMEOUT_MS = 6000
+
+    /** Read the host metadata route through the authenticated same-origin channel. */
+    const requestSessionMapSummaries = (controller) => {
+      const rpcId = nextSessionMapRpcId()
+      let timedOut = false
+      const timer = window.setTimeout(() => {
+        timedOut = true
+        controller.abort()
+      }, SESSION_MAP_REQUEST_TIMEOUT_MS)
+      return fetch('/api/session/list', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          type: 'client-request',
+          rpcId,
+          method: 'session/list',
+          /* The generated Host invocation has one reserved `_request` argument. */
+          payload: { args: { _request: {} } },
+        }),
+        signal: controller.signal,
+      }).then((response) => {
+        if (!response.ok) throw new Error('session-list-http-' + response.status)
+        return readSessionMapJson(response)
+      }).then((envelope) => validateSessionListResponse(envelope, rpcId)).catch((reason) => {
+        if (timedOut) throw new Error('session-list-timeout')
+        throw reason
+      }).finally(() => window.clearTimeout(timer))
+    }
+
+    /** Abortable plugin binding read; it never forwards a host credential. */
+    const requestSessionMapBindings = (engagement, controller) => {
+      let timedOut = false
+      const timer = window.setTimeout(() => {
+        timedOut = true
+        controller.abort()
+      }, SESSION_MAP_REQUEST_TIMEOUT_MS)
+      return fetch('/redteam/api', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ op: 'sessionBindings', engagement: engagement }),
+        signal: controller.signal,
+      }).then((response) => {
+        if (!response.ok) throw new Error('session-bindings-http-' + response.status)
+        return readSessionMapJson(response)
+      }).then((body) => {
+        if (!sessionMapRecord(body) || body.ok !== true || !sessionMapRecord(body.agents)) throw new Error('session-bindings-invalid')
+        return body
+      }).catch((reason) => {
+        if (timedOut) throw new Error('session-bindings-timeout')
+        throw reason
+      }).finally(() => window.clearTimeout(timer))
+    }
+
+    const sessionMapActivityLabel = (activity) => activity === 'running'
+      ? '运行中'
+      : activity === 'idle' ? '未运行（结果未知）' : '状态未知'
+    const sessionMapActivityClass = (activity) => activity === 'running'
+      ? 'running' : activity === 'idle' ? 'idle' : 'unknown'
+    const sessionMapTime = (value) => {
+      if ((typeof value !== 'number' || !Number.isFinite(value))
+        && (typeof value !== 'string' || value.trim() === '')) return SESSION_MAP_UNKNOWN
+      try {
+        const date = new Date(value)
+        return Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN', { hour12: false }) : SESSION_MAP_UNKNOWN
+      } catch (e) { return SESSION_MAP_UNKNOWN }
+    }
+
+    const sessionMapModeLabel = (mode) => ({ 'one-shot': '单次任务', continuable: '可持续会话', external: '外部会话', unknown: '未知模式' })[mode] || SESSION_MAP_UNKNOWN
+    const sessionMapDuration = (ms) => {
+      if (!Number.isSafeInteger(ms) || ms < 0) return SESSION_MAP_UNKNOWN
+      if (ms < 1000) return ms + ' 毫秒'
+      const seconds = Math.floor(ms / 1000)
+      const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60)
+      return [hours ? hours + ' 小时' : '', minutes ? minutes + ' 分' : '', seconds % 60 || (!hours && !minutes) ? seconds % 60 + ' 秒' : ''].filter(Boolean).join(' ')
+    }
+
+    function SessionMap(props) {
+      const engagement = typeof props.engagement === 'string' ? props.engagement : ''
+      const refreshKey = props.refreshKey || 0
+      const [snapshot, setSnapshot] = React.useState(null)
+      const [selectedId, setSelectedId] = React.useState(null)
+      const [query, setQuery] = React.useState('')
+      const [activity, setActivity] = React.useState('all')
+      const [zoom, setZoom] = React.useState(1)
+      const [paused, setPaused] = React.useState(false)
+      const [loading, setLoading] = React.useState(false)
+      const [error, setError] = React.useState(null)
+      const [pausedAt, setPausedAt] = React.useState(null)
+      const [clock, setClock] = React.useState(() => Date.now())
+      const [pan, setPan] = React.useState({ x: 0, y: 0 })
+      const [expanded, setExpanded] = React.useState(false)
+      const [dragging, setDragging] = React.useState(false)
+      const [nodePositions, setNodePositions] = React.useState(() => new Map())
+      const graphRef = React.useRef(null)
+      const cameraRef = React.useRef({ zoom, pan })
+      cameraRef.current = { zoom, pan }
+      const inFlightRef = React.useRef(false)
+      const requestRef = React.useRef(null)
+      const generationRef = React.useRef(0)
+      const mountedRef = React.useRef(true)
+      const snapshotRef = React.useRef(null)
+      const graphViewportRef = React.useRef(null)
+      const mapRef = React.useRef(null)
+      const dragRef = React.useRef(null)
+      const suppressClickRef = React.useRef(false)
+      const expandedRef = React.useRef(false)
+      expandedRef.current = expanded
+
+      const leaveFullscreen = async () => {
+        if (document.fullscreenElement === mapRef.current && document.exitFullscreen) {
+          try { await document.exitFullscreen() } catch (e) { /* local maximize can still close */ }
+        }
+        setExpanded(false)
+      }
+      const toggleFullscreen = async () => {
+        if (expanded) return leaveFullscreen()
+        setExpanded(true)
+        const element = mapRef.current
+        if (element && element.requestFullscreen) {
+          try { await element.requestFullscreen() } catch (e) { /* keep local maximize if host disallows native fullscreen */ }
+        }
+      }
+      React.useEffect(() => {
+        const onFullscreenChange = () => setExpanded(document.fullscreenElement === mapRef.current)
+        const onKey = (event) => {
+          if (event.key !== 'Escape' || !expandedRef.current) return
+          if (event.stopPropagation) event.stopPropagation()
+          leaveFullscreen()
+        }
+        document.addEventListener('fullscreenchange', onFullscreenChange)
+        document.addEventListener('keydown', onKey)
+        return () => {
+          document.removeEventListener('fullscreenchange', onFullscreenChange)
+          document.removeEventListener('keydown', onKey)
+          if (document.fullscreenElement === mapRef.current && document.exitFullscreen) document.exitFullscreen().catch(() => {})
+        }
+      }, [])
+
+      React.useEffect(() => {
+        mountedRef.current = true
+        return () => {
+          mountedRef.current = false
+          generationRef.current += 1
+          if (requestRef.current) requestRef.current.abort()
+        }
+      }, [])
+
+      const read = React.useCallback(() => {
+        if (!engagement || inFlightRef.current) return Promise.resolve()
+        const generation = generationRef.current
+        const controller = new AbortController()
+        inFlightRef.current = true
+        requestRef.current = controller
+        setLoading(true)
+        const current = () => mountedRef.current
+          && generationRef.current === generation
+          && requestRef.current === controller
+        const commit = (next) => {
+          if (!current()) return
+          snapshotRef.current = next
+          setSnapshot(next)
+          setError(null)
+        }
+        return requestSessionMapBindings(engagement, controller).then((bindingResponse) => {
+          if (!current()) return null
+          if (!bindingResponse || bindingResponse.ok === false) {
+            throw new Error((bindingResponse && bindingResponse.error) || '读取会话绑定失败')
+          }
+          const empty = scopeSessionSummaries([], bindingResponse, engagement)
+          if (empty.rootIds.length === 0) {
+            commit(Object.assign({}, empty, {
+              engagement: engagement,
+              sourceObservedAt: Date.now(),
+              stale: false,
+              error: null,
+            }))
+            return null
+          }
+          return requestSessionMapSummaries(controller).then((listResult) => {
+            if (!current()) return null
+            const scoped = scopeSessionSummaries(listResult.items, bindingResponse, engagement)
+            const next = Object.assign({}, scoped, {
+              engagement: engagement,
+              sourceObservedAt: Date.now(),
+              stale: false,
+              error: null,
+            })
+            if (listResult.sourceUpdatedAt !== undefined) next.sourceUpdatedAt = listResult.sourceUpdatedAt
+            commit(next)
+            return next
+          })
+        }).catch((reason) => {
+          if (!current() || (reason && reason.name === 'AbortError')) return
+          const message = String((reason && reason.message) || reason || '读取会话失败')
+          setError(message)
+          const last = snapshotRef.current
+          if (last) {
+            const stale = Object.assign({}, last, { stale: true, error: message })
+            snapshotRef.current = stale
+            setSnapshot(stale)
+          }
+        }).finally(() => {
+          if (!current()) return
+          inFlightRef.current = false
+          requestRef.current = null
+          setLoading(false)
+        })
+      }, [engagement])
+
+      /* Engagement changes clear the old scope before any new request starts. */
+      React.useEffect(() => {
+        generationRef.current += 1
+        if (requestRef.current) requestRef.current.abort()
+        inFlightRef.current = false
+        requestRef.current = null
+        snapshotRef.current = null
+        setSnapshot(null)
+        setSelectedId(null)
+        setQuery('')
+        setActivity('all')
+        setZoom(1)
+        setPan({ x: 0, y: 0 })
+        dragRef.current = null
+        setError(null)
+        setPausedAt(pausedAt ? Date.now() : null)
+        setClock(Date.now())
+        if (engagement) read()
+        return () => {
+          generationRef.current += 1
+          if (requestRef.current) requestRef.current.abort()
+          inFlightRef.current = false
+          requestRef.current = null
+        }
+      }, [engagement, read])
+
+      /* A panel refresh starts a new read but must not clear the current scope or selection. */
+      React.useEffect(() => {
+        if (refreshKey && engagement) read()
+      }, [refreshKey, engagement, read])
+
+      React.useEffect(() => {
+        if (!engagement || paused) return undefined
+        const timer = window.setInterval(() => { read() }, 5000)
+        return () => window.clearInterval(timer)
+      }, [engagement, paused, read])
+
+      React.useEffect(() => {
+        if (!paused) return undefined
+        const timer = window.setInterval(() => setClock(Date.now()), 1000)
+        return () => window.clearInterval(timer)
+      }, [paused])
+
+      React.useEffect(() => {
+        setSelectedId((current) => {
+          if (current && snapshot && snapshot.sessions.some((item) => item.id === current)) return current
+          return snapshot && snapshot.sessions.length ? snapshot.sessions[0].id : null
+        })
+      }, [snapshot])
+
+      /* Effects run after paint; the engagement tag prevents one frame of old-scope leakage. */
+      const activeSnapshot = snapshot && snapshot.engagement === engagement ? snapshot : null
+      const scoped = activeSnapshot && Array.isArray(activeSnapshot.sessions) ? activeSnapshot.sessions : []
+      const filtered = selectSessionMapVisible(scoped, query, activity)
+      const autoGraph = layoutSessionMap(filtered.sessions)
+      const localPositions = nodePositions.get(engagement)
+      const graph = positionSessionMap(autoGraph, localPositions)
+      graphRef.current = graph
+      const selected = scoped.find((item) => item.id === selectedId) || null
+      const selectedVisible = filtered.sessions.some((item) => item.id === selectedId)
+      const statusClass = selected ? sessionMapActivityClass(selected.activity) : 'unknown'
+      const context = summarizeSessionMap(scoped, selectedId)
+      const selectedName = selected ? sessionMapDisplayName(selected) : ''
+      const selectedTodos = selected && Array.isArray(selected.todos) ? selected.todos : null
+      const selectedProgress = selected && selected.taskProgress
+      const selectedCatalog = selected && context.parent && Array.isArray(context.parent.childCatalog) ? context.parent.childCatalog.find((entry) => entry.id === selected.id) : null
+      const selectedMode = selected && (selected.subagentMode || (selectedCatalog && selectedCatalog.mode))
+      const selectedTiming = selected && selected.subagentTiming
+      const pausedStale = !!(paused && pausedAt && clock - pausedAt >= 60000 && activeSnapshot)
+      const displayedStale = !!(activeSnapshot && (activeSnapshot.stale || pausedStale))
+      const liveSessionIds = new Set(!displayedStale && !paused
+        ? graph.nodes.filter((node) => node.activity === 'running').map((node) => node.id) : [])
+      const sessionMapNodeLabel = (value) => {
+        const text = String(value || '')
+        let width = 0, output = ''
+        for (const char of text) {
+          width += char.codePointAt(0) > 255 ? 2 : 1
+          if (width > 34) return output + '…'
+          output += char
+        }
+        return output
+      }
+      const fit = (mode, layout) => {
+        const fitGraph = layout || graphRef.current
+        const viewport = graphViewportRef.current
+        if (!viewport || !fitGraph.width || !fitGraph.height) return
+        const availableWidth = Math.max(180, viewport.clientWidth - 18)
+        const availableHeight = Math.max(180, viewport.clientHeight - 18)
+        const fitted = Math.max(0.08, Math.min(1.6, Math.min(availableWidth / fitGraph.width, availableHeight / fitGraph.height)))
+        const next = mode === 'readable' ? Math.max(0.8, fitted) : fitted
+        setZoom(next)
+        if (mode === 'readable' && fitted < 0.8) {
+          const node = fitGraph.nodes.find((item) => item.id === selectedId) || fitGraph.nodes.find((item) => item.depth === 0)
+          setPan(node ? { x: Math.max(18, (viewport.clientWidth - SESSION_MAP_NODE_WIDTH * next) / 3) - node.x * next, y: 36 - node.y * next } : { x: 18, y: 18 })
+        } else setPan({ x: (viewport.clientWidth - fitGraph.width * next) / 2 - (fitGraph.minX || 0) * next, y: (viewport.clientHeight - fitGraph.height * next) / 2 - (fitGraph.minY || 0) * next })
+      }
+      React.useEffect(() => {
+        fit(expanded ? 'all' : 'readable')
+        const viewport = graphViewportRef.current
+        if (!viewport || typeof ResizeObserver === 'undefined') return undefined
+        const observer = new ResizeObserver(() => fit(expanded ? 'all' : 'readable'))
+        observer.observe(viewport)
+        return () => observer.disconnect()
+      }, [engagement, autoGraph.width, autoGraph.height, query, activity, expanded, !!activeSnapshot])
+      const changeZoom = React.useCallback((amount, point) => {
+        const viewport = graphViewportRef.current
+        const camera = cameraRef.current
+        const next = Math.max(0.08, Math.min(2.4, camera.zoom * amount))
+        if (next === camera.zoom) return
+        const anchor = point || (viewport ? { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 } : { x: 0, y: 0 })
+        const nextPan = {
+          x: anchor.x - (anchor.x - camera.pan.x) * next / camera.zoom,
+          y: anchor.y - (anchor.y - camera.pan.y) * next / camera.zoom,
+        }
+        // Native wheel events may arrive together before React commits a render.
+        cameraRef.current = { zoom: next, pan: nextPan }
+        setPan(nextPan)
+        setZoom(next)
+      }, [])
+      const moveNode = (id, x, y) => {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return
+        setNodePositions((current) => {
+          const layouts = new Map(current)
+          const positions = new Map(current.get(engagement) || [])
+          positions.set(id, { x, y })
+          layouts.set(engagement, positions)
+          return layouts
+        })
+      }
+      const startNodeDrag = (event, node) => {
+        if (event.button !== 0 || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return
+        event.stopPropagation()
+        event.preventDefault()
+        event.currentTarget.focus?.({ preventScroll: true })
+        suppressClickRef.current = false
+        setSelectedId(node.id)
+        dragRef.current = {
+          kind: 'node', engagement, nodeId: node.id, pointerId: event.pointerId,
+          x: event.clientX, y: event.clientY, nodeX: node.x, nodeY: node.y, zoom: cameraRef.current.zoom,
+        }
+        event.currentTarget.setPointerCapture?.(event.pointerId)
+      }
+      const moveNodeDrag = (event) => {
+        const drag = dragRef.current
+        if (!drag || drag.kind !== 'node' || drag.engagement !== engagement || drag.pointerId !== event.pointerId) return
+        event.stopPropagation()
+        const dx = event.clientX - drag.x, dy = event.clientY - drag.y
+        if (!suppressClickRef.current && Math.hypot(dx, dy) < 4) return
+        suppressClickRef.current = true
+        setDragging(true)
+        event.preventDefault()
+        moveNode(drag.nodeId, drag.nodeX + dx / drag.zoom, drag.nodeY + dy / drag.zoom)
+      }
+      const endDrag = (event) => {
+        if (!dragRef.current || dragRef.current.pointerId !== event.pointerId) return
+        dragRef.current = null
+        if (event.currentTarget.releasePointerCapture) {
+          try { event.currentTarget.releasePointerCapture(event.pointerId) } catch (e) { /* capture may already be released */ }
+        }
+        setDragging(false)
+      }
+      const reason = activeSnapshot && activeSnapshot.reason
+      const emptyMessage = !engagement
+        ? '请选择项目后查看会话地图。'
+        : reason === 'no-bound-roots'
+          ? '当前项目尚未绑定会话。'
+          : !activeSnapshot
+            ? (loading ? '正在读取项目会话…' : '尚未成功读取项目会话。')
+          : activeSnapshot && scoped.length === 0
+            ? '已读取项目绑定，但宿主会话列表中未找到对应记录。'
+            : null
+
+      React.useEffect(function bindSessionMapWheel() {
+        const viewport = graphViewportRef.current
+        if (!viewport) return undefined
+        const onWheel = (event) => {
+          if (!Number.isFinite(event.deltaY) || event.deltaY === 0) return
+          event.preventDefault()
+          event.stopPropagation()
+          const rect = viewport.getBoundingClientRect()
+          const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1
+          const delta = Math.max(-120, Math.min(120, event.deltaY * unit))
+          changeZoom(Math.exp(-delta * 0.002), {
+            x: Number.isFinite(event.clientX) ? event.clientX - rect.left : viewport.clientWidth / 2,
+            y: Number.isFinite(event.clientY) ? event.clientY - rect.top : viewport.clientHeight / 2,
+          })
+        }
+        // React delegates wheel listeners as passive; a native listener is needed
+        // to keep canvas zoom from also scrolling the enclosing workspace.
+        viewport.addEventListener('wheel', onWheel, { passive: false })
+        return () => viewport.removeEventListener('wheel', onWheel)
+      }, [!emptyMessage, changeZoom])
+
+      return h('section', { ref: mapRef, className: 'rt-session-map' + (expanded ? ' rt-session-map-expanded' : ''), 'aria-label': '只读会话关系图' },
+        h('div', { className: 'rt-session-map-head' },
+          h('span', { className: 'rt-session-map-title' }, '项目会话关系（只读）'),
+          h('span', { className: 'rt-tag rt-tag-passive' }, scoped.length + ' 个会话'),
+          activeSnapshot
+            ? h('span', { className: 'rt-session-map-status' },
+              h('span', { className: 'rt-session-map-status-dot' + (displayedStale ? ' stale' : '') }),
+              pausedStale ? '已暂停，可能已过时' : paused ? '已暂停自动刷新（仅观察）' : activeSnapshot.stale ? '已缓存，可能已过时' : '已读取（非实时推送）')
+            : h('span', { className: 'rt-session-map-status' }, loading ? '正在读取…' : '等待读取'),
+          h('div', { className: 'rt-spacer' }),
+          h('span', { className: 'rt-session-map-subtitle' }, '不打开会话，不修改宿主状态')),
+        h('div', { className: 'rt-session-map-note' },
+          '名称、子会话标签和待办来自宿主摘要，可能滞后；未命名会话按父子关系编号。连线表示父子会话，不代表任务交接。未运行不等于已完成。'),
+        activeSnapshot ? h('div', { className: 'rt-session-map-stats', 'aria-label': '当前项目会话统计' },
+          [['total', '项目会话'], ['running', '运行中'], ['idle', '未运行'], ['unknown', '状态未知']].map(([key, label]) =>
+            h('div', { key, className: 'rt-session-map-stat', 'data-activity': key },
+              h('small', null, (displayedStale && key !== 'total' ? '上次读取 · ' : '') + label), h('b', null, context.counts[key])))) : null,
+        h('div', { className: 'rt-session-map-toolbar' },
+          h('input', {
+            className: 'rt-input rt-session-map-search',
+            value: query,
+            placeholder: '搜索名称 / 待办 / 编号 / 工作目录',
+            'aria-label': '搜索项目会话',
+            onChange: (event) => setQuery(event.target.value),
+          }),
+          h('select', {
+            className: 'rt-input rt-session-map-filter',
+            value: activity,
+            onChange: (event) => setActivity(event.target.value),
+            'aria-label': '状态筛选',
+          },
+            h('option', { value: 'all' }, '全部状态'),
+            h('option', { value: 'running' }, '运行中'),
+            h('option', { value: 'idle' }, '未运行'),
+            h('option', { value: 'unknown' }, '未知')),
+          h('button', {
+            className: 'rt-btn rt-session-map-button',
+            onClick: () => changeZoom(1 / 1.25),
+            title: '缩小关系图',
+          }, '−'),
+          h('button', {
+            className: 'rt-btn rt-session-map-button',
+            onClick: () => changeZoom(1.25),
+            title: '放大关系图',
+          }, '+'),
+          h('button', { className: 'rt-btn rt-session-map-button', onClick: () => fit() }, '适应'),
+          h('button', { className: 'rt-btn rt-session-map-button', onClick: () => fit('readable') }, '定位所选'),
+          h('button', {
+            className: 'rt-btn rt-session-map-button', disabled: !localPositions || !localPositions.size,
+            onClick: () => {
+              setNodePositions((current) => { const layouts = new Map(current); layouts.delete(engagement); return layouts })
+              fit('all', autoGraph)
+            },
+            title: '恢复当前项目的自动排列，不改变任何会话',
+          }, '重置布局'),
+          h('span', { className: 'rt-session-map-zoom', 'aria-label': '地图缩放比例' }, Math.round(zoom * 100) + '%'),
+          h('button', { className: 'rt-btn rt-session-map-button', onClick: toggleFullscreen, 'aria-pressed': expanded }, expanded ? '退出全屏' : '全屏地图'),
+          h('button', {
+            className: 'rt-btn rt-session-map-button',
+            onClick: () => setPaused((value) => {
+              const next = !value
+              setPausedAt(next ? Date.now() : null)
+              setClock(Date.now())
+              return next
+            }),
+            title: '只暂停观察刷新，不影响任何会话或任务',
+          }, paused ? '继续自动刷新' : '暂停自动刷新'),
+          h('button', {
+            className: 'rt-btn rt-session-map-button',
+            disabled: loading || !engagement,
+            onClick: () => read(),
+          }, loading ? '读取中…' : '手动刷新')),
+        error || (activeSnapshot && activeSnapshot.error)
+          ? h('div', { className: 'rt-session-map-alert' },
+            (activeSnapshot ? '读取失败，保留上次快照；不会宣称当前在线：' : '读取失败，尚无成功快照；不会宣称当前在线：')
+              + (error || activeSnapshot.error))
+          : pausedStale
+            ? h('div', { className: 'rt-session-map-alert' }, '自动刷新已暂停超过 60 秒；当前快照可能已过时。')
+          : null,
+        emptyMessage
+          ? h('div', { className: 'rt-session-map-empty' }, emptyMessage)
+          : h('div', { className: 'rt-session-map-layout' },
+            h('div', {
+              className: 'rt-session-map-graph-pane', ref: graphViewportRef,
+              'data-dragging': dragging ? 'true' : 'false',
+              tabIndex: 0, 'aria-label': '会话地图画布，滚轮缩放，拖动平移，方向键移动',
+              onPointerDown: (event) => {
+                if (event.button !== 0) return
+                suppressClickRef.current = false
+                dragRef.current = { kind: 'canvas', pointerId: event.pointerId, x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y }
+              },
+              onPointerMove: (event) => {
+                const drag = dragRef.current
+                if (!drag || drag.kind !== 'canvas' || drag.pointerId !== event.pointerId) return
+                const dx = event.clientX - drag.x, dy = event.clientY - drag.y
+                if (!suppressClickRef.current && Math.hypot(dx, dy) < 4) return
+                if (!suppressClickRef.current && event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId)
+                suppressClickRef.current = true
+                setDragging(true)
+                event.preventDefault()
+                setPan({ x: drag.panX + dx, y: drag.panY + dy })
+              },
+              onPointerUp: endDrag, onPointerCancel: endDrag, onLostPointerCapture: endDrag,
+              onKeyDown: (event) => {
+                if (event.target !== event.currentTarget) return
+                const delta = { ArrowLeft: [50, 0], ArrowRight: [-50, 0], ArrowUp: [0, 50], ArrowDown: [0, -50] }[event.key]
+                if (!delta) return
+                event.preventDefault()
+                setPan((value) => ({ x: value.x + delta[0], y: value.y + delta[1] }))
+              },
+            },
+              h('svg', {
+                className: 'rt-session-map-graph',
+                width: '100%', height: '100%',
+                role: 'group',
+                'aria-label': '会话父子关系图',
+              }, h('g', { className: 'rt-session-map-camera', transform: 'translate(' + pan.x + ',' + pan.y + ') scale(' + zoom + ')' },
+                graph.edges.flatMap((edge) => {
+                  const key = edge.from + '>' + edge.to
+                  const path = sessionMapEdgePath(edge)
+                  const running = liveSessionIds.has(edge.to)
+                  return [h('path', {
+                    key,
+                    className: 'rt-session-map-edge' + (edge.orphan ? ' orphan' : '') + (running ? ' is-running' : ''),
+                    d: path,
+                  }), running ? ['halo', 'point'].map((layer) => h('path', {
+                    key: key + ':flow-' + layer,
+                    className: 'rt-session-map-flow rt-session-map-flow-' + layer,
+                    d: path, pathLength: 100,
+                    'data-to': edge.to, 'aria-hidden': 'true',
+                  })) : null]
+                }),
+                graph.nodes.map((node) => {
+                  const nodeStatus = sessionMapActivityClass(node.activity)
+                  const selectedClass = node.id === selectedId ? ' selected' : ''
+                  const orphanClass = node.orphan ? ' orphan' : ''
+                  return h('g', {
+                    key: node.id,
+                    className: 'rt-session-map-node' + selectedClass + orphanClass,
+                    transform: 'translate(' + node.x + ',' + node.y + ')',
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-pressed': node.id === selectedId ? 'true' : 'false',
+                    'aria-label': sessionMapDisplayName(node) + '，' + sessionMapActivityLabel(node.activity),
+                    'aria-description': '拖动移动节点，方向键微调位置，Shift 加方向键快速移动',
+                    onPointerDown: (event) => startNodeDrag(event, node),
+                    onPointerMove: moveNodeDrag,
+                    onPointerUp: endDrag, onPointerCancel: endDrag, onLostPointerCapture: endDrag,
+                    onClick: () => { if (!suppressClickRef.current) setSelectedId(node.id) },
+                    onKeyDown: (event) => {
+                      const step = event.shiftKey ? 50 : 10
+                      const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key]
+                      if (delta) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        setSelectedId(node.id)
+                        moveNode(node.id, node.x + delta[0], node.y + delta[1])
+                        return
+                      }
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        setSelectedId(node.id)
+                      }
+                    },
+                  },
+                    h('rect', { width: SESSION_MAP_NODE_WIDTH, height: SESSION_MAP_NODE_HEIGHT, rx: 10 }),
+                    liveSessionIds.has(node.id) ? h('circle', {
+                      className: 'rt-session-map-live-ring', cx: 15, cy: 18, r: 8, 'aria-hidden': 'true',
+                    }) : null,
+                    h('circle', { className: 'rt-session-map-node-dot ' + nodeStatus, cx: 15, cy: 18, r: 4 }),
+                    h('title', null, sessionMapDisplayName(node) + '\n会话编号：' + node.id),
+                    h('text', { className: 'rt-session-map-node-id', x: 27, y: 22 }, sessionMapNodeLabel(sessionMapDisplayName(node))),
+                    h('text', { className: 'rt-session-map-node-meta', x: 14, y: 46 },
+                      (displayedStale ? '上次：' : '') + sessionMapActivityLabel(node.activity) + (node.declaredRole ? ' · ' + SESSION_MAP_ROLE_NAMES[node.declaredRole] : '')),
+                    h('text', { className: 'rt-session-map-node-task', x: 14, y: 69 },
+                      sessionMapNodeLabel(node.currentTask ? '待办：' + node.currentTask : node.taskProgress ? '待办 ' + node.taskProgress.completed + '/' + node.taskProgress.total + ' 已完成' : node.subagentTiming ? '已记录活动 ' + sessionMapDuration(node.subagentTiming.settledMs) : '未提供待办详情')),
+                    h('text', { className: 'rt-session-map-node-foot', x: 14, y: 94 },
+                      (node.orphan ? '父会话缺失' : node.subagentMode ? sessionMapModeLabel(node.subagentMode) : node.parentId ? '子会话' : '根会话') + ' · 下属 ' + (context.childCounts.get(node.id) || 0) + ' 个会话'))
+                })))),
+            h('aside', { className: 'rt-session-map-detail', 'aria-label': '所选会话详情' },
+              selected
+                ? h(React.Fragment, null,
+                  h('header', { className: 'rt-session-map-detail-heading' },
+                    h('small', null, selected.declaredRole ? SESSION_MAP_ROLE_NAMES[selected.declaredRole] : selected.parentId ? '子会话' : '根会话'),
+                    h('div', { className: 'rt-session-map-detail-title', title: selectedName }, selectedName),
+                    h('div', { className: 'rt-session-map-detail-status' },
+                      h('span', { className: 'rt-session-map-node-dot ' + statusClass, style: { width: 7, height: 7, borderRadius: '50%' } }),
+                      sessionMapActivityLabel(selected.activity),
+                      selected.orphan ? ' · 关系缺少父节点' : ''),
+                    h('small', { className: 'rt-session-map-detail-updated', title: '宿主目录时间取创建时间与最近提示消息时间的较大值，不代表运行状态变化时间' }, '宿主目录时间：' + sessionMapTime(selected.updatedAt))),
+                  h('p', { className: 'rt-session-map-status-explainer' },
+                    (displayedStale ? '当前显示上次读取的快照，可能已过时。' : '') + (selected.activity === 'running' ? '宿主报告当前正在运行；具体步骤以待办记录为准。'
+                      : selected.activity === 'idle' ? '宿主报告当前未运行，未提供成功、失败或取消结果。'
+                      : '宿主未提供有效的运行标记，当前状态无法确认。')),
+                  selectedMode || selectedTiming || selectedCatalog || typeof selected.agentAvailable === 'boolean' ? h('section', { className: 'rt-session-map-detail-section', 'aria-label': '执行信息' },
+                    h('h4', null, '执行信息'),
+                    h('div', { className: 'rt-session-map-execution-grid' },
+                      selectedMode ? h('div', null, h('span', null, '会话模式'), h('b', null, sessionMapModeLabel(selectedMode))) : null,
+                      typeof selected.agentAvailable === 'boolean' ? h('div', null, h('span', null, '宿主智能体'), h('b', null, selected.agentAvailable ? '可用' : '未持有活跃智能体')) : null,
+                      selectedCatalog ? h('div', null, h('span', null, '子会话创建'), h('b', null, sessionMapTime(selectedCatalog.createdAt))) : null,
+                      selectedTiming ? h('div', null, h('span', null, '已结束轮次活动'), h('b', null, sessionMapDuration(selectedTiming.settledMs))) : null,
+                      selectedTiming && selectedTiming.active ? h('div', null, h('span', null, '本轮已记录活动'), h('b', null, sessionMapDuration(selectedTiming.active.through - selectedTiming.active.since))) : null,
+                      selectedTiming && typeof selectedTiming.lastTurnCompleted === 'boolean' ? h('div', null, h('span', null, '最近关闭轮次'), h('b', null, selectedTiming.lastTurnCompleted ? '正常结束' : '未标记为正常完成')) : null),
+                    selectedTiming ? h('p', { className: 'rt-session-map-subtitle' }, '活动时长按宿主事件累计；轮次结束不代表整个任务成功。' + (selectedTiming.active ? '本轮时长截至 ' + sessionMapTime(selectedTiming.active.through) + '，不是持续计时。' : '')) : null) : null,
+                  h('section', { className: 'rt-session-map-detail-section', 'aria-label': '任务与待办' },
+                    h('h4', null, '任务与待办', selectedProgress ? h('small', null, selectedProgress.completed + ' / ' + selectedProgress.total + ' 已完成') : null),
+                    selected.currentTask ? h('p', { className: 'rt-session-map-task-summary' }, '进行中：' + selected.currentTask) : null,
+                    selectedProgress && selectedProgress.total > 0 ? h('div', {
+                      className: 'rt-session-map-task-progress', role: 'progressbar', 'aria-label': '宿主待办完成比例',
+                      'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(selectedProgress.completed / selectedProgress.total * 100),
+                    }, h('i', { style: { width: (selectedProgress.completed / selectedProgress.total * 100) + '%' } })) : null,
+                    selectedTodos && selectedTodos.length ? h('ol', { className: 'rt-session-map-todos' }, selectedTodos.map((todo, index) =>
+                      h('li', { key: index, className: 'rt-session-map-todo', 'data-status': todo.status },
+                        h('span', { className: 'rt-session-map-todo-state' }, todo.status === 'completed' ? '已完成' : todo.status === 'in_progress' ? '进行中' : '待处理'),
+                        h('span', { className: 'rt-session-map-todo-content' }, todo.content),
+                        todo.truncated ? h('small', { className: 'rt-session-map-clipped' }, '内容超出 500 字展示上限') : null)))
+                      : h('div', { className: 'rt-session-map-empty-info' }, selectedTodos ? '宿主提供的待办清单为空。' : '宿主尚未提供待办清单，无法判断具体步骤和完成情况。'),
+                    selectedTodos && selectedTodos.length ? h('p', { className: 'rt-session-map-subtitle' }, '待办来自宿主摘要，可能滞后；待办完成不代表会话执行成功。') : null),
+                  h('section', { className: 'rt-session-map-detail-section', 'aria-label': '父子会话关系' },
+                    h('h4', null, '会话关系', h('small', null, context.children.length + ' 个直接子会话')),
+                    context.ancestors.length ? h('nav', { className: 'rt-session-map-lineage', 'aria-label': '会话上级路径' },
+                      context.ancestors.map((ancestor) => h('button', { key: ancestor.id, type: 'button', className: 'rt-session-map-ancestor', title: sessionMapDisplayName(ancestor), onClick: () => setSelectedId(ancestor.id) }, sessionMapDisplayName(ancestor)))) : null,
+                    h('div', { className: 'rt-session-map-relations' },
+                      context.parent ? h('button', { type: 'button', className: 'rt-session-map-relation', 'data-session-id': context.parent.id, onClick: () => setSelectedId(context.parent.id) },
+                        h('span', null, '父会话'), h('strong', null, sessionMapDisplayName(context.parent)), h('small', null, sessionMapActivityLabel(context.parent.activity)))
+                        : h('div', { className: 'rt-session-map-empty-info' }, selected.parentId ? '父会话记录缺失或不在当前项目范围。' : '当前会话是根会话，没有父会话。'),
+                      context.children.map((child) => h('button', { key: child.id, type: 'button', className: 'rt-session-map-relation', 'data-session-id': child.id, onClick: () => setSelectedId(child.id) },
+                        h('span', null, '子会话'), h('strong', null, sessionMapDisplayName(child)), h('small', null, sessionMapActivityLabel(child.activity)))),
+                      context.children.length ? null : h('div', { className: 'rt-session-map-empty-info' }, '当前快照没有直接子会话。')),
+                    h('p', { className: 'rt-session-map-subtitle' }, '点击仅在地图中切换详情。父子关系不代表任务交接，宿主未提供交接记录。')),
+                  h('details', { className: 'rt-session-map-metadata' },
+                    h('summary', null, '完整会话资料与来源'),
+                    h('dl', { className: 'rt-session-map-detail-grid' },
+                      h('dt', null, '名称来源'), h('dd', null, selected.subagentLabel ? '宿主子会话名称' : selected.labelSource === 'title' ? '宿主会话标题' : '宿主未命名，按关系编号'),
+                      h('dt', null, '会话标题'), h('dd', { className: 'rt-session-map-detail-name' }, selectedName),
+                      selected.subagentLabel && selected.subagentLabel !== selected.label ? h(React.Fragment, null,
+                        h('dt', null, '宿主标题摘要'), h('dd', { className: 'rt-session-map-detail-name' }, selected.label)) : null,
+                      h('dt', null, '摘要来源'), h('dd', null, selected.projectionKind === 'cached' ? '宿主缓存（可能滞后）' : selected.projectionKind === 'sequenced' ? '宿主事件序列摘要' : '宿主未提供摘要新鲜度'),
+                      selected.subagentLabel ? h(React.Fragment, null, h('dt', null, '子会话名称'), h('dd', { className: 'rt-session-map-detail-name' }, selected.subagentLabel)) : null,
+                      selected.originalLabel ? h(React.Fragment, null, h('dt', null, '原标题'), h('dd', { className: 'rt-session-map-detail-name' }, selected.originalLabel)) : null,
+                      h('dt', null, '会话编号'), h('dd', { className: 'rt-mono' }, selected.id),
+                      h('dt', null, '父会话'), h('dd', null, context.parent ? sessionMapDisplayName(context.parent) : selected.parentId ? (selected.orphan ? '父会话记录缺失' : '不在当前项目范围') : '无（根会话）'),
+                      h('dt', null, '工作目录'), h('dd', null, selected.cwd || SESSION_MAP_UNKNOWN),
+                      selected.formatStatus ? h(React.Fragment, null, h('dt', null, '会话格式'), h('dd', null, selected.formatStatus === 'current' ? '当前格式' : '需要迁移')) : null,
+                      selected.origin ? h(React.Fragment, null, h('dt', null, '会话来源'), h('dd', null, '宿主子会话')) : null,
+                      h('dt', null, '记录时间'), h('dd', null, sessionMapTime(selected.updatedAt)),
+                      h('dt', null, '运行依据'), h('dd', null, selected.activity === 'running' ? 'session/list · running=true' : selected.activity === 'idle' ? 'session/list · running=false' : '宿主未返回有效运行标记'),
+                      h('dt', null, '进行中待办'), h('dd', { className: selected.currentTask ? '' : 'rt-session-map-detail-unknown' }, selected.currentTask || SESSION_MAP_UNKNOWN),
+                      h('dt', null, '待办进度'), h('dd', { className: selectedProgress ? '' : 'rt-session-map-detail-unknown' }, selectedProgress ? selectedProgress.completed + ' / ' + selectedProgress.total + ' 项已完成（宿主待办记录）' : SESSION_MAP_UNKNOWN),
+                      h('dt', null, '交接'), h('dd', { className: 'rt-session-map-detail-unknown' }, SESSION_MAP_UNKNOWN))),
+                  !selectedVisible
+                    ? h('div', { className: 'rt-session-map-subtitle', style: { marginTop: 12 } }, '当前节点被搜索/状态筛选隐藏，仍保留详情。')
+                    : null)
+                : h('div', { className: 'rt-session-map-empty', style: { padding: '30px 4px' } },
+                  filtered.sessions.length ? '选择一个节点查看详情。' : '当前筛选没有匹配节点。'))),
+        h('div', { className: 'rt-session-map-foot' },
+          h('span', null, '本地观察时间：' + (activeSnapshot ? sessionMapTime(activeSnapshot.sourceObservedAt) : SESSION_MAP_UNKNOWN)),
+          h('span', null, '宿主元数据时间：' + (activeSnapshot ? sessionMapTime(activeSnapshot.sourceUpdatedAt) : SESSION_MAP_UNKNOWN)),
+          h('span', null, '滚轮缩放 · 拖动节点调整位置，拖动空白平移 · 方向键微调节点 · Esc 退出全屏'),
+          h('span', null, '光点与光圈表示运行中；连线仅表示父子关系。只读观察；并发卡片按主会话统计名额，本图按靶标列出会话，两者口径不同属正常。')))
+    }
+    /* __RT_SESSION_MAP_COMPONENT_END__ */
+
     function AgentsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -28688,44 +31208,101 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const totalRoots = perRoot.length
       const extra = perRoot.reduce((sum, row) => sum + (row.reserved_unobserved || 0), 0)
       const pendingLabel = extra ? ' + 预留 ' + extra : ''
+      /* 本靶标这一行：没有靶标或还没读到时为 null，工具栏据此说「未绑定」而不是编一个 0。 */
+      const scopeRow = eng ? perRoot.find((row) => row && row.engagement === eng) || null : null
+      const scopeUsed = scopeRow && typeof scopeRow.used === 'number' ? scopeRow.used : null
+      const scopeFree = scopeUsed === null || scopeUsed === undefined ? null : Math.max(max - scopeUsed, 0)
+      /* 等资源：上游叫 parked，本仓叫 reserved_unobserved；两个字段名都认，别写死一个。 */
+      const parked = concurrency && (typeof concurrency.parked === 'number' ? concurrency.parked : extra)
       const occupancy = !verified
         ? (concurrency && concurrency.used_is_lower_bound && used !== null
           ? '至少在跑 ' + used + ' / 剩余未知' : '占用未知')
         : totalRoots === 1
           ? '在跑 ' + used + pendingLabel + ' / 剩余 ' + concurrency.free
           : '在跑 ' + used + pendingLabel + '（跨 ' + totalRoots + ' 个会话，剩余名额按会话计算）'
-      return h('div', { className: 'rt-main' },
-        h('div', { className: 'rt-toolbar' },
-          h('span', { style: { fontWeight: 600 } }, '作战智能体'),
-          h('span', { className: 'rt-tag rt-tag-passive' }, '单会话上限 ' + max),
-          h('span', { className: 'rt-tag' + (verified && totalRoots === 1 ? ' rt-tag-live' : ' rt-tag-warn') }, occupancy),
+      return h('div', { className: 'rt-main rt-collab-page' },
+        h('div', { className: 'rt-toolbar rt-collab-toolbar' },
+          h('span', { className: 'rt-collab-toolbar-label', style: { fontWeight: 600 } }, '作战智能体'),
+          /* 三个数各说一件事：上限 / 本靶标在跑几个 / 等资源的几个。
+             以前只给一个「占用未知」，用户看不出是没绑靶标还是真的读不到。 */
+          h('span', { className: 'rt-tag rt-tag-passive' }, '并发上限 ' + max),
+          !eng
+            ? h('span', { className: 'rt-tag' }, '未绑定靶标')
+            : !verified
+              ? h('span', { className: 'rt-tag rt-tag-warn', title: occupancy }, scopeUsed === null ? '占用未知' : '至少在跑 ' + scopeUsed)
+              : h('span', { className: 'rt-tag' + (scopeUsed >= max ? ' rt-tag-warn' : ' rt-tag-live') },
+                '在跑 ' + scopeUsed + ' / 剩余 ' + scopeFree),
+          parked > 0
+            ? h('span', { className: 'rt-tag rt-tag-warn', title: (concurrency && Array.isArray(concurrency.parked_labels) ? concurrency.parked_labels.join('、') : undefined) }, '等资源 ' + parked)
+            : null,
           h('div', { className: 'rt-spacer' }),
           h('button', { className: 'rt-btn', disabled: busy, onClick: load }, busy ? '读取中…' : '刷新')),
-        h('div', { className: 'rt-pane' },
+        h('div', { className: 'rt-pane rt-collab-pane' },
+          h('header', { className: 'rt-collab-hero' },
+            h('div', { className: 'rt-collab-eyebrow' }, '协作空间 / 智能体'),
+            h('h1', { className: 'rt-collab-title' }, '智能体协同'),
+            h('p', { className: 'rt-collab-description' }, '查看当前项目的会话关系、真实状态与协同配置；不在此页派活、不修改宿主会话。')),
           err ? h('div', { className: 'rt-err' }, err) : null,
           concurrency && concurrency.ok === false ? h('div', { className: 'rt-err' }, concurrency.error || '智能体状态读取失败') : null,
+          /* 会话关系图：只读观察当前靶标绑定的宿主会话；不在此页派活、不改宿主状态。 */
+          h('section', { className: 'rt-collab-section rt-collab-scope', 'aria-labelledby': 'rt-collab-scope-title' },
+            h('div', { className: 'rt-collab-section-head' },
+              h('div', null,
+                h('h2', { id: 'rt-collab-scope-title' }, '当前项目会话'),
+                h('p', null, '只读观察当前靶标绑定的宿主会话；运行状态每 5 秒刷新一次。')),
+              h('span', { className: 'rt-collab-readonly-badge' }, '只读观察')),
+            h(SessionMap, { engagement: eng, refreshKey: refreshKey })),
           h(AgentReviewSection, { engagement: eng, refreshKey, onReportReceipt: props.onReportReceipt,
             onPageReady: props.onPageReady, onReportSectionReady: props.onReportSectionReady,
             onOpenReportSession: props.onOpenReportSession, maskReportOrigin: props.maskReportOrigin }),
-          h('div', { className: 'rt-card' },
-            h('h4', null, '并发规则（硬约束）'),
-            h('div', { style: { fontSize: 12, lineHeight: 1.7 } },
+          h('details', { className: 'rt-collab-config', open: true },
+            h('summary', { className: 'rt-collab-config-summary' },
+              h('span', { className: 'rt-collab-config-summary-icon', 'aria-hidden': 'true' }, '⚙'),
+              h('span', null,
+                h('strong', null, '协同配置'),
+                h('small', null, '并发规则、角色说明与提示词')),
+              h('span', { className: 'rt-collab-config-summary-state' }, '默认展开')),
+            h('div', { className: 'rt-collab-config-body' },
+          h('section', { className: 'rt-collab-card rt-collab-concurrency' },
+            h('div', { className: 'rt-collab-card-heading' },
+              h('div', null,
+                h('h3', null, '并发规则（硬约束）'),
+                h('p', null, '执行上限与派活约束保持原有口径。')),
+              h('span', { className: 'rt-collab-config-badge' }, '运行配置')),
+            h('div', { className: 'rt-collab-rule-copy' },
               '· 每个主会话的执行智能体上限为 ' + max + '；不同主会话分别统计，不能把总占用当成单会话名额。',
               h('br'),
               '· **默认一个一个派、按顺序推进**；只有确实互不依赖的活才并行。',
               h('br'),
               '· 每个会话有**自己的靶标绑定**：多会话并行不会把报告写串（子智能体继承父会话的靶标）。')),
-          h('div', { className: 'rt-card' },
-            h('h4', null, '六个执行角色 + 指挥'),
-            h('div', { style: { fontSize: 12, lineHeight: 1.8 } },
-              '① 信息收集 `recon` —— 只收集资产，把单位资产收集完整（含边缘与未备案资产）', h('br'),
-              '② 资产梳理 `assess` —— 一条一条过，评易打性并全部落库', h('br'),
-              '③ 漏洞发现 `vuln-scan` —— 先查库去重 → Nday/1day 优先 → 接口未授权探测', h('br'),
-              '④ 漏洞利用 `exploit` —— 先拿服务器权限（冰蝎/哥斯拉马）+ 建 suo5 隧道，再打其它得分项', h('br'),
-              '⑤ 内网渗透 `internal` —— 走隧道，依次拉起 ①②③④ 做内网', h('br'),
-              '⑥ 反取证/反溯源 `forensics` —— 主会话直接以 `redteamRole: forensics` 委派；先预览，再按确认范围执行并核验逐项回执', h('br'),
-              '指挥 `plan` —— 只做计划、派活、汇总、汇报，不动手')),
-          h(ConcurrencyCard, { concurrency, onSaved: load }),
+          h('section', { className: 'rt-collab-card rt-collab-role-section' },
+            h('div', { className: 'rt-collab-card-heading' },
+              h('div', null,
+                h('h3', null, '六个执行角色 + 指挥'),
+                h('p', null, '以下是已配置角色的职责说明，不代表当前会话正在运行这些角色。')),
+              h('span', { className: 'rt-collab-config-badge' }, '配置说明')),
+            h('div', { className: 'rt-collab-role-grid' },
+              h(React.Fragment, null, [
+              { no: '01', title: '信息收集', code: 'recon', desc: '只收集资产，把单位资产收集完整（含边缘与未备案资产）' },
+              { no: '02', title: '资产梳理', code: 'assess', desc: '一条一条过，评易打性并全部落库' },
+              { no: '03', title: '漏洞发现', code: 'vuln-scan', desc: '先查库去重 → Nday/1day 优先 → 接口未授权探测' },
+              { no: '04', title: '漏洞利用', code: 'exploit', desc: '先拿服务器权限（冰蝎/哥斯拉马）+ 建 suo5 隧道，再打其它得分项' },
+              { no: '05', title: '内网渗透', code: 'internal', desc: '走隧道，依次拉起 ①②③④ 做内网' },
+              { no: '06', title: '反取证', code: 'forensics', desc: '主会话直接以 redteamRole: forensics 委派；先预览再按确认范围执行' },
+              { no: '07', title: '指挥', code: 'plan', desc: '只做计划、派活、汇总、汇报，不动手' },
+            ].map((role) =>
+              h('article', { key: role.code, className: 'rt-collab-role-card' },
+                h('div', { className: 'rt-collab-role-card-head' },
+                  h('span', { className: 'rt-collab-role-no' }, role.no),
+                  h('div', null, h('h4', null, role.title), h('code', null, role.code))),
+                h('p', null, role.desc))))),
+          h('section', { className: 'rt-collab-card rt-collab-concurrency-editor' },
+            h('div', { className: 'rt-collab-card-heading' },
+              h('div', null,
+                h('h3', null, '执行上限编辑'),
+                h('p', null, '修改当前生效的执行智能体上限；保存后立即生效。')),
+              h('span', { className: 'rt-collab-config-badge' }, '可编辑')),
+            h(ConcurrencyCard, { concurrency, onSaved: load })),
           perRoot.length
             ? h('div', { className: 'rt-card' },
                 h('h4', null, '各主会话状态 · ' + perRoot.length),
@@ -28779,11 +31356,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                             '交接记录存储：' + entry.handoff_storage) : null))
                 }))
             : null,
-          h('div', { className: 'rt-card' },
-            h('h4', null, '角色提示词（按靶标存，可在这里编辑）'),
-            h('div', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)', marginBottom: 6 } },
-              '「智能体提示词」已并入本页；下面是完整编辑器（改完点保存，只影响当前靶标）。'),
-            h(PromptsTab, { engagement: eng, refreshKey: refreshKey }))))
+          h('section', { className: 'rt-collab-card rt-collab-prompts' },
+            h('div', { className: 'rt-collab-card-heading' },
+              h('div', null,
+                h('h3', null, '角色提示词（按靶标存，可在这里编辑）'),
+                h('p', null, '「智能体提示词」已并入本页；下面是完整编辑器（改完点保存，只影响当前靶标）。')),
+              h('span', { className: 'rt-collab-config-badge' }, '可编辑')),
+            h(PromptsTab, { engagement: eng, refreshKey: refreshKey })))))))
     }
 
     function ConcurrencyCard(props) {
@@ -29466,7 +32045,11 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sarif }),
           })
-          const result = await response.json()
+          /* 空体（405/5xx/连接中断）时宿主没有正文：先判空，别让 response.json() 抛浏览器原话。 */
+          const text = await readBridgeText(response)
+          if (text === '') throw new Error(emptyReplyHint(response.status))
+          let result = null
+          try { result = text === null ? await response.json() : JSON.parse(text) } catch { result = null }
           if (!response.ok || !result || result.ok === false)
             throw new Error((result && result.error) || '无法预览 SARIF')
           setHandoffMessage('')
@@ -29513,7 +32096,11 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         setBusy(true); setError('')
         return fetch('/dsh-purge/artex', { method: 'GET' })
           .then(async (res) => {
-            const data = await res.json()
+            /* 空体（405/5xx/连接中断）时宿主没有正文，res.json() 会抛浏览器原话，必须先判空。 */
+            const text = await readBridgeText(res)
+            if (text === '') throw new Error(emptyReplyHint(res.status))
+            let data = null
+            try { data = text === null ? await res.json() : JSON.parse(text) } catch { data = null }
             if (!res.ok || !data || data.ok === false) throw new Error((data && data.error) || 'ARTEX 状态不可用')
             return data
           })
@@ -29679,11 +32266,15 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('h4', null, 'ARTEX 本地知识库 · 只读检索'),
           knowledge ? h('p', { className: 'rt-foot', role: 'status' },
             knowledge.available
-              ? '已发现知识库 · ' + knowledge.count + ' 条记录' + (knowledge.fts ? ' · 全文索引可用' : ' · 普通文本搜索')
+              ? (knowledge.origin === 'purge-pack'
+                ? '已发现本机导入的 ARTEX 知识包 · ' + knowledge.count + ' 条记录'
+                : '已发现知识库 · ' + knowledge.count + ' 条记录')
+                + (knowledge.fts ? ' · 全文索引可用' : ' · 普通文本搜索')
+                + (knowledge.pack && knowledge.pack.exported_at ? ' · 导出 ' + knowledge.pack.exported_at.slice(0, 10) : '')
               : (knowledge.note || '尚未找到本地知识库')) :
             h('p', { className: 'rt-foot' }, '正在检查本机知识库…'),
           h('p', { className: 'rt-foot' },
-            '直接读取 ARTEX 的 knowledge.db，不复制语料，不启动服务；仅在点击搜索或条目时读取内容。'),
+            '只读读取 ARTEX 的 knowledge.db，或本机导入的离线知识包（scripts/import-artex-kb-export.mjs）；不复制语料，不启动服务，仅在点击搜索或条目时读取内容。'),
           h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
             h('input', {
               className: 'rt-input', type: 'search', value: kbQuery,
@@ -30186,7 +32777,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         { label: '资产台账', pages: [['assets', '资产'], ['scan-history', '扫描记录']] },
         { label: '协同进度', pages: [['agents', '智能体']] },
         { label: '成果与报告', pages: [['report', '报告'], ['findings', '漏洞'], ['chain', '攻击链'], ['scores', '得分']] },
-        { label: '资源中心', pages: [['sessions', '入口'], ['intel', '情报'], ['knowledge-center', '技能与知识库']] },
+        { label: '资源中心', pages: [['sessions', '会话隧道'], ['artifacts', '凭据与文件'], ['knowledge-center', '知识库'], ['skills', '技能库'], ['intel', '情报']] },
         { label: '环境与设置', pages: [['env', '环境'], ['planner', '计划'], ['guide', '指南']] },
       ]
       const tabs = tabSections.flatMap((section) => section.pages)
@@ -30260,6 +32851,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           : roster.error
         body = h('div', { className: 'rt-pane' },
           h('div', { className: 'rt-err', role: 'alert' }, '项目列表加载失败：' + detail),
+          h('p', { className: 'rt-note', style: { marginTop: 8 } },
+            '靶标列表只由宿主侧的 POST /redteam/api（op=bootstrap）提供。若这条路由被替换成 405、返回 5xx 或空响应，面板就只剩这条报错；',
+            '先看同一台机器上的 DSH 是否加载了本版本 Purge（重启后生效），再点重试。'),
           h('button', { className: 'rt-btn', onClick: refreshAll }, '重试加载'))
       }
       else if (err) body = h('div', { className: 'rt-err', role: 'alert' }, err)
@@ -30271,8 +32865,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           : h('div', { className: 'rt-note', role: 'status' }, summaryStatus)
       }
       /* 全局页：没有靶标也能查看环境适配、技能库和智能体概览。 */
-      else if (st.tab === 'env' || st.tab === 'knowledge' || st.tab === 'local-search' || st.tab === 'low-impact' || st.tab === 'artex') body = h(EnvTab, { engagement: eng, refreshKey, visible: full || embedded || st.open, initialSection: st.tab === 'low-impact' ? 'privacy' : st.tab === 'local-search' ? 'local-search' : st.tab === 'artex' ? 'artex' : 'summary', navigationRevision: st.artexIntel?.revision || 0, artexProps })
-      else if (st.tab === 'knowledge-center' || st.tab === 'skills') body = h(LibraryTab, { refreshKey, initialView: st.tab === 'skills' ? 'skills' : 'search' })
+      else if (st.tab === 'env' || st.tab === 'local-search' || st.tab === 'low-impact' || st.tab === 'artex') body = h(EnvTab, { engagement: eng, refreshKey, visible: full || embedded || st.open, initialSection: st.tab === 'low-impact' ? 'privacy' : st.tab === 'local-search' ? 'local-search' : st.tab === 'artex' ? 'artex' : 'summary', navigationRevision: st.artexIntel?.revision || 0, artexProps })
+      else if (st.tab === 'artifacts') body = h(ArtifactsTab, { engagement: eng, refreshKey })
+      else if (st.tab === 'knowledge-center' || st.tab === 'knowledge' || st.tab === 'skills') body = h(LibraryTab, { refreshKey, initialView: st.tab === 'skills' ? 'skills' : 'search' })
       else if (activeTab === 'agents') body = h(AgentsTab, { engagement: eng, refreshKey, onReportReceipt,
         onPageReady: (node) => focusAgentReview(node, eng, 'page', agentReviewFocus),
         onReportSectionReady: (node) => focusAgentReview(node, eng, 'reports', agentReviewFocus),
@@ -30514,6 +33109,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				return false;
 			}
 		}
+
+		/* 宿主有没有「原生主工作区」这套东西（桌面 DSH 的 main 槽位 + layout.selectPanel）。
+		   DSH Go 的聊天页浮层、以及没装 UI 的老宿主都没有：那里既没有左侧栏，也没有
+		   主页/页签芯片可点，浮层打开时若不主动铺开就只剩一块空白。 */
+		let purgeHasNativePanel = false;
+		function hostHasNativePanel() {
+			try {
+				const ctx = purgeWorkspaceCtx;
+				const layout = ctx && typeof ctx.get === "function" ? ctx.get("layout") : ctx && ctx.layout;
+				return !!(layout && typeof layout.selectPanel === "function");
+			} catch { return false; }
+		}
 		function showPurgeWorkspace(page) {
 			selectPurgeWorkspacePage(page);
 			setDock({ open: false });
@@ -30522,7 +33129,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				setDock({ open: true, maximized: true, tab: purgeWorkspaceBus.page });
 			}
 		}
-		const PURGE_WORKSPACE_CSS = "\n/* Native DSH main page, not a floating window. Reuse the real embedded console. */\n.dshp-dock.dshp-workspace[data-maximized=\"1\"]:fullscreen{\n  position:fixed!important;inset:0!important;width:100%!important;height:100%!important;\n  max-width:none!important;max-height:none!important;margin:0!important;\n  border-radius:0!important;overflow:hidden!important;background:#0c1422!important;\n}\n.dshp-dock.dshp-workspace:fullscreen::backdrop{background:#0c1422}\n\n.dshp-dock.dshp-workspace[data-maximized=\"1\"][data-default-full=\"1\"]{\n  /* Default host-wide workspace: hide the Harness sidebar without a user gesture. */\n  position:fixed!important;inset:0!important;z-index:10040!important;\n  width:auto!important;height:auto!important;box-sizing:border-box!important;\n  max-width:none!important;max-height:none!important;margin:0!important;\n  border:0!important;border-radius:0!important;box-shadow:none!important;\n  /* Render exactly like fullscreen instead of blurring the light host behind us. */\n  background:#0c1422!important;color-scheme:dark;\n  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;\n}\n\n/* Portalled workspaces are interactive surfaces, not window drag regions.\n   Electron composes drag rectangles geometrically, ignoring visual z-index. */\nhtml[data-windows-titlebar] .dshp-dock.dshp-workspace[data-default-full=\"1\"],\nhtml[data-windows-titlebar] .dshp-workspace .dshp-workspace-nav,\nhtml[data-windows-titlebar] .dshp-workspace :is(button,input,select,textarea,a,[role=\"button\"]){\n  -webkit-app-region:no-drag;\n}\n/* Windows reserves its top caption row for native drag/menu hit testing.\n   The portalled workspace must start below it, not just paint over it. */\nhtml[data-windows-titlebar]:not([data-fullscreen]) .dshp-dock.dshp-workspace[data-maximized=\"1\"][data-default-full=\"1\"]:not(:fullscreen){\n  top:var(--dsh-windows-titlebar-height,40px)!important;\n}\n.dshp-dock.dshp-workspace[data-maximized=\"1\"]{\n  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;\n  right:auto!important;bottom:auto!important;z-index:1;\n  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;\n  min-width:0!important;min-height:0!important;border:0;border-radius:0;\n  box-shadow:none;overflow:hidden;margin:0;display:flex;flex-direction:column;\n}\n.dshp-workspace .dshp-workspace-nav{\n  display:flex;align-items:center;gap:16px;flex:none;min-height:52px;\n  padding:8px 16px;padding-right:max(16px,calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px));box-sizing:border-box;background:#101c2d;color:#e5eefb;\n  border-bottom:1px solid #30435d;\n}\n/* The native overlay is absent in actual fullscreen. */\nhtml[data-windows-titlebar] .dshp-workspace[data-default-full=\"1\"] .dshp-workspace-nav,\n.dshp-workspace:fullscreen .dshp-workspace-nav{padding-right:16px}\n.dshp-workspace .dshp-workspace-nav strong{font-size:15px;white-space:nowrap}\n.dshp-workspace .dshp-workspace-tabs{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}\n.dshp-workspace .dshp-workspace-tabs button{flex:none}\n.dshp-workspace .dshp-workspace-tabs button,\n.dshp-workspace .dshp-workspace-back,\n.dshp-workspace .dshp-workspace-privacy,\n.dshp-workspace .dshp-workspace-fullscreen{\n  appearance:none;border:1px solid transparent;border-radius:8px;\n  padding:7px 13px;cursor:pointer;font:inherit;font-size:13px;\n  color:#aabed8;background:transparent;white-space:nowrap;\n}\n.dshp-workspace .dshp-workspace-tabs button:hover,\n.dshp-workspace .dshp-workspace-back:hover,\n.dshp-workspace .dshp-workspace-privacy:hover,\n.dshp-workspace .dshp-workspace-fullscreen:hover{background:#1b3049;color:#fff}\n.dshp-workspace .dshp-workspace-nav button:focus-visible{outline:2px solid #78b6ff;outline-offset:-2px}\n.dshp-workspace .dshp-workspace-tabs button[aria-selected=\"true\"]{\n  background:#213a58;border-color:#325782;color:#eaf4ff;font-weight:700;\n}\n.dshp-workspace .dshp-workspace-back{margin-left:auto;border-color:#304663}\n.dshp-workspace .dshp-workspace-privacy{border-color:#365477;color:#d3e5f6;padding:7px 10px}\n.dshp-workspace .dshp-workspace-fullscreen{border-color:#365477}\n.dshp-workspace .dshp-workspace-fullscreen-error{color:#ffcf96;font-size:11px;max-width:250px;overflow-wrap:anywhere}\n.dshp-workspace .dshp-dock-body{\n  display:flex;flex:1;min-width:0;min-height:0;width:100%;height:auto;\n  overflow:hidden;background:transparent;\n}\n.dshp-workspace[data-workspace=\"clean\"] .dshp-dock-body{overflow:auto}\n.dshp-workspace[data-workspace=\"redteam\"] .dshp-dock-body>.rt-dock.rt-embedded{\n  min-width:0;min-height:0;width:100%!important;height:100%;\n}\n@media(max-width:720px){\n  .dshp-workspace .dshp-workspace-nav{flex-wrap:wrap;gap:7px;padding:9px;padding-right:max(9px,calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 9px))}\n  .dshp-workspace .dshp-workspace-back{margin-left:auto}\n}\n\n/* Clean console: distinct navigation and a full-width content pane. */\n.dshp-workspace[data-workspace=\"clean\"] .dshp-dock-body{overflow:hidden;container:purge-clean / inline-size}\n.dshp-workspace[data-workspace=\"clean\"] .dshp-root.dshp-clean-workspace{\n  display:grid;grid-template-columns:216px minmax(0,1fr);gap:0;\n  width:100%;height:100%;min-width:0;min-height:0;max-width:none;\n  padding:0;border:0;border-radius:0;overflow:hidden;\n  background:#0c1422!important;color:#e5eefb;\n  --dsw-alias-bg-layer-1:#15243a;--dsw-alias-bg-layer-2:#1c2d44;\n  --dsw-alias-label-primary:#e5eefb;--dsw-alias-label-secondary:#a2b5cf;\n  --dsw-alias-brand-primary:#78b6ff;--dsw-alias-border-l1:#304663;\n  --dshp-paper:#15243a;--dshp-ink:#e5eefb;--dshp-mute:#a2b5cf;\n  --dshp-line:#304663;--dshp-fill:#223d61;\n  --dshp-accent:#78b6ff;--dshp-accent-soft:#223d61;\n  --dshp-hi:#ffffff12;--dshp-glass:none;\n}\n.dshp-clean-nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;\n  padding:22px 12px;background:#0e1a2b;border-right:1px solid #30435d;\n  min-width:0;min-height:0;overflow:auto}\n.dshp-clean-nav-heading{padding:0 10px 14px;margin-bottom:8px;font-size:13px;\n  color:var(--dshp-ink);letter-spacing:normal;font-weight:700;border-bottom:1px solid var(--dshp-line)}\n.dshp-clean-nav-item{display:flex;flex-direction:column;align-items:flex-start;\n  position:relative;flex-shrink:0;min-height:48px;box-sizing:border-box;\n  gap:4px;padding:13px 12px;background:transparent;color:#aabed8;\n  border:1px solid transparent;border-radius:10px;\n  text-align:left;font:inherit;cursor:pointer}\n.dshp-clean-nav-item strong{font-size:13px;color:inherit}\n.dshp-clean-nav-item small{font-size:11px;line-height:1.45;color:#90a8c6}\n.dshp-clean-nav-item:hover{background:#1b3049;color:#f0f6ff}\n.dshp-clean-nav-item[aria-current=\"page\"]{background:#213a58;color:#eaf4ff;\n  border-color:#325782}\n.dshp-clean-nav-item[aria-current=\"page\"]::before{content:\"\";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--dshp-accent)}\n.dshp-clean-nav-item:focus-visible{outline:2px solid #78b6ff;outline-offset:2px}\n.dshp-clean-content{min-width:0;min-height:0;overflow:auto;box-sizing:border-box;\n  padding:24px;display:block}\n.dshp-clean-page-heading{margin:0 0 18px;padding:0 0 14px;\n  border-bottom:1px solid #304663}\n.dshp-clean-page-heading h2{font-size:20px;color:#eaf4ff;margin:0 0 5px}\n.dshp-clean-page-heading p{font-size:12px;color:#a2b5cf;margin:0}\n.dshp-clean-pane{min-width:0}\n.dshp-clean-pane[hidden],.dshp-clean-subpane[hidden]{display:none!important}\n.dshp-clean-workspace .dshp-panel{max-width:none}\n@container purge-clean (max-width:800px){\n  .dshp-workspace[data-workspace=\"clean\"] .dshp-root.dshp-clean-workspace{\n    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}\n  .dshp-clean-nav{flex-direction:row;align-items:center;gap:6px;\n    overflow-x:auto;overflow-y:hidden;padding:8px 12px;border-right:0;\n    border-bottom:1px solid #30435d}\n  .dshp-clean-nav-heading{display:none}\n  .dshp-clean-nav-item{flex:none;padding:9px 12px;min-height:44px}\n  .dshp-clean-nav-item[aria-current=\"page\"]::before{left:8px;right:8px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}\n  .dshp-clean-nav-item small{display:none}\n  .dshp-clean-content{padding:14px}\n}\n\n.dshp-prompt-advanced-content{display:grid;gap:14px;padding-top:12px;min-width:0}\n.dshp-prompt-help{padding:12px 14px;border:1px solid #304663;border-radius:9px;background:#14243a;font-size:12px;line-height:1.6;color:#b5c8df}\n.dshp-prompt-help strong{display:block;color:#e7f1ff;font-size:13px;margin-bottom:5px}\n.dshp-prompt-help p{margin:5px 0}\n.dshp-prompt-examples{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}\n.dshp-prompt-examples span{white-space:normal}\n.dshp-prompt-examples code{color:#c4e3ff;padding:2px 5px;background:#233b57;border-radius:4px}\n.dshp-prompt-environment{border:1px solid #304663;border-radius:9px;background:#14243a;padding:12px;margin-bottom:15px;min-width:0}\n.dshp-prompt-environment h5{margin:0 0 9px;font-size:13px}\n.dshp-prompt-env-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;font-size:12px;word-break:break-word}\n.dshp-prompt-target-picker{display:grid;gap:8px;min-width:0}\n.dshp-prompt-target-options,.dshp-prompt-target-tags{display:flex;flex-wrap:wrap;gap:5px;min-width:0}\n.dshp-prompt-target-options button,.dshp-prompt-target-tags button{border:1px solid #406487;border-radius:7px;background:#1d3857;color:#e3f0ff;padding:5px 8px;font:inherit;max-width:100%;overflow-wrap:anywhere;text-align:left;cursor:pointer}\n.dshp-prompt-target-options button:disabled{opacity:.45;cursor:default}\n.dshp-prompt-target-tags button{background:#285074}\n.dshp-prompt-manual summary{font-size:12px;color:#a9c5e7;cursor:pointer}\n.dshp-prompt-manual textarea{margin-top:8px}\n.dshp-prompt-criteria,.dshp-prompt-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start;min-width:0}\n.dshp-prompt-criteria>label,.dshp-prompt-targets>label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}\n.dshp-prompt-field-note{display:block;font-size:11px;line-height:1.5;color:#9eb5d1;font-weight:400}\n.dshp-prompt-advanced textarea.dshp-area{display:block;flex:none;width:100%;box-sizing:border-box;min-height:68px;max-width:100%;resize:vertical}\n.dshp-prompt-criteria input[type=number]{max-width:100%;width:150px;box-sizing:border-box}\n.dshp-prompt-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start;gap:12px;min-width:0}\n.dshp-prompt-list-card{padding:12px;border:1px solid #304663;border-radius:10px;min-width:0}\n.dshp-prompt-list-card>summary{cursor:pointer;font-weight:600}\n.dshp-prompt-list-switch{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:12px}\n.dshp-prompt-list-card>.dshp-prompt-field-note{margin:6px 0 12px}\n.dshp-workspace-recovery{padding:24px;color:#e5eefb;overflow:auto}\n.dshp-workspace-recovery button{padding:8px 12px;cursor:pointer}\n\n/* Keep optional settings compact while retaining the original form controls. */\n.dshp-prompt-compact-settings{min-width:0;border:1px solid var(--dshp-line);border-radius:9px;padding:10px 12px}\n.dshp-prompt-compact-settings>summary,.dshp-prompt-help-collapsed>summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}\n.dshp-prompt-compact-settings>summary:focus-visible,.dshp-prompt-help-collapsed>summary:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:3px}\n.dshp-prompt-compact-status{display:block;color:var(--dshp-mute);font-weight:400;font-size:12px;margin:5px 0 0 16px}\n.dshp-prompt-compact-settings[open]>.dshp-prompt-model-scope{margin-top:12px}\n.dshp-prompt-help-collapsed[open]>summary{margin-bottom:8px}\n\n.dshp-prompt-choice-list{display:grid;gap:6px;min-width:0}\n.dshp-prompt-choice-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}\n.dshp-prompt-choice-scroll{max-height:220px;overflow:auto;border:1px solid var(--dshp-line);border-radius:8px;min-width:0}\n.dshp-prompt-choice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;min-height:38px;box-sizing:border-box;cursor:pointer;color:var(--dshp-ink)}\n.dshp-prompt-choice-row+.dshp-prompt-choice-row{border-top:1px solid var(--dshp-line)}\n.dshp-prompt-choice-row>span{min-width:0;overflow-wrap:anywhere}\n.dshp-prompt-choice-row>input{flex:none;accent-color:var(--dshp-accent)}\n.dshp-prompt-choice-row:focus-within{outline:2px solid var(--dshp-accent);outline-offset:-2px}\n";
+		const PURGE_WORKSPACE_CSS = "\n/* Native DSH main page, not a floating window. Reuse the real embedded console. */\n.dshp-dock.dshp-workspace[data-maximized=\"1\"]:fullscreen{\n  position:fixed!important;inset:0!important;width:100%!important;height:100%!important;\n  max-width:none!important;max-height:none!important;margin:0!important;\n  border-radius:0!important;overflow:hidden!important;background:#0c1422!important;\n}\n.dshp-dock.dshp-workspace:fullscreen::backdrop{background:#0c1422}\n\n.dshp-dock.dshp-workspace[data-maximized=\"1\"][data-default-full=\"1\"]{\n  /* Default host-wide workspace: hide the Harness sidebar without a user gesture. */\n  position:fixed!important;inset:0!important;z-index:10040!important;\n  width:auto!important;height:auto!important;box-sizing:border-box!important;\n  max-width:none!important;max-height:none!important;margin:0!important;\n  border:0!important;border-radius:0!important;box-shadow:none!important;\n  /* Render exactly like fullscreen instead of blurring the light host behind us. */\n  background:#0c1422!important;color-scheme:dark;\n  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;\n}\n\n/* Portalled workspaces are interactive surfaces, not window drag regions.\n   Electron composes drag rectangles geometrically, ignoring visual z-index. */\nhtml[data-windows-titlebar] .dshp-dock.dshp-workspace[data-default-full=\"1\"],\nhtml[data-windows-titlebar] .dshp-workspace .dshp-workspace-nav,\nhtml[data-windows-titlebar] .dshp-workspace :is(button,input,select,textarea,a,[role=\"button\"]){\n  -webkit-app-region:no-drag;\n}\n/* Windows reserves its top caption row for native drag/menu hit testing.\n   The portalled workspace must start below it, not just paint over it. */\nhtml[data-windows-titlebar]:not([data-fullscreen]) .dshp-dock.dshp-workspace[data-maximized=\"1\"][data-default-full=\"1\"]:not(:fullscreen){\n  top:var(--dsh-windows-titlebar-height,40px)!important;\n}\n.dshp-dock.dshp-workspace[data-maximized=\"1\"]{\n  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;\n  right:auto!important;bottom:auto!important;z-index:1;\n  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;\n  min-width:0!important;min-height:0!important;border:0;border-radius:0;\n  box-shadow:none;overflow:hidden;margin:0;display:flex;flex-direction:column;\n}\n.dshp-workspace .dshp-workspace-nav{\n  display:flex;align-items:center;gap:16px;flex:none;min-height:52px;\n  padding:8px 16px;padding-right:max(16px,calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px));box-sizing:border-box;background:#101c2d;color:#e5eefb;\n  border-bottom:1px solid #30435d;\n}\n/* The native overlay is absent in actual fullscreen. */\nhtml[data-windows-titlebar] .dshp-workspace[data-default-full=\"1\"] .dshp-workspace-nav,\n.dshp-workspace:fullscreen .dshp-workspace-nav{padding-right:16px}\n.dshp-workspace .dshp-workspace-nav strong{font-size:15px;white-space:nowrap}\n.dshp-workspace .dshp-workspace-tabs{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}\n.dshp-workspace .dshp-workspace-tabs button{flex:none}\n.dshp-workspace .dshp-workspace-tabs button,\n.dshp-workspace .dshp-workspace-window,\n.dshp-workspace .dshp-workspace-back,\n.dshp-workspace .dshp-workspace-privacy,\n.dshp-workspace .dshp-workspace-fullscreen{\n  appearance:none;border:1px solid transparent;border-radius:8px;\n  padding:7px 13px;cursor:pointer;font:inherit;font-size:13px;\n  color:#aabed8;background:transparent;white-space:nowrap;\n}\n.dshp-workspace .dshp-workspace-tabs button:hover,\n.dshp-workspace .dshp-workspace-window:hover,\n.dshp-workspace .dshp-workspace-back:hover,\n.dshp-workspace .dshp-workspace-privacy:hover,\n.dshp-workspace .dshp-workspace-fullscreen:hover{background:#1b3049;color:#fff}\n.dshp-workspace .dshp-workspace-nav button:focus-visible{outline:2px solid #78b6ff;outline-offset:-2px}\n.dshp-workspace .dshp-workspace-tabs button[aria-selected=\"true\"]{\n  background:#213a58;border-color:#325782;color:#eaf4ff;font-weight:700;\n}\n.dshp-workspace .dshp-workspace-back{margin-left:auto;border-color:#304663}\n.dshp-workspace .dshp-workspace-privacy{border-color:#365477;color:#d3e5f6;padding:7px 10px}\n.dshp-workspace .dshp-workspace-fullscreen{border-color:#365477}\n.dshp-workspace .dshp-workspace-fullscreen-error{color:#ffcf96;font-size:11px;max-width:250px;overflow-wrap:anywhere}\n.dshp-workspace .dshp-dock-body{\n  display:flex;flex:1;min-width:0;min-height:0;width:100%;height:auto;\n  overflow:hidden;background:transparent;\n}\n.dshp-workspace[data-workspace=\"clean\"] .dshp-dock-body{overflow:auto}\n.dshp-workspace[data-workspace=\"redteam\"] .dshp-dock-body>.rt-dock.rt-embedded{\n  min-width:0;min-height:0;width:100%!important;height:100%;\n}\n@media(max-width:720px){\n  .dshp-workspace .dshp-workspace-nav{flex-wrap:wrap;gap:7px;padding:9px;padding-right:max(9px,calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 9px))}\n  .dshp-workspace .dshp-workspace-back{margin-left:auto}\n}\n\n/* Clean console: distinct navigation and a full-width content pane. */\n.dshp-workspace[data-workspace=\"clean\"] .dshp-dock-body{overflow:hidden;container:purge-clean / inline-size}\n.dshp-workspace[data-workspace=\"clean\"] .dshp-root.dshp-clean-workspace{\n  display:grid;grid-template-columns:216px minmax(0,1fr);gap:0;\n  width:100%;height:100%;min-width:0;min-height:0;max-width:none;\n  padding:0;border:0;border-radius:0;overflow:hidden;\n  background:#0c1422!important;color:#e5eefb;\n  --dsw-alias-bg-layer-1:#15243a;--dsw-alias-bg-layer-2:#1c2d44;\n  --dsw-alias-label-primary:#e5eefb;--dsw-alias-label-secondary:#a2b5cf;\n  --dsw-alias-brand-primary:#78b6ff;--dsw-alias-border-l1:#304663;\n  --dshp-paper:#15243a;--dshp-ink:#e5eefb;--dshp-mute:#a2b5cf;\n  --dshp-line:#304663;--dshp-fill:#223d61;\n  --dshp-accent:#78b6ff;--dshp-accent-soft:#223d61;\n  --dshp-hi:#ffffff12;--dshp-glass:none;\n}\n.dshp-clean-nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;\n  padding:22px 12px;background:#0e1a2b;border-right:1px solid #30435d;\n  min-width:0;min-height:0;overflow:auto}\n.dshp-clean-nav-heading{padding:0 10px 14px;margin-bottom:8px;font-size:13px;\n  color:var(--dshp-ink);letter-spacing:normal;font-weight:700;border-bottom:1px solid var(--dshp-line)}\n.dshp-clean-nav-item{display:flex;flex-direction:column;align-items:flex-start;\n  position:relative;flex-shrink:0;min-height:48px;box-sizing:border-box;\n  gap:4px;padding:13px 12px;background:transparent;color:#aabed8;\n  border:1px solid transparent;border-radius:10px;\n  text-align:left;font:inherit;cursor:pointer}\n.dshp-clean-nav-item strong{font-size:13px;color:inherit}\n.dshp-clean-nav-item small{font-size:11px;line-height:1.45;color:#90a8c6}\n.dshp-clean-nav-item:hover{background:#1b3049;color:#f0f6ff}\n.dshp-clean-nav-item[aria-current=\"page\"]{background:#213a58;color:#eaf4ff;\n  border-color:#325782}\n.dshp-clean-nav-item[aria-current=\"page\"]::before{content:\"\";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--dshp-accent)}\n.dshp-clean-nav-item:focus-visible{outline:2px solid #78b6ff;outline-offset:2px}\n.dshp-clean-content{min-width:0;min-height:0;overflow:auto;box-sizing:border-box;\n  padding:24px;display:block}\n.dshp-clean-page-heading{margin:0 0 18px;padding:0 0 14px;\n  border-bottom:1px solid #304663}\n.dshp-clean-page-heading h2{font-size:20px;color:#eaf4ff;margin:0 0 5px}\n.dshp-clean-page-heading p{font-size:12px;color:#a2b5cf;margin:0}\n.dshp-clean-pane{min-width:0}\n.dshp-clean-pane[hidden],.dshp-clean-subpane[hidden]{display:none!important}\n.dshp-clean-workspace .dshp-panel{max-width:none}\n@container purge-clean (max-width:800px){\n  .dshp-workspace[data-workspace=\"clean\"] .dshp-root.dshp-clean-workspace{\n    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}\n  .dshp-clean-nav{flex-direction:row;align-items:center;gap:6px;\n    overflow-x:auto;overflow-y:hidden;padding:8px 12px;border-right:0;\n    border-bottom:1px solid #30435d}\n  .dshp-clean-nav-heading{display:none}\n  .dshp-clean-nav-item{flex:none;padding:9px 12px;min-height:44px}\n  .dshp-clean-nav-item[aria-current=\"page\"]::before{left:8px;right:8px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}\n  .dshp-clean-nav-item small{display:none}\n  .dshp-clean-content{padding:14px}\n}\n\n.dshp-prompt-advanced-content{display:grid;gap:14px;padding-top:12px;min-width:0}\n.dshp-prompt-help{padding:12px 14px;border:1px solid #304663;border-radius:9px;background:#14243a;font-size:12px;line-height:1.6;color:#b5c8df}\n.dshp-prompt-help strong{display:block;color:#e7f1ff;font-size:13px;margin-bottom:5px}\n.dshp-prompt-help p{margin:5px 0}\n.dshp-prompt-examples{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}\n.dshp-prompt-examples span{white-space:normal}\n.dshp-prompt-examples code{color:#c4e3ff;padding:2px 5px;background:#233b57;border-radius:4px}\n.dshp-prompt-environment{border:1px solid #304663;border-radius:9px;background:#14243a;padding:12px;margin-bottom:15px;min-width:0}\n.dshp-prompt-environment h5{margin:0 0 9px;font-size:13px}\n.dshp-prompt-env-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;font-size:12px;word-break:break-word}\n.dshp-prompt-target-picker{display:grid;gap:8px;min-width:0}\n.dshp-prompt-target-options,.dshp-prompt-target-tags{display:flex;flex-wrap:wrap;gap:5px;min-width:0}\n.dshp-prompt-target-options button,.dshp-prompt-target-tags button{border:1px solid #406487;border-radius:7px;background:#1d3857;color:#e3f0ff;padding:5px 8px;font:inherit;max-width:100%;overflow-wrap:anywhere;text-align:left;cursor:pointer}\n.dshp-prompt-target-options button:disabled{opacity:.45;cursor:default}\n.dshp-prompt-target-tags button{background:#285074}\n.dshp-prompt-manual summary{font-size:12px;color:#a9c5e7;cursor:pointer}\n.dshp-prompt-manual textarea{margin-top:8px}\n.dshp-prompt-criteria,.dshp-prompt-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start;min-width:0}\n.dshp-prompt-criteria>label,.dshp-prompt-targets>label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}\n.dshp-prompt-field-note{display:block;font-size:11px;line-height:1.5;color:#9eb5d1;font-weight:400}\n.dshp-prompt-advanced textarea.dshp-area{display:block;flex:none;width:100%;box-sizing:border-box;min-height:68px;max-width:100%;resize:vertical}\n.dshp-prompt-criteria input[type=number]{max-width:100%;width:150px;box-sizing:border-box}\n.dshp-prompt-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start;gap:12px;min-width:0}\n.dshp-prompt-list-card{padding:12px;border:1px solid #304663;border-radius:10px;min-width:0}\n.dshp-prompt-list-card>summary{cursor:pointer;font-weight:600}\n.dshp-prompt-list-switch{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:12px}\n.dshp-prompt-list-card>.dshp-prompt-field-note{margin:6px 0 12px}\n.dshp-workspace-recovery{padding:24px;color:#e5eefb;overflow:auto}\n.dshp-workspace-recovery button{padding:8px 12px;cursor:pointer}\n\n/* Keep optional settings compact while retaining the original form controls. */\n.dshp-prompt-compact-settings{min-width:0;border:1px solid var(--dshp-line);border-radius:9px;padding:10px 12px}\n.dshp-prompt-compact-settings>summary,.dshp-prompt-help-collapsed>summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}\n.dshp-prompt-compact-settings>summary:focus-visible,.dshp-prompt-help-collapsed>summary:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:3px}\n.dshp-prompt-compact-status{display:block;color:var(--dshp-mute);font-weight:400;font-size:12px;margin:5px 0 0 16px}\n.dshp-prompt-compact-settings[open]>.dshp-prompt-model-scope{margin-top:12px}\n.dshp-prompt-help-collapsed[open]>summary{margin-bottom:8px}\n\n.dshp-prompt-choice-list{display:grid;gap:6px;min-width:0}\n.dshp-prompt-choice-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}\n.dshp-prompt-choice-scroll{max-height:220px;overflow:auto;border:1px solid var(--dshp-line);border-radius:8px;min-width:0}\n.dshp-prompt-choice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;min-height:38px;box-sizing:border-box;cursor:pointer;color:var(--dshp-ink)}\n.dshp-prompt-choice-row+.dshp-prompt-choice-row{border-top:1px solid var(--dshp-line)}\n.dshp-prompt-choice-row>span{min-width:0;overflow-wrap:anywhere}\n.dshp-prompt-choice-row>input{flex:none;accent-color:var(--dshp-accent)}\n.dshp-prompt-choice-row:focus-within{outline:2px solid var(--dshp-accent);outline-offset:-2px}\n";
 		const PURGE_PROMPT_PAGE_CSS = `
 /* Prompt manager: one page, three numbered blocks, one status strip. */
 .dshp-prompt-page{color:var(--dshp-ink);min-width:0}
@@ -31054,6 +33661,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 						onClick: () => { __dshPurgeDrill.setUI({ open: true, tab: "low-impact", focus: null }); showPurgeWorkspace("drill"); }
 					}, privacySummary.label + (temporaryPrivacy ? " · 临时" : "")),
 					h(PurgeThemeControl, { mode: themeMode, t }),
+					h("button", { type: "button", className: "dshp-workspace-window", title: "把当前页放到浮窗里",
+						onClick: () => openPurgeDock(page) }, t("dock.window")),
 					h("button", { type: "button", className: "dshp-workspace-back", onClick: back }, "返回会话"),
 					h("button", { type: "button", className: "dshp-workspace-fullscreen",
 						"aria-pressed": immersive ? "true" : "false", title: "可选系统级全屏，Purge 默认已铺满 Harness 窗口",
@@ -31087,6 +33696,12 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				h("path", { d: "m8.5 12 2.5 2.5 4.5-5" }));
 		}
 
+		/* 浮窗入口：主页芯片 / 页签芯片 / 悬浮提醒的「去处理」点开的都是这扇浮窗（与上游一致）；
+		   左侧栏「Purge 作战台」打开的是原生主工作区。两条路都留着：浮窗适合边聊边看，
+		   主工作区适合整页看，谁替代谁都不对 —— 浮窗曾在切原生页时被整个摘掉。 */
+		function openPurgeDock(tab) {
+			setDock({ open: true, tab: tab === "drill" ? "drill" : "clean", maximized: false, pending: "tab" });
+		}
 		function requestDrill(kind) {
 			const pending = kind || "tab";
 			const openEnv = () => {
@@ -31098,7 +33713,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			};
 			try { if (__dshPurgeDrill && __dshPurgeDrill.setUI) __dshPurgeDrill.setUI({ open: true }); } catch { /* ignore */ }
 			if (pending === "env") openEnv();
-			showPurgeWorkspace("drill");
+			openPurgeDock("drill");
 		}
 
 		function requestDrillEnv() {
@@ -31106,10 +33721,11 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 		}
 
 		function openDockClean() {
-			showPurgeWorkspace("clean");
+			openPurgeDock("clean");
 		}
 		function toggleDock() {
-			openDockClean();
+			if (dockBus.open) setDock({ open: false, maximized: false, pending: "tab" });
+			else openDockClean();
 		}
 
 		const DOCK_GEOM_KEY = "dsh-purge-dock-geom-v4";
@@ -31141,6 +33757,389 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 		}
 		function saveDockGeom(g) {
 			try { window.localStorage.setItem(DOCK_GEOM_KEY, JSON.stringify(g)); } catch { /* ignore */ }
+		}
+
+		/* ------------------------------------------------------------------
+		* 「现在有什么需要我吗」—— 悬浮提醒胶囊（上游 dsh-purge-safe 同名能力）。
+		*
+		* 智能体在等人才是真正值得打断人的事：卡住/失败要人决策，等待验收要人拍板。
+		* 摘掉这条链路后，这类等待只能靠人主动翻面板，等于没有提醒；上游一直有，
+		* 这一版只剩 CSS（.dshp-attn-capsule）没有组件，属于少东西。
+		*
+		* 胶囊默认收成一枚小圆点 + 数字，悬停或键盘聚焦才展开；身体可拖到任意位置，
+		* 位置记在 localStorage。「稍后」按时间到期（普通 10 分钟、卡住/失败 3 分钟），
+		* 不按签名 —— 签名式忽略等于永久静音，人忙完就再也想不起来。
+		* ------------------------------------------------------------------ */
+		const ATTENTION_POLL_MS = 8000;
+		const ATTENTION_POS_KEY = "dsh-purge:attention-pos";
+		const SNOOZE_MS = 10 * 60 * 1000;
+		const SNOOZE_URGENT_MS = 3 * 60 * 1000;
+		let attentionState = { at: 0, items: [], people: 0, gaps: 0, note: "", engagement: null, session: "", listeners: new Set(), timer: 0 };
+		let attentionWarned = false;
+
+		function publishAttention(patch) {
+			attentionState = Object.assign({}, attentionState, patch, { at: Date.now() });
+			for (const fn of Array.from(attentionState.listeners)) {
+				try { fn(attentionState); } catch { /* ignore */ }
+			}
+		}
+		function attentionSnapshot() { return attentionState; }
+
+		/* 后端只认事实（未确认的回报）。阶段名在这里统一成上游口径，
+		两种形状都吃：新版直接给 stage/label，本仓给 status/blocked_reason。 */
+		function attentionStageOf(item) {
+			const stage = String((item && item.stage) || "");
+			if (stage) return stage;
+			const status = String((item && item.status) || "");
+			return status === "waiting" ? "person/answer"
+			: status === "ready" ? "person/review"
+			: status === "blocked" ? "person/blocked"
+			: status === "failed" ? "person/failed"
+			: "working";
+		}
+		function attentionItems(raw) {
+			return (Array.isArray(raw) ? raw : []).map((item) => Object.assign({}, item, {
+						stage: attentionStageOf(item),
+						reason: item.reason || item.blocked_reason || "",
+						label: item.label || item.role || item.session_id,
+					}));
+		}
+		function refreshAttention() {
+			const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
+			const sid = currentSessionId(sessions) || "";
+			const api = __dshPurgeDrill && __dshPurgeDrill.api;
+			if (typeof api !== "function") return Promise.resolve(attentionState);
+			return Promise.resolve(api(sid ? { op: "attention", session: sid } : { op: "attention" }))
+				.then((r) => {
+					if (!r || r.ok === false) {
+						/* 轮询失败不该刷屏，但要能定位：只在第一次记下后端给的原因。 */
+						if (!attentionWarned && r && r.error) {
+							attentionWarned = true;
+							try { console.warn("[dsh-purge] attention poll failed:", r.error); } catch { /* ignore */ }
+						}
+						return attentionState;
+					}
+					const items = attentionItems(r.items);
+					publishAttention({
+						items,
+						people: Number(r.awaiting_person) || items.filter((x) => String(x.stage || "").startsWith("person/")).length,
+						gaps: Number(r.pending_coverage) || 0,
+						note: String(r.note || ""),
+						engagement: r.engagement || null,
+						session: sid,
+					});
+					return attentionState;
+				})
+				.catch(() => attentionState);
+		}
+
+		function startAttentionPolling() {
+			if (attentionState.timer) return;
+			/* 第一拍延后：插件刚挂载时宿主会话可能还没就绪，立刻打接口只会拿到空绑定。 */
+			attentionState.timer = window.setInterval(refreshAttention, ATTENTION_POLL_MS);
+			window.setTimeout(refreshAttention, 1200);
+		}
+		function stopAttentionPolling() {
+			if (attentionState.timer) { window.clearInterval(attentionState.timer); attentionState.timer = 0; }
+		}
+		function useAttention() {
+			const [snap, setSnap] = useState(attentionSnapshot);
+			useEffect(() => {
+					const fn = (next) => setSnap(Object.assign({}, next));
+					attentionState.listeners.add(fn);
+					setSnap(Object.assign({}, attentionState));
+					startAttentionPolling();
+					return () => {
+						attentionState.listeners.delete(fn);
+						if (attentionState.listeners.size === 0) stopAttentionPolling();
+					};
+				}, []);
+			return snap;
+		}
+
+		function attentionStageText(stage) {
+			return ({
+					"person/answer": "等你解答",
+					"person/review": "等你验收",
+					"person/blocked": "卡住了",
+					"person/failed": "失败了",
+					"working": "在跑",
+				})[stage] || "等待";
+		}
+
+		function readAttentionPos() {
+			try {
+				const p = JSON.parse(localStorage.getItem(ATTENTION_POS_KEY) || "null");
+				if (!p || typeof p.x !== "number" || typeof p.y !== "number") return null;
+				if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+				return { x: p.x, y: p.y };
+			} catch { return null; }
+		}
+		function saveAttentionPos(p) {
+			try { localStorage.setItem(ATTENTION_POS_KEY, JSON.stringify(p)); } catch { /* 隐私模式就当没记住 */ }
+		}
+		/** 夹在视口内：换了分辨率/缩放过窗口，旧坐标不能把胶囊甩到屏幕外。 */
+		function clampAttentionPos(p, el) {
+			const w = el ? el.offsetWidth : 80;
+			const h = el ? el.offsetHeight : 32;
+			const vw = window.innerWidth || 1280;
+			const vh = window.innerHeight || 800;
+			return {
+				x: Math.min(Math.max(0, p.x), Math.max(0, vw - w)),
+				y: Math.min(Math.max(0, p.y), Math.max(0, vh - h)),
+			};
+		}
+
+		/**
+		* 「去处理」真正该做的事：把待办整理成一条可以直接发的话塞进输入框。
+		* 面板只让人「看见」，看完还得自己打字描述要主会话干什么；这里直接填好。
+		* 只填不自动发送 —— 自动发出去等于替人做了决定，而这里恰好是要人决定的地方。
+		*/
+		function attentionPrompt(a) {
+			const items = attentionItems((a && a.items) || []).filter((x) => String(x.stage || "").startsWith("person/"));
+			if (!items.length) return "";
+			const lines = items.map((it, i) => {
+					const needs = (it.needs || []).map((n) => (n.kind || "需要") + (n.detail ? "：" + n.detail : "")).join("；");
+					const bits = [attentionStageText(it.stage) + "：" + (it.label || it.session_id)];
+					if (it.reason) bits.push("原因：" + it.reason);
+					if (needs) bits.push("需要：" + needs);
+					if (it.session_id) bits.push("会话：" + it.session_id);
+					return (i + 1) + ". " + bits.join(" ｜ ");
+				});
+			return [
+				"演练台有 " + items.length + " 个智能体在等人" + (a && a.engagement ? "（靶标 " + a.engagement + "）" : "") + "。",
+				"",
+				lines.join("\n"),
+				"",
+				"请先逐条分析：卡在哪一步、缺什么、能不能自己解；需要我决定的单独列出来问我。",
+				"能自己推进的直接派执行智能体接着跑；每条处理完用 redteam_attention action=ack session_id=<该条会话> 摘掉它，处理完再复核一遍队列。",
+			].join("\n");
+		}
+
+		function fillAttentionPrompt(text) {
+			if (!text) return false;
+			const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
+			const sid = currentSessionId(sessions) || "";
+			if (!sid) return false;
+			/* 输入框里已经是这段就别再写一遍：不覆盖用户改过的草稿，也不打断光标与输入法。 */
+			if (String(liveDraft(sid) || "") === text) return false;
+			try {
+				const input = conversationInput(sid);
+				if (input && typeof input.setDraft === "function") {
+					input.setDraft(text);
+					writeDraft(sid, text);
+					return true;
+				}
+			} catch { /* 退回归档通道 */ }
+			try {
+				armComposerFill(sid, text);
+				scheduleComposerFill(sid, text);
+				return true;
+			} catch { return false; }
+		}
+
+		function openAttention() {
+			openPurgeDock("drill");
+			try {
+				if (__dshPurgeDrill && __dshPurgeDrill.setUI) __dshPurgeDrill.setUI({ open: true, tab: "overview" });
+			} catch { /* ignore */ }
+		}
+
+		function handleAttention() {
+			const snapshot = attentionSnapshot();
+			openAttention();
+			const text = attentionPrompt(snapshot);
+			if (text) fillAttentionPrompt(text);
+		}
+		/* 演练台面板里的「填入主会话输入框」按钮走这个钩子 —— 两边是不同的 bundle。 */
+		try { window.__dshPurgeAttentionGo = handleAttention; } catch { /* 无 window 环境 */ }
+
+		/**
+		* 悬浮提醒：默认收成一枚小胶囊（只有警示点和数字），悬停或键盘聚焦才展开成卡片。
+		* 整枚胶囊可以拖到任意位置，位置记在 localStorage 里；不拖就一直是默认的右下角。
+		* 为什么不是一直摊开：右下角常驻一张大卡会压住正文，而「要人」其实是低频事件。
+		*/
+		function AttentionToast() {
+			const a = useAttention();
+			const t = useT();
+			const { theme } = usePurgeTheme();
+			/* snoozeUntil = 提醒恢复的时间戳；0 表示没稍后。 */
+			const [snoozeUntil, setSnoozeUntil] = useState(0);
+			const [pos, setPos] = useState(readAttentionPos);
+			const [dragging, setDragging] = useState(false);
+			/* 刚拖完：指针还压在落点上，这时绝不能展开。不用定时器解除 ——
+			定时器会在指针没动的情况下自己炸开，这正是「拖完突然变大卡」的观感来源。 */
+			const [justDropped, setJustDropped] = useState(false);
+			const capRef = useRef(null);
+			const dragRef = useRef(null);
+			/* 拖完抬手的瞬间浏览器仍会补一次 click，会误触「去处理」。用时间戳挡掉。 */
+			const suppressRef = useRef(0);
+			const people = a.people || 0;
+			const gaps = a.gaps || 0;
+			const urgentNow = (a.items || []).some((x) => x.stage === "person/blocked" || x.stage === "person/failed");
+
+			/* 稍后到点要自己回来：用一个到点触发的重渲染，不靠下一次轮询碰运气。 */
+			useEffect(() => {
+					if (!snoozeUntil) return undefined;
+					const left = snoozeUntil - Date.now();
+					if (left <= 0) { setSnoozeUntil(0); return undefined; }
+					const timer = window.setTimeout(() => setSnoozeUntil(0), left);
+					return () => window.clearTimeout(timer);
+				}, [snoozeUntil]);
+
+			/* 窗口尺寸变了把已有的位置夹回来，不然胶囊会飘到看不见的地方。 */
+			useEffect(() => {
+					const onResize = () => setPos((prev) => (prev ? clampAttentionPos(prev, capRef.current) : prev));
+					window.addEventListener("resize", onResize);
+					return () => window.removeEventListener("resize", onResize);
+				}, []);
+
+			/* 判断指针是否已经离开胶囊：用坐标算而不是靠 pointerleave，
+			释放指针捕获会补一次假的 pointerleave。监听必须挂在 document 上。
+			这个 hook 必须在 people === 0 的 return 之前，否则 hook 数量会跳变。 */
+			useEffect(() => {
+					if (!justDropped) return undefined;
+					const onMove = (e) => {
+						const el = capRef.current;
+						if (!el) { setJustDropped(false); return; }
+						const r = el.getBoundingClientRect();
+						const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+						if (!inside) setJustDropped(false);
+					};
+					document.addEventListener("pointermove", onMove, true);
+					return () => document.removeEventListener("pointermove", onMove, true);
+				}, [justDropped]);
+
+			/* 只因为「有人在等」才打扰；纯覆盖度缺口交给面板/主会话自己推进。 */
+			if (people === 0) return null;
+			/* 「稍后」不是消失，是收成一枚小圆点：仍然在、仍然能悬停展开、点一下照样去处理。 */
+			const quiet = !!(snoozeUntil && Date.now() < snoozeUntil);
+			const items = (a.items || []).filter((x) => String(x.stage || "").startsWith("person/")).slice(0, 3);
+			const rest = people - items.length;
+			const urgent = urgentNow;
+			const snooze = (e) => {
+				try { e && e.currentTarget && e.currentTarget.blur(); } catch { /* 非按钮触发 */ }
+				setSnoozeUntil(Date.now() + (urgent ? SNOOZE_URGENT_MS : SNOOZE_MS));
+			};
+			const restore = (e) => {
+				try { e && e.currentTarget && e.currentTarget.blur(); } catch { /* 非按钮触发 */ }
+				setSnoozeUntil(0);
+			};
+			const go = () => {
+				if (Date.now() - suppressRef.current < 300) return;
+				handleAttention();
+			};
+
+			const onHeadDown = (e) => {
+				if (e.button !== 0 && e.button !== undefined) return;
+				const el = capRef.current;
+				if (!el) return;
+				const r = el.getBoundingClientRect();
+				dragRef.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, last: { x: r.left, y: r.top } };
+				/* 从 right/bottom 定位切到 left/top 定位：先写回当前真实坐标，否则会跳一下 */
+				el.style.left = r.left + "px";
+				el.style.top = r.top + "px";
+				el.style.right = "auto";
+				el.style.bottom = "auto";
+				setPos({ x: r.left, y: r.top });
+				setDragging(true);
+				setJustDropped(false);
+				const handle = e.currentTarget;
+				try { handle.setPointerCapture(e.pointerId); } catch { /* 旧引擎 */ }
+			};
+
+			const onHeadMove = (e) => {
+				const d = dragRef.current;
+				if (!d) return;
+				const el = capRef.current;
+				if (!el) return;
+				const next = clampAttentionPos({ x: e.clientX - d.dx, y: e.clientY - d.dy }, el);
+				if (Math.abs(next.x - d.last.x) > 2 || Math.abs(next.y - d.last.y) > 2) d.moved = true;
+				d.last = next;
+				/* 拖拽期间直接写 style，不走 setState：每帧 setState 会整组件重渲染 + 触发过渡。 */
+				el.style.left = next.x + "px";
+				el.style.top = next.y + "px";
+				e.preventDefault();
+			};
+
+			const onHeadUp = (e) => {
+				const d = dragRef.current;
+				if (!d) return;
+				dragRef.current = null;
+				setDragging(false);
+				if (d.moved) {
+					setPos(d.last);
+					saveAttentionPos(d.last);
+					suppressRef.current = Date.now();
+					setJustDropped(true);
+					/* 按下时按钮拿到了焦点，focus-within 会一直为真 —— 胶囊会卡在展开态。 */
+					try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch { /* ignore */ }
+				}
+				try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* 已释放 */ }
+			};
+
+			/* 位置来源：拖拽中用 dragRef 的实时值，保证这一帧即使被外部状态重渲染
+			（每 8 秒的 attention 轮询就会重渲染一次）也不会把胶囊弹回起点。 */
+			const live = (dragging && dragRef.current && dragRef.current.last) || pos;
+			const style = live ? { left: live.x, top: live.y, right: "auto", bottom: "auto" } : undefined;
+
+			const capsule = h("div", {
+					ref: capRef,
+					className: "dshp-attn-capsule"
+					+ (urgent ? " is-urgent" : "")
+					+ (quiet ? " is-quiet" : "")
+					+ (dragging ? " is-dragging" : "")
+					+ (justDropped ? " no-expand" : ""),
+					style: style,
+					role: "status", "aria-live": "polite",
+				},
+				h("div", {
+						className: "dshp-attn-capsule-head",
+						title: t("attn.toast.drag"),
+						onPointerDown: onHeadDown,
+						onPointerMove: onHeadMove,
+						onPointerUp: onHeadUp,
+						onPointerCancel: onHeadUp,
+					},
+					h("button", {
+							type: "button", className: "dshp-attn-capsule-trigger",
+							title: t("attn.toast.title") + " · " + t("attn.toast.go"),
+							onClick: go,
+						},
+						h("span", { className: "dshp-attn-capsule-dot", "aria-hidden": "true" }),
+						h("b", { className: "dshp-attn-capsule-title" }, t("attn.toast.title")),
+						h("span", { className: "dshp-attn-capsule-count" }, String(people))),
+					h("button", {
+							type: "button", className: "dshp-attn-capsule-x",
+							title: quiet ? t("attn.toast.restore") : t("attn.toast.later"),
+							"aria-label": quiet ? t("attn.toast.restore") : t("attn.toast.later"),
+							/* 收起成小圆点后，× 变成了「恢复」：否则没有任何入口把提醒叫回来。 */
+							onClick: quiet ? restore : snooze,
+						}, "×")),
+				h("div", { className: "dshp-attn-capsule-body" },
+					h("div", { className: "dshp-attn-capsule-list" }, items.map((it) =>
+							h("div", { key: it.session_id, className: "dshp-attn-capsule-row" },
+								h("span", { className: "dshp-attn-capsule-stage" }, attentionStageText(it.stage)),
+								h("div", { className: "dshp-attn-capsule-main" },
+									h("div", { className: "dshp-attn-capsule-who" }, it.label || it.role || it.session_id),
+									it.reason ? h("div", { className: "dshp-attn-capsule-reason" }, it.reason) : null,
+									(it.needs && it.needs.length)
+									? h("div", { className: "dshp-attn-capsule-needs" }, it.needs.map((n, i) =>
+											h("span", { key: "n" + i, className: "dshp-attn-capsule-need" }, (n.kind || "需要") + (n.detail ? "：" + n.detail : ""))))
+									: null)))),
+					rest > 0 ? h("div", { className: "dshp-attn-capsule-rest" }, t("attn.toast.rest").replace("{n}", String(rest))) : null,
+					gaps > 0 ? h("div", { className: "dshp-attn-capsule-rest" }, t("attn.toast.gaps").replace("{n}", String(gaps))) : null,
+					h("div", { className: "dshp-attn-capsule-foot" },
+						h("button", { type: "button", className: "dshp-attn-capsule-go", onClick: handleAttention }, t("attn.toast.go")),
+						h("button", { type: "button", className: "dshp-attn-capsule-later", onClick: quiet ? restore : snooze }, quiet ? t("attn.toast.restore") : t("attn.toast.later")))));
+			const portalHost = h("div", { className: "dshp-root dshp-attn-portal", "data-theme": theme }, capsule);
+			try {
+				const rd = require("react-dom");
+				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) {
+					return rd.createPortal(portalHost, document.body);
+				}
+			} catch { /* host 可能没暴露 react-dom */ }
+			return portalHost;
 		}
 		function useDockGeometry() {
 			const [{ preferred, edited }, setPreference] = useState(() => ({ preferred: loadDockGeom(), edited: false }));
@@ -31654,9 +34653,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					h("b", null, "dsh-purge"),
 					h("span", { style: { flex: 1 } }),
 					h(PurgeThemeControl, { mode: themeMode, t }),
-					h("button", { type: "button", title: "在当前窗口最大化或还原",
-							onClick: () => setDock({ maximized: !st.maximized }) }, st.maximized ? "还原窗口" : "最大化"),
-					h("button", { type: "button", onClick: () => setDock({ open: false, tab: "clean", pending: "tab" }) }, t("dock.close")),
+					purgeHasNativePanel ? h("button", { type: "button", title: "在原生主工作区里打开同一页",
+						onClick: () => showPurgeWorkspace(st.tab) }, t("dock.page")) : null,
+					/* 浮层宿主（DSH Go 等）里没有别处可重新打开：留着「收起」就是把人关进一块空白，
+			   留着「最大化/还原」也只是把铺满的容器缩成小窗。这两枚只在有原生主工作区时给。 */
+					purgeHasNativePanel ? h("button", { type: "button", title: "在当前窗口最大化或还原",
+							onClick: () => setDock({ maximized: !st.maximized }) }, st.maximized ? "还原窗口" : "最大化") : null,
+					purgeHasNativePanel ? h("button", { type: "button", onClick: () => setDock({ open: false, tab: "clean", pending: "tab" }) }, t("dock.close")) : null,
 				),
 				h("div", { className: "dshp-dock-tabs", role: "tablist" },
 					h("button", {
@@ -31681,17 +34684,17 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 				h("div", { className: "dshp-dock-resize", title: "Drag to resize", onMouseDown: startResize }),
 			);
 			let portal = null;
-			let authPortal = null;
 			try {
 				const rd = require("react-dom");
 				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) {
 					portal = rd.createPortal(panel, document.body);
-					}
+				}
 			} catch { /* host 可能没暴露 react-dom */ }
-			return h(react.Fragment, null,
-				portal || panel,
-				authPortal || authNode,
-			);
+			/* 授权门在 df6a093d 里删掉了，但这里曾残留两个授权节点的引用：
+			   每次渲染都抛 ReferenceError，整个 shell.overlay 槽位直接崩掉 ——
+			   芯片、启动器、浮窗、胶囊因此一个都挂不上。渲染路径里不许有
+			   指向已删除组件的自由变量。 */
+			return portal || panel;
 		}
 
 		function isAutoPushedFlexChild(el) {
@@ -31844,52 +34847,77 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			return null;
 		}
 
-		/** 挂在「对话 / 轨迹 / 上下文」这一排，紧挨上下文。 */
+		/**
+		 * 挂在「对话 / 轨迹 / …」这一排，紧挨最后一个页签。
+		 *
+		 * 不能再把节点塞进宿主那一排里：它是 React 按 visibleTabs.map() 渲染的，
+		 * 每次流式重渲染都会把不认识的子节点删掉（我们这边再插回去，下一帧又被删），
+		 * 表现就是「上面那一排里始终没有 dsh-purge」。改成 body 上的 fixed 宿主，
+		 * 只按页签矩形定位 —— 完全不碰宿主的 React 树（同 RewindDockMount 的做法）。
+		 */
 		function TabRowPurgeMount() {
 			const t = useT();
 			const st = useDock();
 			const [host, setHost] = useState(null);
 			useEffect(() => {
+				if (typeof document === "undefined" || !document.body) return undefined;
 				let dead = false;
+				let timer = 0;
 				let warnedMiss = false;
-				const ensure = () => {
-					if (dead || typeof document === "undefined") return;
-					/* 多路挂点兜底:data-* 优先,ARIA / class 子串兜底 */
-					/* The tab row may be labelled in the host locale; match either language. */
+				const el = document.createElement("div");
+				el.setAttribute("data-dsh-purge-tab-host", "");
+				el.setAttribute("data-testid", "dsh-purge-tab-chip");
+				el.style.cssText = "position:fixed;z-index:2147482600;display:none;left:0;top:0;";
+				document.body.appendChild(el);
+				setHost(el);
+				const findRow = () => {
 					const zhConversationTab = String.fromCharCode(0x5bf9, 0x8bdd);
-					const row =
-						document.querySelector("[data-conversation-tabs]") ||
+					return document.querySelector("[data-conversation-tabs]") ||
 						document.querySelector("[data-conversation-tabrow]") ||
 						document.querySelector("[role='tablist'][aria-label*='" + zhConversationTab + "'], [role='tablist'][aria-label*='Conversation' i]") ||
 						document.querySelector("[class*='conversation' i][class*='tab' i][class*='row' i]");
+				};
+				const place = () => {
+					if (dead || !el.isConnected) return;
+					const row = findRow();
 					if (!row) {
+						el.style.display = "none";
 						if (!warnedMiss) {
 							warnedMiss = true;
 							try { console.warn("[dsh-purge] TabRowPurgeMount: tab row anchor missing"); } catch { /* ignore */ }
 						}
-						setHost((prev) => (prev ? null : prev));
 						return;
 					}
 					warnedMiss = false;
-					let el = row.querySelector(":scope > .dshp-tab-chip");
-					if (!el) {
-						el = document.createElement("div");
-						el.className = "dshp-tab-chip";
-						el.setAttribute("data-testid", "dsh-purge-tab-chip");
-					}
-					placeTabChip(row, el);
-					setHost((prev) => (prev === el ? prev : el));
+					const tabs = row.querySelectorAll(":scope > [role='tab']");
+					const anchor = tabs.length ? tabs[tabs.length - 1] : row;
+					const r = anchor.getBoundingClientRect();
+					if (!(r.width > 0) || !(r.height > 0)) { el.style.display = "none"; return; }
+					el.style.display = "block";
+					el.style.left = Math.round(r.right + 8) + "px";
+					el.style.top = Math.round(r.top + Math.max(0, (r.height - (el.offsetHeight || 24)) / 2)) + "px";
 				};
-				ensure();
-				const obs = typeof MutationObserver !== "undefined"
-					? new MutationObserver(() => ensure())
-					: null;
-				if (obs) obs.observe(document.body, { childList: true, subtree: true });
-				const iv = setInterval(ensure, 1000);
+				const kick = () => {
+					if (dead || timer) return;
+					timer = window.setTimeout(() => { timer = 0; place(); }, 120);
+				};
+				place();
+				const iv = window.setInterval(place, 800);
+				window.addEventListener("resize", place);
+				window.addEventListener("scroll", place, true);
+				let obs = null;
+				try {
+					obs = new MutationObserver(kick);
+					obs.observe(document.body, { childList: true, subtree: true });
+				} catch { /* 没有 MutationObserver 就只靠轮询 */ }
 				return () => {
 					dead = true;
+					window.clearInterval(iv);
+					if (timer) window.clearTimeout(timer);
+					window.removeEventListener("resize", place);
+					window.removeEventListener("scroll", place, true);
 					if (obs) obs.disconnect();
-					clearInterval(iv);
+					try { el.remove(); } catch { /* ignore */ }
 				};
 			}, []);
 			if (!host) return null;
@@ -31905,7 +34933,6 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			} catch { /* host 可能没暴露 react-dom */ }
 			return null;
 		}
-
 
 		/* #208：undo 按钮不再注册进 conversation.input.right。
 		   Android WebView 切后台返回时，宿主 composer 的 React 子树只要在提交阶段抛一次，
@@ -32377,16 +35404,57 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
 		function apply(ctx) {
 			purgeWorkspaceCtx = ctx;
-			if (typeof ctx.inject === "function") {
-				ctx.inject(["uiWorkspace", "workspaces", "sessions"], installPurgeReportNavigation);
+			purgeHasNativePanel = hostHasNativePanel();
+			/* 浮窗/浮层入口最先注册：它是这个插件唯一"随时可见"的入口，任何后面的
+			   可选服务（locale / 事件桥 / 原生主工作区）缺失都不该把它一起带走。
+			   —— 侧栏「Purge 作战台」还在、页签排里却没有 dsh-purge，就是这一条被前面的
+			   ctx.locale / ctx.effect 抛错打断造成的。 */
+			try {
+				ctx.slots.inject("shell.overlay", () => ctx.slots.register({
+					name: "shell.overlay",
+					id: "dsh-purge-dock",
+					order: 50,
+				}, () => h(react.Fragment, null, h(AttentionToast), h(PurgeLauncher), h(PurgeDock), h(HeroNewSessionMount), h(TabRowPurgeMount), h(EnvAdaptSendGate), h(RewindDockMount))));
+			} catch (error) {
+				try { console.warn("[dsh-purge] overlay slot skipped:", error); } catch { /* ignore */ }
 			}
-			if (typeof ctx.inject === "function") ctx.inject(["commandUi", "sessions", "remote", "remote.commands"], installTargetBindingPicker);
-			ctx.slots.inject("main", () => ctx.slots.register({
-				name: "main", key: PURGE_PANEL_ID, label: "Purge 工作区",
-			}, PurgeWorkspacePage));
-			ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
-				name: "sidebar.panellist", id: PURGE_PANEL_ID, order: 6, label: "Purge 作战台",
-			}, PurgeWorkspaceIcon));
+			/* 没有原生主工作区的宿主（DSH Go 的聊天页浮层、旧宿主）：浮层里没有任何入口芯片，
+			   不主动铺开就只剩一块空白。这里直接铺满，行为与上游「点开就是完整界面」一致。 */
+			if (!purgeHasNativePanel) {
+				try { setDock({ open: true, maximized: true, tab: "clean" }); } catch { /* ignore */ }
+			}
+			/* 词典：拿不到 locale 服务就退回内置字典，界面不该因为缺翻译而整块消失。 */
+			try {
+				ctx.effect(() => ctx.locale.register(NS, { zh, en }), "dsh-purge: dictionaries");
+				translate = ctx.locale.bind(NS);
+			} catch (error) {
+				translate = (key) => (zh && zh[key]) || (en && en[key]) || key;
+				try { console.warn("[dsh-purge] locale skipped:", error); } catch { /* ignore */ }
+			}
+			try {
+				if (typeof ctx.inject === "function") {
+					ctx.inject(["uiWorkspace", "workspaces", "sessions"], installPurgeReportNavigation);
+				}
+			} catch (error) {
+				try { console.warn("[dsh-purge] report navigation skipped:", error); } catch { /* ignore */ }
+			}
+			try {
+				if (typeof ctx.inject === "function") ctx.inject(["commandUi", "sessions", "remote", "remote.commands"], installTargetBindingPicker);
+			} catch (error) {
+				try { console.warn("[dsh-purge] target picker skipped:", error); } catch { /* ignore */ }
+			}
+			/* 这两个是桌面 DSH 的原生主工作区槽位。DSH Go 的聊天页浮层、以及没装 UI 的
+			   老宿主没有它们：注册失败不能连累别的东西。 */
+			try {
+				ctx.slots.inject("main", () => ctx.slots.register({
+					name: "main", key: PURGE_PANEL_ID, label: "Purge 工作区",
+				}, PurgeWorkspacePage));
+				ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
+					name: "sidebar.panellist", id: PURGE_PANEL_ID, order: 6, label: "Purge 作战台",
+				}, PurgeWorkspaceIcon));
+			} catch (error) {
+				try { console.warn("[dsh-purge] native workspace slots skipped:", error); } catch { /* ignore */ }
+			}
 			/* 输入框增强按钮：对齐上游用 conversation.input.right（提交按钮前的紧凑控件位，
 			   kind:list / scope:session），order 30 与上游一致：排在撤销（20）之后。
 			   宿主给该槽位传的 props 只有 sessionId，草稿读写都在组件内走会话侧通道。 */
@@ -32400,20 +35468,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			} catch (error) {
 				try { console.warn("[dsh-purge] prompt enhance slot skipped:", error); } catch { /* ignore */ }
 			}
-			if (ctx.uiConversation && ctx.uiConversation.events && typeof ctx.uiConversation.events.register === "function") {
-				ctx.uiConversation.events.register(purgeCommandInputDefinition);
-				ctx.slots.inject("conversation.chat.node", () => ctx.slots.register({
-					name: "conversation.chat.node", key: "dsh-purge-command-input",
-				}, PurgeCommandInputView));
+			try {
+				if (ctx.uiConversation && ctx.uiConversation.events && typeof ctx.uiConversation.events.register === "function") {
+					ctx.uiConversation.events.register(purgeCommandInputDefinition);
+					ctx.slots.inject("conversation.chat.node", () => ctx.slots.register({
+						name: "conversation.chat.node", key: "dsh-purge-command-input",
+					}, PurgeCommandInputView));
+				}
+			} catch (error) {
+				try { console.warn("[dsh-purge] command input skipped:", error); } catch { /* ignore */ }
 			}
-			ctx.effect(() => ctx.locale.register(NS, { zh, en }), "dsh-purge: dictionaries");
-			const t = ctx.locale.bind(NS);
-			translate = t;
-			ctx.slots.inject("shell.overlay", () => ctx.slots.register({
-				name: "shell.overlay",
-				id: "dsh-purge-dock",
-				order: 50,
-			}, () => h(react.Fragment, null, h(PurgeDock), h(HeroNewSessionMount), h(TabRowPurgeMount), h(EnvAdaptSendGate), h(RewindDockMount))));
 			try {
 				if (typeof ctx.inject === "function") {
 					ctx.inject(["sessions", "uiWorkspace", "workspaces", "conversation"], (host) => installRewindUi(host));

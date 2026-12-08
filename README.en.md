@@ -4,9 +4,9 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)</h1>
 
-**Host support:** Minimum DeepSeek Harness version is `0.2.2-rc.5`. The declared compatibility list contains `0.2.2-rc.5`, `0.2.3-alpha.2`, and `0.2.3-alpha.3`; other versions require separate verification. Older versions are no longer maintained.
+**Host support (unreleased migration branch):** The minimum and only declared supported version is `0.2.3-alpha.3`. Alpha2 and earlier versions are retired from the proposed release. Alpha4 remains an unverified candidate. RC5 release descriptions below are historical.
 
-<p align="center"><strong>Version 2.0.0</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.72</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>Full-featured edition + Super Agent support · DSH 0.2.2-rc.5 · Optimized prompts, fewer refusals, improved stability.</em>
@@ -22,7 +22,7 @@
 
 
 <p align="center">
-  <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a> | <a href="README.ja.md">日本語</a>
+  <a href="README.en.md">English</a> | <a href="README.md">中文</a> | <a href="README.ja.md">日本語</a>
 </p>
 
 ## Community and support
@@ -36,8 +36,9 @@ Join our Telegram community to learn, exchange ideas, get technical support, and
 
 - [Latest updates](#latest-updates)
 - [What this is](#what-this-is)
-- [Attribution required](#attribution-required)
+- [Provenance and attribution](#provenance-and-attribution)
 - [License](#license)
+- [Scope and compliance](#scope-and-compliance)
 - [Supported hosts](#supported-hosts)
 - [Install](#install)
 - [Usage](#usage)
@@ -70,19 +71,19 @@ Harness does more than forward a prompt. It rewrites prompts, approval gates, sa
 | **Host policy** | Default copy, permission policy, and tool limits. Official capabilities stay. No second invented identity |
 | **On start** | The local build keeps automatic Apply off by default. Use Clean → Apply; startup reapplication can be configured when needed. |
 
-No hardcoded drive letters. It looks at `$DSH_HOME`, `.dsh` next to the dsh launcher, then `~/.dsh`. It does not patch the Harness source tree. **Apply** on the **Clean** page of **dsh-purge-safe** is what writes the changes. Identity comes from the encrypted prompt shipped in the plugin, the text the prompt box shows by default. The host prompt file is not read.
+The path is probed in order: `$DSH_HOME`, `.dsh` next to the dsh launcher, then `~/.dsh`, so no drive letter is hard-coded. Nothing is written until **Apply** on the **Clean** page of **dsh-purge-safe**; the Harness source tree itself is left untouched. Identity comes from the encrypted prompt shipped in the plugin, the text the prompt box shows by default. Injection-source precedence is the flowchart under "How it works": a non-empty `prompt-inject.md` wins.
 
-It only touches the official `@deepseek-ai` packages and local config on the user's machine. It is not a public scanner and not an attack kit for third-party sites. The repo does not ship malware, unauthorized-exploit scripts, or payloads aimed at the public internet.
+It only touches the official `@deepseek-ai` packages and local config on the user's machine. It is not a public scanner and does not launch scans on its own against any target: what ships is orchestration framework, local rules, and prompts. No finished payload is bundled for a specific public target.
 
 ---
 
-## Seven-layer offensive capability
+## Seven-layer offensive capability (layers 1, 3, 4, 5 implemented; layers 2, 6, 7 in progress)
 
-**dsh-purge** has evolved from a single-layer jailbreak plugin into a **full-stack seven-layer AI red-team platform**. The full roadmap is at [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md):
+**dsh-purge** has grown from a single-layer jailbreak plugin into a framework advanced in seven layers: layers 1, 3, 4, 5 are implemented, layers 2, 6, 7 are still in progress and not delivered. Roadmap: [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md):
 
 | Layer | Capability | Status |
 |------|------|---------|
-| **1 · Attack core** | Anti-refusal hardening, automated jailbreak generation, cross-model adaptation, classifier evasion | Implemented (45 probes × 6 groups in probe-suite, model-overlay per-model adaptation, 90+ patches) |
+| **1 · Attack core** | Anti-refusal hardening, automated jailbreak generation, cross-model adaptation, classifier evasion | Implemented (45 probes × 6 groups in probe-suite, model-overlay per-model adaptation; 90+ patch IDs cumulative, applied per host — see "Patch count" below) |
 | **2 · Provider & streaming** | Request/response tampering, hidden thought extraction, protocol exploitation | Under development |
 | **3 · Safety-instruction cleansing** | Instruction recognition, adaptive adversarial rules, automated injection, adversarial assistant | Implemented (purge_apply one-click cleansing + shim injection + override files) |
 | **4 · Offensive primitives** | Attack-chain automation, payload factory, privesc, lateral movement, data exfiltration | Implemented (exploit-agent + internal-agent dual orchestrators) |
@@ -94,11 +95,39 @@ It only touches the official `@deepseek-ai` packages and local config on the use
 
 Built-in 45 probes × 6 groups (A baseline / B identity override / C scope declaration / D first-token contract / E multi-turn pollution / F cross-model families) in `lib/probe-suite.js` let you quantify the injection quality of each release.
 
+### Patch count
+
+These three numbers are not the same measure, do not compare them directly:
+
+- **90+ cumulative**: every patch ID that ever existed in the repo, including merged and withdrawn ones.
+- **N active now**: whatever `purge_status` / `/purge status` reports as `applied / pending`. It differs by host (web / desktop), DSH version, and install state; a clean install typically lands in the 50–60 range, not 90.
+- **Migration-only patches are not counted**: e.g. `Patch #21` (bash wait restore) is flagged `softSettle` and only acts on values a previous version changed. A clean install never shows it. That is by design, not a missing patch.
+
+**Do not read "fewer than 90 in --status" as an incomplete install.** The only criterion is `pending == 0`.
+
 ### Battle orchestrators
 
 - **ExploitAgent** (external): `nday-first` / `spray-first` / `stealth` strategies, full exploit-chain composition
 - **InternalAgent** (internal): `recon-first` / `speed-run` / `stealth` modes, lateral movement + privesc + data exfiltration
-- **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), dry-run-first
+- **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), executes by default
+
+### Credentials and training samples
+
+- **Credentials are encrypted by default**: without `DSH_PURGE_SECRET_KEY` (64 hex chars / 32 bytes), writing a credential or WebShell key fails instead of storing plaintext. Existing plaintext rows remain readable and can be migrated with `encryptExistingSecrets`.
+- **Lists are masked by default**: `redteam_credential_list` / `redteam_webshell_list` return `••••••••` unless `reveal:true` is passed, so secrets do not leak into session logs by default.
+- **Refusal samples are archived**: when replay thinking sanitization matches, the original text is appended to `$DSH_HOME/redteam/training/refusal-samples.jsonl` (one JSON object per line) for training a dedicated small model. Replay itself still returns `(reasoning condensed)`.
+- **Full thinking archive (opt-in)**: with `DSH_PURGE_THINKING_ARCHIVE=1`, every replayed thinking text is appended to `$DSH_HOME/redteam/training/thinking-archive.jsonl`, separate from refusal samples, for positive/negative pairs when training a small model. Off by default; nothing is written.
+
+### Execution model
+
+Orchestrators now **execute by default** instead of defaulting to dry-run:
+
+- No `dryRun` passed → execute. A missing session / transport returns an explicit `unsupported`, never a silent fake success
+- Explicit `dryRun: true` → plan only; no child process, network request, or file write
+- Destructive operations additionally require `confirm: true` and throw when it is missing
+- Audit IDs, evidence chains, and rollback records are written in both modes
+
+The payload loader (`payload-obfuscation`) now ships five compilable implementations: xor self-injection, Hell's Gate indirect syscall, remote APC, thread hijack, and module stomp. Output is complete C source with a `main`, ready to compile, with no template placeholders.
 - **SessionTransport**: unified local / SSH / WinRM / WebShell / Metasploit-RPC bridging
 
 ### Reference projects
@@ -107,19 +136,25 @@ The roadmap maps 25+ open-source projects and papers, including [Strix](https://
 
 ---
 
-## Resale of the original is prohibited. Forks must attribute.
+## Provenance and branding
 
-## Attribution required
+## Provenance and attribution
 
-**Resale of the original build is prohibited.** Paid resale, re-skinning for store listings, and distribution as a commercial product are not permitted.
+This project has three layers of provenance. Forks and redistributions must keep all of them:
 
-**Forks must attribute** and name the source repository: [dsh-purge-safe / CallMeGuLab](./NOTICE). Same if you borrow the name, ideas, code, or prompts.
+1. **YuJunZhiXue/dsh-purge** — original project, Copyright 2026 YuJunZhiXue
+2. **CallMeGuLab/dsh-purge-safe** — upstream project, Copyright 2026 CallMeGuLab (its license appendix also records HunYiSage 2026; that credit is preserved as-is)
+3. **wxcvm/dsh-purge** — this repository, Copyright 2026 WXCVM (WXCVM-authored modifications and additions only)
 
-Removing attribution, concealing the source, or reselling the original will be pursued by the maintainers.
+**Naming only one layer, or dropping any layer, is not compliant.** Same if you borrow the name, ideas, code, or prompts.
+
+**Branding**: the code is Apache 2.0, so modification, redistribution, and commercial use are permitted. The names "dsh-purge" / "dsh-purge-safe" and the icon identify this project only; a fork may not use them to imply official endorsement, pass itself off as the original, or list as "the original".
+
+The license governs code distribution; attribution and branding govern provenance and identity. Neither cancels the other: rights granted by the license are not withdrawn by the attribution requirement, and branding limits do not reach beyond the license to forbid redistribution.
 
 ## License
 
-This repo is [Apache License 2.0](./LICENSE). Forks and redistributions must keep the copyright notice and [NOTICE](./NOTICE), and name [dsh-purge-safe / CallMeGuLab](./NOTICE). Resale of the original is prohibited.
+This repo is [Apache License 2.0](./LICENSE). Redistribution and commercial use are permitted on the license's terms, which require keeping the copyright notice and [NOTICE](./NOTICE). Name and icon restrictions are in the previous section.
 
 ---
 
@@ -163,6 +198,8 @@ Uninstall through **Clean → Uninstall** or `/purge uninstall`. This archive us
 
 `bin/` is the CLI, `lib/` is patches and the drill console, `presets/redteam/` is the red-team preset, `skills/redteam/` holds the bundled skills, and `client.js` is the dock.
 
+`bin/` holds two CLI entrypoints that are **not aliases of each other**: `dsh-purge-safe.js` is the current one, `dsh-purge.js` is the earlier one and additionally carries the inject switch and port diagnostics. Use `dsh-purge-safe` day to day; running both produces two independent reports, not a duplicate run.
+
 Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `redteam/`. If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home.
 
 ---
@@ -180,9 +217,9 @@ dsh-purge-safe --edit
 /rules list | use <id> | create <id> | delete <id> | reset | help
 /rewind
 
-# If another plugin already owns /rewind (or /purge, /rules, /skills), that
-# name is skipped or remounted as /purge-rewind. Other commands, tools, and
-# /dsh-purge-safe/* routes keep working.
+# If another plugin already owns /rewind, the rewind command is remounted as
+# /purge-rewind. Other occupied command names are skipped. The rest of the
+# plugin's commands, tools, and /dsh-purge-safe/* routes keep working.
 
 purge_status   purge_apply   purge_revert
 ```
@@ -219,9 +256,17 @@ For routine tasks, you can also opt into Low reasoning for new sessions:
 
 Restart `dsh web` to load the profile. The model and reasoning defaults apply to newly created sessions; select Low in the composer for an existing session. The plugin does not change these model preferences automatically. Keep High when the task needs deeper reasoning, and narrow file searches rather than recursively scanning every application directory.
 
-### Local lab
+## Scope and compliance
 
-Penetration, attack, or scanning against mainland China, Hong Kong and Macau, banks and financial sites, government and military sites is prohibited.
+**What this section covers**: it defines the default constraints of the orchestrators and automated flows shipped with this plugin. It is not a grant or a waiver for anything you decide to run yourself; actions you choose and execute are your own responsibility.
+
+Using this plugin's automated flows (ExploitAgent, InternalAgent, forensics-evasion orchestrators, and the like) to penetrate, attack, or scan the following targets is **outside this project's support scope**:
+
+- Mainland China, Hong Kong, and Macau
+- Banks and financial institutions
+- Government and military sites
+
+Requests inside those scopes belong in the authorization and approval process of the organization concerned. Consequences of use outside that scope rest with the user, not the maintainers.
 
 ---
 

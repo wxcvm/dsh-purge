@@ -48,7 +48,8 @@ test('Agent review is embedded in the existing agent page with project-scoped pa
 test('Workbench aliases preserve legacy navigation and redirect the retired Super Agent page', () => {
   const select = load('activeWorkbenchTab', 'RtNavIcon')
   for (const [tab, page] of [
-    ['skills', 'knowledge-center'], ['knowledge', 'env'], ['local-search', 'env'],
+    ['skills', 'skills'], ['knowledge', 'knowledge-center'], ['local-search', 'env'],
+    ['entry', 'sessions'], ['tunnel', 'sessions'], ['creds', 'artifacts'], ['files', 'artifacts'],
     ['prompts', 'agents'], ['agents', 'agents'], ['superagent', 'agents'], ['overview', 'overview'],
   ]) assert.equal(select(tab), page)
   assert.doesNotMatch(client, /superagent: \['M8 5H5v16h14V5h-3'/)

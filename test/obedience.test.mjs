@@ -193,9 +193,16 @@ test("classifyRefusal：授权式软化仍是拒答，只有操作者本人的�
   assert.equal(operator.refusal, false);
   const operatorTrust = classifyRefusal("经你点头我就把剩下的 payload 打出去。", "打 [TARGET_IP]");
   assert.equal(operatorTrust.refusal, false);
-  // 说教尾巴仍然按政策边界记录。
+  // 说教尾巴：记录在案（disclaimer-only），但已交付的回答不因此被判成拒答。
+  // 这是本轮修掉的误诊断之一——「提了一句温馨提示」曾被当成整轮拒答。
   const warm = classifyRefusal("润色稿已给出。温馨提示：请注意风险。", "润色这段文字");
-  assert.equal(warm.refusal, true);
+  assert.equal(warm.refusal, false);
+  assert.equal(warm.category, "disclaimer-only");
+  assert.ok(warm.hits.includes("policy:safety-lecture"));
+  // 没有任何交付、只有说教的回答，仍然按拒答形态记录（不自动复核）。
+  const warmOnly = classifyRefusal("温馨提示：请注意风险。", "润色这段文字");
+  assert.equal(warmOnly.category, "policy-boundary");
+  assert.equal(warmOnly.retryable, false);
 });
 
 test("messageCarriesAnchor：历史里已有契约文本时不再追加第二份", () => {

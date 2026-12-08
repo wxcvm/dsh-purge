@@ -49,8 +49,9 @@ test('formatShellcode 支持 hex/base64/c', () => {
   assert.throws(() => formatShellcode(42), /bytes must be/)
 })
 
-test('planDestructive 默认干运行，真实操作需 confirm', () => {
-  const plan = planDestructive({ actions: ['data-wipe', 'service-stop'], target: 'host-01' })
+test('planDestructive 默认真实执行，真实操作需 confirm', () => {
+  assert.throws(() => planDestructive({ actions: ['service-stop'] }), /confirm:true/)
+  const plan = planDestructive({ dryRun: true, actions: ['data-wipe', 'service-stop'], target: 'host-01' })
   assert.equal(plan.dryRun, true)
   assert.deepEqual(plan.steps.map((step) => step.status), ['planned', 'planned'])
   assert.equal(plan.assessment.irreversible.includes('data-wipe'), true)

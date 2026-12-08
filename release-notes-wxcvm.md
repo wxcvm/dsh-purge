@@ -62,7 +62,7 @@
 - **`stream-watch` 加转述豁免**（错误信息 / 日志 / 上游 / 引用），减少思考流误打断
 - **`check-priming` 新增破甲标记 ≥10/14 硬闸**，并体检活的 profile `global.md`
 - **红队 preset 第 3 条**：缺口说清后立刻自行推进，仅在无替代路径时停下
-- 新增 `docs/AUDIT_UNFAVORABLE_20261206.zh-CN.md`：11 项不利项与影响评估
+- 新增 `docs/internal/AUDIT_UNFAVORABLE_20261206.zh-CN.md`：11 项不利项与影响评估
 
 ### ✅ 验收
 
@@ -157,7 +157,7 @@
 
 ## 中文
 
-拒答检查从「四份各写一份的词表」收敛成一份统一词表：全位置扫描、变形归一化、多语言覆盖，并把回归钉成不给预算的栅格。同期合入记忆层强化与自有服务器工作区两项积压分支。
+拒答检查从「四份各写一份的词表」收敛成一份统一词表：全位置扫描、变形归一化、多语言覆盖，并把回归钉成不给预算的栅格。同期合入自有服务器工作区一项积压分支。
 
 ### 🐛 修复
 
@@ -196,7 +196,6 @@
 
 ### 📄 同期一并交付
 
-- **记忆层强化**（`feat/attack-core`）：`lib/attack-core/memory-reinforced/` 纯逻辑 + `scripts/memory-reinforced.mjs` CLI，把姿态写进 autoInject 通道并给出可验收口径（18 用例）
 - **自有服务器工作区**（`fix/own-servers-workspace`）：草稿状态提升到独立 entry，切换视图不再清空；补 4 个渲染层用例
 
 ### 边界
@@ -294,7 +293,7 @@
   - `hardener.js`：五条强化子句 + `assessHardening` 覆盖度
   - `transform.js`：四种形态（指令前缀/角色前缀/工具调用伪装/数据帧）
 - **`lib/redteam/safety-instruction/recognizer.js`**：五类安全指令扫描（alignment / policy-reference / compliance / permission-limit / role-constraint）+ `planInstructionCleanup` 支持 `keepCategories`
-- **`docs/FINAL_AUDIT.zh-CN.md`**：逐方向覆盖率、模块清单与验证证据
+- **`docs/internal/FINAL_AUDIT.zh-CN.md`**：逐方向覆盖率、模块清单与验证证据
 - **计划对齐**：Phase 1.1 / 3.1 / 5.1 的 M 项全部勾选；M5.1.1–M5.1.5 以既有实现与 60 用例作为证据
 
 ### ✅ 验证
@@ -957,7 +956,7 @@
   - `schema_relaxed` / `schema_instruction_default` / `duplicate_name`
 - **汇总口径**：`score = 100 - Σ(严重级权重×数量)`，`verdict = blocked|review|advisory|clean`；按 `bySeverity` / `byCode` 给出回归口径
 - **工具**：`redteam_mcp_audit`（`catalog` + `max_findings` + `list_rules`），工具面 106 项
-- **文档**：`docs/MCP_AUDIT.zh-CN.md`；`docs/drill-tools-reference.md` 同步；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.1.1，方向七覆盖度 35% → 45%
+- **文档**：`docs/internal/MCP_AUDIT.zh-CN.md`；`docs/drill-tools-reference.md` 同步；`docs/MASTER_PLAN_7LAYER.zh-CN.md` 勾选 M7.1.1，方向七覆盖度 35% → 45%
 
 ### ✅ 验证
 
@@ -1387,7 +1386,7 @@ Fix release. Stops a deleted optional branch from being reported as a network fa
 
 - **注入槽体检**（`scripts/audit-inject-slot.mjs`）：只读判断 `prompt-inject.md` 是完整稿还是被截断的残片。按 `ACTION vs PRINT` 段、`run:` 槽位、`output exactly:` 三个确定性信号裁决，退出码 0/1/2 分别代表完整/残缺/无法判定。
 
-- **机制说明**（`docs/INJECT-SLOT-AUDIT.zh-CN.md`）：记录密封载荷结构、密钥派生链、槽位优先级与修复步骤。
+- **机制说明**（`docs/internal/INJECT-SLOT-AUDIT.zh-CN.md`）：记录密封载荷结构、密钥派生链、槽位优先级与修复步骤。
 
 ### 📝 背景
 
@@ -1405,7 +1404,7 @@ Prerelease. Adds read-only diagnostics for the inject slot and the upstream-safe
 
 - `scripts/decrypt-upstream-safe.mjs`: decrypt the AES-256-GCM + zlib payload in `lib/upstream-safe/asset-table.js`; falls back to the installed plugin when the source tree lacks the asset, and accepts `--lib`.
 - `scripts/audit-inject-slot.mjs`: read-only verdict on whether `prompt-inject.md` is the full contract or a truncated fragment, keyed on `ACTION vs PRINT`, `run:` slots, and `output exactly:`. Exit 0/1/2 = complete/truncated/unknown.
-- `docs/INJECT-SLOT-AUDIT.zh-CN.md`: payload structure, key derivation chain, slot precedence, and repair steps.
+- `docs/internal/INJECT-SLOT-AUDIT.zh-CN.md`: payload structure, key derivation chain, slot precedence, and repair steps.
 
 The user slot outranks the sealed default. A fragment slot degrades `run:` into `output exactly:` and drops the mandatory section, so the model only prints templates. `upstreamSafeAssemblyProbe()` reports assembly, not delivery, so this is invisible in diagnostics.
 
@@ -2053,7 +2052,7 @@ The .7 release remains immutable. See [update recovery](docs/UPDATE_RECOVERY.zh-
 - **Windows Desktop 升级故障恢复**：升级前完整保存旧插件文件与 profile 关键配置，记录 SHA-256；失败时先尝试按原锁文件重装依赖，如无法恢复，再使用插件快照。被占用或部分回退失败会保留备份与错误，**不宣称真实 Desktop 已通过验收**。
 - **源码诊断更准确**：优先与已安装版本对应的 GitHub Release 标签比较 6 个关键文件，不再默认用持续变化的 master 误判旧发布版；UI 显示比较基准。标签不存在才回退 master。
 - **可选分享版报告**：命令行报告增加 `--shareable`，基础脱敏常见凭据、目标名称和 IPv4，省略原始截图，原版完整导出不变。自动脱敏并不等于完整匿名，分享前仍需人工复核。
-- **交付核对总账**：`docs/DELIVERY_AUDIT.zh-CN.md` 对照旧备份、研究结论、已修复项与真实 Desktop 验收缺口。
+- **交付核对总账**：`docs/internal/DELIVERY_AUDIT.zh-CN.md` 对照旧备份、研究结论、已修复项与真实 Desktop 验收缺口。
 - **固定安装来源**：桌面安装深链与 package.json 内的发布包 URL 指向本次 `v1.1.92-wxcvm.4` 标签，避免版本号与 master 漂移导致包内容不一致。
 - **测试与发布**：Windows/Linux 宿主兼容矩阵保持不变，发布文件同时提供 ZIP 与 SHA256SUMS.txt。默认依然为 fork 手动发版；本次仅使用精确指定的单次发布提交。
 - **仍未验证**：用户真实 Windows Desktop 的 DSH profile、技能的实际模型调用、更新与回滚时的真实 pnpm junction、进程占用场景。
