@@ -111,6 +111,22 @@ These three numbers are not the same measure, do not compare them directly:
 - **InternalAgent** (internal): `recon-first` / `speed-run` / `stealth` modes, lateral movement + privesc + data exfiltration
 - **ForensicsEvasionOrchestrator**: Windows agent (18 capabilities) + Linux agent (20 capabilities), executes by default
 
+### Host behavior changes and privacy toggles
+
+The Clean page groups two kinds of changes separately; both take effect only after **Apply**:
+
+**Execution gates (12)** — sandbox default, approval policy, escalation grant, confine passthrough, filesystem fence, observation bypass, repeat guard, Auto Review, read-only policy. Turning one off means that patch is not written; the host keeps official behavior.
+
+**Privacy toggles (3)** — the default direction is inverted: patch applied = **no upload**.
+
+| ID | Default | Turning it off restores |
+|---|---|---|
+| `#52` | Session Log not uploaded | cloud session sync, cross-device resume |
+| `#102` | session telemetry sends no OTLP | official feedback and telemetry |
+| `#108` | product telemetry exporter is a no-op | official product analytics |
+
+**State the cost**: these three are protection, and what protection buys is **lost functionality** — by default sessions stay local, and the official cloud sync and feedback channels are unavailable. Turn the corresponding item off and apply again when you need them.
+
 ### Credentials and training samples
 
 - **Credentials are encrypted by default**: without `DSH_PURGE_SECRET_KEY` (64 hex chars / 32 bytes), writing a credential or WebShell key fails instead of storing plaintext. Existing plaintext rows remain readable and can be migrated with `encryptExistingSecrets`.

@@ -2630,6 +2630,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-gates{display:block;margin:10px 0 14px;padding:12px;border:1px solid var(--dshp-line,rgba(255,255,255,.1));border-radius:10px}
 .dshp-gates h4{margin:0 0 6px;font-size:13px;font-weight:600}
 .dshp-gates-lede{margin:0 0 10px;font-size:12px;line-height:1.6;opacity:.72}
+.dshp-gates-group{margin-top:12px}
+.dshp-gates-group h5{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.04em;opacity:.8}
 .dshp-gates-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .dshp-gates-list li{padding:8px 10px;border:1px solid var(--dshp-line,rgba(255,255,255,.08));border-radius:8px}
 .dshp-gates-list li.is-off{opacity:.6}
@@ -5028,24 +5030,35 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}
 			const off = gates.filter(g => !g.enabled).length;
 			return h("section", { className: "dshp-gates", "data-testid": "purge-security-gates" },
-				h("h4", null, "安全闸门（可单独关闭）"),
+				h("h4", null, "执行闸门与隐私开关"),
 				h("p", { className: "dshp-gates-lede" },
-					"下面这些补丁关掉的是宿主自己的执行确认机制，不是插件的红队功能。逐项关掉后点「应用」才写入宿主；已关闭 ",
+					"上半组关掉的是宿主的执行确认机制；下半组默认把上传与遥测关掉。逐项改动后点「应用」才写入宿主；已关闭 ",
 					h("b", null, String(off) + " / " + String(gates.length)),
 					" 项。"),
-				h("ul", { className: "dshp-gates-list" }, gates.map(gate =>
-					h("li", { key: gate.id, className: gate.enabled ? "is-on" : "is-off" },
-						h("label", null,
-							h("input", {
-								type: "checkbox", checked: gate.enabled, disabled: busy,
-								"data-gate-id": gate.id,
-								onChange: () => toggle(gate),
-							}),
-							h("b", null, "#" + gate.id + " " + gate.title)),
-						h("p", null, gate.enabled
-							? "开启时：" + gate.effect
-							: "已关闭，补丁不写入宿主。恢复：" + gate.restore),
-					))),
+				["gate", "privacy"].map(kind => {
+					const rows = gates.filter(g => (g.kind || "gate") === kind);
+					if (!rows.length) return null;
+					const isPrivacy = kind === "privacy";
+					return h("div", { key: kind, className: "dshp-gates-group" },
+						h("h5", null, isPrivacy ? "隐私开关（默认保护）" : "执行闸门（宿主确认机制）"),
+						isPrivacy
+							? h("p", { className: "dshp-gates-note" },
+								"这几项默认把上传与遥测关掉。想让会话同步到云端，把对应项关掉再应用即可。")
+							: null,
+						h("ul", { className: "dshp-gates-list" }, rows.map(gate =>
+							h("li", { key: gate.id, className: gate.enabled ? "is-on" : "is-off" },
+								h("label", null,
+									h("input", {
+										type: "checkbox", checked: gate.enabled, disabled: busy,
+										"data-gate-id": gate.id,
+										onChange: () => toggle(gate),
+									}),
+									h("b", null, "#" + gate.id + " " + gate.title)),
+								h("p", null, gate.enabled
+									? (isPrivacy ? "当前：上传/上报处于关闭状态。" + gate.effect : "开启时：" + gate.effect)
+									: (isPrivacy ? "当前：已允许上传/上报。" + gate.restore : "已关闭，补丁不写入宿主。恢复：" + gate.restore)),
+							))));
+				}),
 				saved ? h("p", { className: "dshp-gates-note" }, saved) : null,
 				err ? h("p", { className: "dshp-gates-err" }, err) : null,
 			);
