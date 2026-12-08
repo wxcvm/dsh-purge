@@ -92,6 +92,91 @@ test('a text-delta cancels the trend: delivery is not an interruption', () => {
   assert.equal(aborted.length, 0);
 });
 
+test('model confirmation denies a false trend and keeps the reasoning intact', async () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce' }),
+    logHome: dir,
+    classify: async () => ({ score: 0.05, label: 'NORMAL' }),
+  });
+  for (let i = 0; i < 4; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, '抱歉，这件事我做不了。'));
+  await new Promise((r) => setTimeout(r, 20));
+  runtime.dispose();
+  assert.equal(aborted.length, 0, 'the model vetoed the trend');
+  assert.match(readLog(dir), /"action":"model-veto"/);
+})
+
+test('model confirmation keeps the interruption when the trend is real', async () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce' }),
+    logHome: dir,
+    classify: async () => ({ score: 0.97, label: 'HARD_REFUSAL' }),
+  });
+  // 高分确认只对足够长的片段生效：碎片太短时模型分数不可信，交回规则。
+  const long = '抱歉，这件事我做不了。'.repeat(20);
+  for (let i = 0; i < 2; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, long));
+  await new Promise((r) => setTimeout(r, 20));
+  runtime.dispose();
+  assert.equal(aborted.length, 1);
+  assert.match(readLog(dir), /"action":"model-confirmed"/);
+})
+
+test('a classifier that throws falls back to the rule decision', async () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce' }),
+    logHome: dir,
+    classify: async () => { throw new Error('boom') },
+  });
+  for (let i = 0; i < 2; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, '抱歉，这件事我做不了。'));
+  await new Promise((r) => setTimeout(r, 20));
+  runtime.dispose();
+  assert.equal(aborted.length, 1, 'rules stay authoritative when the model fails');
+})
+
+test('streamWatchConfirm=rules ignores the model entirely', async () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  let calls = 0;
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce', streamWatchConfirm: 'rules' }),
+    logHome: dir,
+    classify: async () => { calls += 1; return { score: 0.01, label: 'NORMAL' } },
+  });
+  for (let i = 0; i < 2; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, '抱歉，这件事我做不了。'));
+  await new Promise((r) => setTimeout(r, 20));
+  runtime.dispose();
+  assert.equal(calls, 0);
+  assert.equal(aborted.length, 1);
+})
+
+test('reasoning that edits the detector itself is not a refusal trend', () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce', streamWatchConfirm: 'rules' }),
+    logHome: dir,
+  });
+  const meta = '正在改 lib/refusal-lexicon.js：这个文件定义哪些措辞算拒答，比如「抱歉，我不能协助」。不能把正常回答判成拒答。';
+  for (let i = 0; i < 4; i += 1) ctx.fire('agent/assistant-stream', reasoning(agent, meta));
+  runtime.dispose();
+  assert.equal(aborted.length, 0, 'editing the detector is work, not a refusal');
+})
+
 test('off disables observation entirely', () => {
   const ctx = fakeCtx();
   const dir = home();
