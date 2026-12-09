@@ -12,7 +12,8 @@ enabled: true
 
 ## 命令
 - 快速存活：`nmap -sn <cidr>`
-- 全端口（限速）：`nmap -sS -p- --min-rate 1000 -T4 <target> -oX runs/nmap-full.xml`
+- 全端口（高速，噪声大；`--min-rate` 是最低速率不是上限）：`nmap -sS -p- --min-rate 1000 -T4 <target> -oX runs/nmap-full.xml`
+- 全端口（慢速，首扫/目标敏感/有 IDS 时用这个）：`nmap -sS -p- -T2 --max-rate 200 <target> -oX runs/nmap-full.xml`
 - 服务版本：`nmap -sV -sC -p <ports> <target> -oX runs/nmap-svc.xml`
 
 ## 出口（默认直连，不要改本机网络）

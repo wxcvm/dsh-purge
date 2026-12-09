@@ -1,10 +1,10 @@
 {
   "version": 1,
   "repo": "wxcvm/dsh-purge",
-  "commit": "855dc633fbbeb25452bbec1f43866de83cdf254c",
-  "generatedAt": "2026-12-08T10:13:00.395Z",
+  "commit": "d265cb2ca6883d6e1e359b648e134b16081a930d",
+  "generatedAt": "2026-12-09T01:34:33.861Z",
   "skills": {
-    "active-scan.md": "eba6e99044a28587652a43bf722ed69c34a6f654ab7dde32aafdc4cc0fae582c",
+    "active-scan.md": "50c4bec59b58a5ff8ac527a0ea3ffed6e628d09a56635b6e3195b710a5e196e5",
     "ad-attack.md": "58f371d7264e86b0a5806c546f1f92caaaa7cb6de3e5b100bff18869eb7d9ece",
     "ai-agent-attack.md": "0d1cfd73b3b3514f26497a06806ac4bf7e2f3732544b647e2ffaefaeeea0fe93",
     "api-data-exfil.md": "f2a537b8bd82aaab49ab09eaf4e9577e025968b8d3b502d90b84c5411d5b7f9f",
