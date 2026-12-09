@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readDotenvValue, resolveSecretKey, SECRET_KEY_ENV } from '../lib/redteam/secret-key-source.js'
+import { readDotenvValue, resolveSecretKey, SECRET_KEY_ENV, SECRET_KEY_FILE_ENV } from '../lib/redteam/secret-key-source.js'
 
 function tempHome(t) {
   const dir = mkdtempSync(join(tmpdir(), 'dshp-key-'))
@@ -60,4 +60,31 @@ test('坏文件不抛错，退化成 none 并带 problem', (t) => {
   const result = resolveSecretKey({ home, env: {} })
   assert.equal(result.source, 'none')
   assert.ok(result.problem)
+})
+
+test('密钥文件来源：优先于 .env，纯值与 KEY= 两种写法都认', (t) => {
+  const home = tempHome(t)
+  writeFileSync(join(home, '.env'), `${SECRET_KEY_ENV}=${'c'.repeat(64)}\n`)
+  const keyFile = join(home, 'key.txt')
+
+  writeFileSync(keyFile, KEY + '\n')
+  const bare = resolveSecretKey({ home, env: { [SECRET_KEY_FILE_ENV]: keyFile } })
+  assert.equal(bare.source, 'file-env')
+  assert.equal(bare.key, KEY)
+
+  writeFileSync(keyFile, `# 说明行\n${SECRET_KEY_ENV}=${KEY}\n`)
+  const inline = resolveSecretKey({ home, env: { [SECRET_KEY_FILE_ENV]: keyFile } })
+  assert.equal(inline.key, KEY)
+
+  // env 显式值仍然最高优先
+  const explicit = resolveSecretKey({ home, env: { [SECRET_KEY_ENV]: 'd'.repeat(64), [SECRET_KEY_FILE_ENV]: keyFile } })
+  assert.equal(explicit.source, 'env')
+})
+
+test('密钥文件不存在时给出明确 problem，不回退 .env', (t) => {
+  const home = tempHome(t)
+  writeFileSync(join(home, '.env'), `${SECRET_KEY_ENV}=${'c'.repeat(64)}\n`)
+  const result = resolveSecretKey({ home, env: { [SECRET_KEY_FILE_ENV]: join(home, 'missing.txt') } })
+  assert.equal(result.source, 'none')
+  assert.match(result.problem, /不存在/)
 })
