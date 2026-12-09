@@ -7685,11 +7685,11 @@ function RuntimeObservationsSection({ onNavigate, active = true } = {}) {
         h('button', { type: 'button', onClick: () => onNavigate('overview') }, t('diag.overview.back')),
         h('button', { type: 'button', onClick: () => onNavigate('diagnostics') }, t('diag.overview.details'))) : null),
     privacyApi ? h('div', { className: 'dshp-runtime-meta' },
-      '本机隐私设置 · ' + (privacyDisplay ? (privacyDisplay.maskHistory ? '已启用会话标识及导入报告遮蔽' : '展示遮蔽未开启')
+      '操作安全 · ' + (privacyDisplay ? (privacyDisplay.maskHistory ? '已启用会话标识及导入报告遮蔽' : '展示遮蔽未开启')
         : privacyFailed ? '设置读取失败，详情暂时隐藏' : '正在读取展示设置') + (!maskRuntime && revealPrivate ? ' · 当前临时显示详情' : ''),
       h('button', { type: 'button', className: 'dshp-runtime-action', onClick: () => {
         __dshPurgeDrill.setUI({ tab: 'low-impact', focus: null }); showPurgeWorkspace('drill');
-      } }, '打开本机隐私设置'),
+      } }, '打开操作安全设置'),
       temporary?.maskHistory ? h('span', null, ' · 本次工作区临时遮蔽已开启') : null,
       !temporary?.maskHistory && privacyDisplay?.maskHistory === true ? h('button', { type: 'button', className: 'dshp-runtime-action',
         onClick: () => setRevealPrivate(v => !v) }, revealPrivate ? '重新隐藏详情' : '临时显示详情') : null) : null,
@@ -24454,7 +24454,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         h('div', { style: { fontSize: 12, opacity: 0.8, marginTop: 4 } }, description)))
       return h(props.embedded ? React.Fragment : 'div', props.embedded ? null : { className: 'rt-main' },
         h('div', { className: 'rt-toolbar' },
-          h('b', null, '本机隐私设置'),
+          h('b', null, '操作安全（降噪与展示遮蔽）'),
           saved ? h('span', { className: 'rt-tag' }, savedManagement.mode === 'automatic' ? '自动管理' : '手动管理') : null,
           h('div', { className: 'rt-spacer' }),
           h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || !draft, onClick: save },
@@ -26281,7 +26281,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       React.useEffect(() => { if (props.initialSection) setSection(props.initialSection) }, [props.initialSection, props.navigationRevision])
       const sections = [
         ['summary', '环境总览'], ['tools', '工具管理'], ['execution', '执行环境'], ['diagnostics', '诊断与修复'],
-        ['network', '网络配置'], ['proxy', '代理设置'], ['local-search', '测绘中心'], ['privacy', '本机隐私'], ['artex', 'ARTEX 联动'],
+        ['network', '网络配置'], ['proxy', '代理设置'], ['local-search', '测绘中心'], ['privacy', '操作安全'], ['artex', 'ARTEX 联动'],
       ]
       const primarySections = sections.slice(0, 4)
       const extraSections = sections.slice(4)
@@ -32433,7 +32433,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
             ? '已保存的测绘展示保护：' + (displayPrivacy.maskAssetResults ? '已开启' : '未开启') + (showPrivateDetails ? ' · 当前临时显示详情' : '')
             : privacyReadFailed ? '无法读取保存设置，暂时隐藏路径及报告详情。' : '正在读取保存设置…'),
           h('p', { className: 'rt-foot' }, '仅影响本页工具路径、情报、项目概览及报告展示；不修改 ARTEX 配置、报告或数据库。'),
-          h('button', { className: 'rt-btn', type: 'button', onClick: () => setUI({ tab: 'low-impact' }) }, '打开环境中的本机隐私设置'),
+          h('button', { className: 'rt-btn', type: 'button', onClick: () => setUI({ tab: 'low-impact' }) }, '打开环境中的操作安全设置'),
           temporary?.maskAssetResults ? h('p', { className: 'rt-foot' }, '本次工作区临时遮蔽已开启；请在隐私中心结束后再显示详情。') : null,
           !temporary?.maskAssetResults && (!displayPrivacy || displayPrivacy.maskAssetResults) ? h('button', { className: 'rt-btn', type: 'button',
             onClick: () => setShowPrivateDetails(v => !v) }, showPrivateDetails ? '重新隐藏本页详情' : '临时显示本页详情') : null),
@@ -33883,7 +33883,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 							onClick: () => open(key),
 						}, key === "clean" ? "清洗台" : "作战台"))),
 					h("button", { type: "button", className: "dshp-workspace-privacy",
-						title: privacySummary.detail, "aria-label": "打开本机隐私设置。" + privacySummary.detail,
+						title: privacySummary.detail, "aria-label": "打开操作安全设置。" + privacySummary.detail,
 						onClick: () => { __dshPurgeDrill.setUI({ open: true, tab: "low-impact", focus: null }); showPurgeWorkspace("drill"); }
 					}, privacySummary.label + (temporaryPrivacy ? " · 临时" : "")),
 					h(PurgeThemeControl, { mode: themeMode, t }),
