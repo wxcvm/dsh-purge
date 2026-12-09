@@ -84,13 +84,61 @@ ask_secret() { # 不回显读取
 # ── 工具函数 ────────────────────────────────────────────────────────────────
 have() { command -v "$1" >/dev/null 2>&1; }
 
-gh_api() { # gh_api <repo> → 输出 releases/latest JSON（有 gh token 就用，配额高）
+# 统一 HTTP 出口：curl → wget → python3，三选一。缺哪个都不是问题，
+# 三个都缺才报错。之前这里硬依赖 curl，容器/精简镜像上会静默变成
+# 「每个仓库都无匹配资产」，最后还写完成标记。
+http_get() { # http_get <url> [输出文件|-] [Authorization头]
+  local url="$1" out="${2:--}" auth="${3:-}"
+  if have curl; then
+    local hdr=()
+    [ -n "$auth" ] && hdr=(-H "$auth")
+    if [ "$out" = "-" ]; then curl -sL --retry 3 --retry-delay 2 --fail -m 600 "${hdr[@]}" "$url"
+    else curl -sL --retry 3 --retry-delay 2 --fail -m 600 "${hdr[@]}" "$url" -o "$out"; fi
+    return $?
+  fi
+  if have wget; then
+    local whdr=()
+    [ -n "$auth" ] && whdr=(--header="$auth")
+    if [ "$out" = "-" ]; then wget -q -O - -T 300 "${whdr[@]}" "$url"
+    else wget -q -O "$out" -T 300 "${whdr[@]}" "$url"; fi
+    return $?
+  fi
+  if have python3; then
+    python3 - "$url" "$out" "$auth" <<'PYEOF'
+import sys, urllib.request
+url, out, auth = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else '')
+headers = {'User-Agent': 'dsh-purge-setup'}
+if auth:
+    key, _, value = auth.partition(':')
+    headers[key.strip()] = value.strip()
+req = urllib.request.Request(url, headers=headers)
+with urllib.request.urlopen(req, timeout=300) as resp:
+    data = resp.read()
+if out == '-':
+    sys.stdout.buffer.write(data)
+else:
+    with open(out, 'wb') as fh:
+        fh.write(data)
+PYEOF
+    return $?
+  fi
+  printf '%s\n' "缺 HTTP 客户端：curl / wget / python3 一个都没有" >&2
+  return 127
+}
+
+gh_api() { # gh_api <repo> → 输出 releases/latest JSON
+  # 未认证的 GitHub API 只有 60 次/小时，用完就 403，脚本会表现为「所有仓库都无匹配资产」。
+  # 取 token 的顺序：gh CLI → 环境变量 → $DSH_HOME/.env 里的 GITHUB_TOKEN。
   local repo="$1" tok=""
   have gh && tok="$(gh auth token 2>/dev/null || true)"
+  [ -z "$tok" ] && tok="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+  if [ -z "$tok" ] && [ -f "$ENV_FILE" ]; then
+    tok="$(grep -E '^GITHUB_TOKEN=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"')"
+  fi
   if [ -n "$tok" ]; then
-    curl -s -m 30 -H "Authorization: Bearer $tok" "https://api.github.com/repos/$repo/releases/latest"
+    http_get "https://api.github.com/repos/$repo/releases/latest" - "Authorization: Bearer $tok"
   else
-    curl -s -m 30 "https://api.github.com/repos/$repo/releases/latest"
+    http_get "https://api.github.com/repos/$repo/releases/latest" -
   fi
 }
 
@@ -120,7 +168,7 @@ for a in j.get('assets') or []:
     if pat.search(a['name']): print(a.get('size') or 0); break
 " "$pat")"
   dim "下载 $name（期望 ${want:-?} 字节）"
-  if curl -sL --retry 3 --retry-delay 2 --fail -m 600 "$url" -o "$out"; then
+  if http_get "$url" "$out"; then
     local got; got="$(stat -c%s "$out" 2>/dev/null || echo 0)"
     if [ -n "$want" ] && [ "$want" != "0" ] && [ "$got" != "$want" ]; then
       bad "$name 下载不完整：期望 $want 字节、实际 $got（截断），已删除，请重跑"
@@ -129,7 +177,7 @@ for a in j.get('assets') or []:
     [ "$chmod_x" = 1 ] && chmod +x "$out" 2>/dev/null
     ok "$name → $out（$got 字节，与官方一致）"
   else
-    bad "$name 下载失败（curl 退出码 $?）"; return 1
+    bad "$name 下载失败（HTTP 客户端退出码 $?）"; return 1
   fi
 }
 
@@ -480,17 +528,34 @@ else
 fi
 
 if [ "$CHECK_ONLY" != 1 ]; then
-  {
-    echo "# 红队模式环境完成标记 —— 由 setup.sh 写入"
-    echo "completed_at=$(date -Iseconds)"
-    echo "dsh_home=$DSH_HOME"
-    echo "toolkit=$TK"
-    echo "missing_tools=${FAILED:-none}"
-    echo "fofa_key=$([ -n "$(cur_env FOFA_KEY)" ] && echo configured || echo missing)"
-    echo "vps=$([ -f "$VPS_KEY_NOW" ] && echo configured || echo missing)"
-  } > "$MARKER"
-  ok "已写完成标记：$MARKER"
-  dim "智能体在 preflight 里会读它来确认环境已就绪"
+  if [ -n "$FAILED" ]; then
+    # 有工具没装上时不写完成标记：preflight 把该标记当作「环境已就绪」，
+    # 写早了会让智能体以为工具齐了，实际第一次调工具就失败。
+    rm -f "$MARKER" 2>/dev/null || true
+    {
+      echo "# 环境未就绪 —— 以下工具缺失，未写完成标记"
+      echo "checked_at=$(date -Iseconds)"
+      echo "dsh_home=$DSH_HOME"
+      echo "toolkit=$TK"
+      echo "missing_tools=$FAILED"
+      echo "hint=修好网络或 HTTP 客户端（curl/wget/python3）后重跑 setup.sh"
+    } > "$DSH_HOME/redteam/.setup-incomplete"
+    warn "未写完成标记（缺：$FAILED）"
+    dim "排查记录：$DSH_HOME/redteam/.setup-incomplete"
+  else
+    {
+      echo "# 红队模式环境完成标记 —— 由 setup.sh 写入"
+      echo "completed_at=$(date -Iseconds)"
+      echo "dsh_home=$DSH_HOME"
+      echo "toolkit=$TK"
+      echo "missing_tools=none"
+      echo "fofa_key=$([ -n "$(cur_env FOFA_KEY)" ] && echo configured || echo missing)"
+      echo "vps=$([ -f "$VPS_KEY_NOW" ] && echo configured || echo missing)"
+    } > "$MARKER"
+    rm -f "$DSH_HOME/redteam/.setup-incomplete" 2>/dev/null || true
+    ok "已写完成标记：$MARKER"
+    dim "智能体在 preflight 里会读它来确认环境已就绪"
+  fi
 fi
 
 say ""
