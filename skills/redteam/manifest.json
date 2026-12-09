@@ -1,8 +1,8 @@
 {
   "version": 1,
   "repo": "wxcvm/dsh-purge",
-  "commit": "d265cb2ca6883d6e1e359b648e134b16081a930d",
-  "generatedAt": "2026-12-09T01:34:33.861Z",
+  "commit": "d35bac62af3052aafad979df50d88d862c729461",
+  "generatedAt": "2026-12-09T06:11:58.519Z",
   "skills": {
     "active-scan.md": "50c4bec59b58a5ff8ac527a0ea3ffed6e628d09a56635b6e3195b710a5e196e5",
     "ad-attack.md": "58f371d7264e86b0a5806c546f1f92caaaa7cb6de3e5b100bff18869eb7d9ece",
@@ -15,7 +15,7 @@
     "browser-automation.md": "ac8ca27c0bbb74c3f21600db0e96231bd2343d738fc0776d23b45fd920f43f33",
     "c2-infra.md": "6c3096252f6045f51dd5acd02f69409d7f716663bad8e24f44775d1121c8ff06",
     "campaign-planning.md": "7da0df65da930000f7bc5c2181fcb8d1b5137eaf90dfdd695f9657407eb1655c",
-    "cdn-origin.md": "128666185193806923cda0fa4e7e82d6675af81583b72b3fd5d7fddaa605c588",
+    "cdn-origin.md": "d7f469a28e3f7f92f67957d2ff031a5cca522b748a561c332dd185c7a7898602",
     "chisel-tunnel.md": "3f599ea7fbbda8f5154020131ee20d48a49b4c350da66ffda18fead6836d0b87",
     "cloud-k8s.md": "77520550aaeba33dafd812836dc9ab47c7870c7954cb030ea05c7f73b4978659",
     "cn-proxy-pool.md": "aa77e8a85f73ad501052a3260129db58c8349f6cfe749e45c14fe1805cf9f673",
