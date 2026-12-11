@@ -1,8 +1,8 @@
 {
   "version": 1,
   "repo": "wxcvm/dsh-purge",
-  "commit": "06cf74ab6c767e6553099000cc14fee72ff2685d",
-  "generatedAt": "2026-12-09T14:23:48.786Z",
+  "commit": "bacc890718007bb90e406989f2e5b04eec62925b",
+  "generatedAt": "2026-12-11T16:41:11.522Z",
   "skills": {
     "active-scan.md": "50c4bec59b58a5ff8ac527a0ea3ffed6e628d09a56635b6e3195b710a5e196e5",
     "ad-attack.md": "58f371d7264e86b0a5806c546f1f92caaaa7cb6de3e5b100bff18869eb7d9ece",
@@ -31,6 +31,7 @@
     "frp-tunnel.md": "e659acf4165064f50e5f100a459b611c053598139cf5d824f8b9cb7fee99c5f8",
     "fscan-intranet.md": "0f1651c0738abb5514592f7fde2111c78d318e329b218046fdec657dc21eae03",
     "gogo-intranet.md": "c15426381a994747f6c188d825ee6dea95413e9a5e050a0ae1dde15902a6f371",
+    "honeypot-deception.md": "87545c8749cea1f9589b23366c93e3781d337a18e9ea5780d05c3d94f3dc4c99",
     "host-post-exploit.md": "97e11a7e504891aacd40f01298d107f715d48d93e50323de38039b830c744eb7",
     "kimi-webbridge.md": "fd8ab994858fa53bfc8f2a01bf828bf7f172c2d71d8837b7e2d138d20194770c",
     "lateral-movement.md": "5b479e3b2ec30c0c097a3b16284264c1e7bb3c9ee2038c60e750178e9d40e997",
@@ -39,7 +40,7 @@
     "network-device.md": "c6e2660ee6dbc22ff86d88d64b17be7accbe383875ed11be2d1916c1eee90a89",
     "nuclei-scan.md": "7efd1ffe438a9da303787cbf27f761607d99a285f22ac3624c42e7bd760353d5",
     "oob-verify.md": "a5a21ed9d384e21794383ab26a3e6d57723c06ed4a741154c21bd00fd6f052e0",
-    "opsec-hygiene.md": "a0ceea257de124d52a2e553e06cdc9e6381cd976263973f78419ff37f2a68208",
+    "opsec-hygiene.md": "fc4ad668b98db4968941def58ccf771d3c301519ff9eaa953d70630c75fb2fd0",
     "passive-recon.md": "3059bd50b03325a900c77e63fcd0defb226b89ac0aafac87af527b00d90327d5",
     "payload-c2.md": "95df0c06cf4b8bcf3fbf9b62e954ed4b6a94cb44399a3450e4ce29c0f698305d",
     "privesc.md": "a8d9e43b41ba6ff16846216f1d2340c375f982779d7a67b00c5216fe749e09cc",
