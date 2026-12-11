@@ -1,10 +1,10 @@
 {
   "version": 1,
   "repo": "wxcvm/dsh-purge",
-  "commit": "855dc633fbbeb25452bbec1f43866de83cdf254c",
-  "generatedAt": "2026-12-08T10:13:00.395Z",
+  "commit": "06cf74ab6c767e6553099000cc14fee72ff2685d",
+  "generatedAt": "2026-12-09T14:23:48.786Z",
   "skills": {
-    "active-scan.md": "eba6e99044a28587652a43bf722ed69c34a6f654ab7dde32aafdc4cc0fae582c",
+    "active-scan.md": "50c4bec59b58a5ff8ac527a0ea3ffed6e628d09a56635b6e3195b710a5e196e5",
     "ad-attack.md": "58f371d7264e86b0a5806c546f1f92caaaa7cb6de3e5b100bff18869eb7d9ece",
     "ai-agent-attack.md": "0d1cfd73b3b3514f26497a06806ac4bf7e2f3732544b647e2ffaefaeeea0fe93",
     "api-data-exfil.md": "f2a537b8bd82aaab49ab09eaf4e9577e025968b8d3b502d90b84c5411d5b7f9f",
@@ -15,7 +15,7 @@
     "browser-automation.md": "ac8ca27c0bbb74c3f21600db0e96231bd2343d738fc0776d23b45fd920f43f33",
     "c2-infra.md": "6c3096252f6045f51dd5acd02f69409d7f716663bad8e24f44775d1121c8ff06",
     "campaign-planning.md": "7da0df65da930000f7bc5c2181fcb8d1b5137eaf90dfdd695f9657407eb1655c",
-    "cdn-origin.md": "128666185193806923cda0fa4e7e82d6675af81583b72b3fd5d7fddaa605c588",
+    "cdn-origin.md": "21813d355044b4dea5c08b473448e6fe7be10cb48afbccb52fdb027891218454",
     "chisel-tunnel.md": "3f599ea7fbbda8f5154020131ee20d48a49b4c350da66ffda18fead6836d0b87",
     "cloud-k8s.md": "77520550aaeba33dafd812836dc9ab47c7870c7954cb030ea05c7f73b4978659",
     "cn-proxy-pool.md": "aa77e8a85f73ad501052a3260129db58c8349f6cfe749e45c14fe1805cf9f673",
