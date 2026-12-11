@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "d9b52c9629034b9c";
+		const CLIENT_BUILD_ID = "691548e25adb327e";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -21906,6 +21906,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       const [communityError, setCommunityError] = React.useState(null)
       const [communityRequest, setCommunityRequest] = React.useState(false)
       const [communityRemoveArmed, setCommunityRemoveArmed] = React.useState(null)
+      const [communityPreview, setCommunityPreview] = React.useState(null)
       const [removeArmed, setRemoveArmed] = React.useState(false)
       const [relatedSkill, setRelatedSkill] = React.useState(null)
       const skillReadSeq = React.useRef(0)
@@ -21956,9 +21957,21 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           else setCommunityError((result && result.error) || '无法读取社区技能状态')
         }, (error) => setCommunityError(String((error && error.message) || error)))
       }
+      /* 更新前先看会改哪几篇：只 fetch + diff，不动工作区 */
+      const previewCommunity = (pack) => {
+        setCommunityRequest(true)
+        setCommunityError(null)
+        setCommunityPreview(null)
+        api({ op: 'communitySkillPreview', pack }).then((result) => {
+          setCommunityRequest(false)
+          if (result && result.ok) setCommunityPreview(result)
+          else setCommunityError((result && result.error) || '检查更新失败')
+        }, (error) => { setCommunityRequest(false); setCommunityError(String((error && error.message) || error)) })
+      }
       const manageCommunity = (pack, update) => {
         setCommunityRequest(true)
         setCommunityError(null)
+        setCommunityPreview(null)
         api({ op: update ? 'communitySkillUpdate' : 'communitySkillInstall', pack }).then((result) => {
           setCommunityRequest(false)
           if (result && result.packs) setCommunity(result)
@@ -22214,7 +22227,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('div', { className: 'rt-note', style: { marginBottom: 8 } },
             h('div', { style: { fontWeight: 600, marginBottom: 4 } }, 'Yaklang 社区技能包'),
             h('div', { style: { fontSize: 11, marginBottom: 7 } },
-              '仅在点击安装后下载技能；下方显示本地可读数量，不代表 DSH 已注册为原生技能。'),
+              '这些是第三方（yaklang）写给模型的指令：装进来后，模型读技能时就会按它执行。仅在点击安装后下载；更新前点「检查更新」可先看会改哪几篇。'),
             (community && community.packs || []).map((pack) =>
               h('div', { key: pack.id, style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '5px 0' } },
                 h('span', { style: { flex: '1 1 120px' } }, pack.label + ' · '
@@ -22222,9 +22235,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                     : pack.installed ? pack.skills + ' 条可读' : '未安装')),
                 h('span', { style: { flex: '1 1 100%', fontSize: 10, color: 'var(--dsw-alias-label-secondary)' } },
                   sourceProvenanceText(pack)),
-                h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy,
-                  onClick: () => manageCommunity(pack.id, !!pack.installed) },
-                  pack.installed ? '检查更新并拉取' : '安装'),
+                pack.installed
+                  ? h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy,
+                      onClick: () => previewCommunity(pack.id) }, '检查更新')
+                  : h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy,
+                      onClick: () => manageCommunity(pack.id, false) }, '安装'),
+                pack.installed && communityPreview && communityPreview.pack === pack.id
+                  ? h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy,
+                      onClick: () => manageCommunity(pack.id, true) },
+                      communityPreview.upToDate ? '已是最新，仍要拉取' : '确认拉取')
+                  : null,
                 pack.installed
                   ? h('button', {
                       className: 'rt-btn', disabled: communityRequest || pack.busy,
@@ -22232,6 +22252,18 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                       onBlur: () => setCommunityRemoveArmed(null),
                       onClick: () => communityRemoveArmed === pack.id ? removeCommunity(pack.id) : setCommunityRemoveArmed(pack.id),
                     }, communityRemoveArmed === pack.id ? '确认卸载' : '卸载') : null,
+                pack.installed && communityPreview && communityPreview.pack === pack.id
+                  ? h('span', { style: { flex: '1 1 100%', fontSize: 10, color: 'var(--dsw-alias-label-secondary)' } },
+                      communityPreview.upToDate
+                        ? '与远端同一提交（' + String(communityPreview.currentRevision || '').slice(0, 8) + '），没有变化。'
+                        : '提交 ' + String(communityPreview.currentRevision || '—').slice(0, 8)
+                          + ' → ' + String(communityPreview.remoteRevision || '—').slice(0, 8)
+                          + '，会改 ' + communityPreview.changed + ' 个文件'
+                          + (communityPreview.changedFiles && communityPreview.changedFiles.length
+                              ? '：' + communityPreview.changedFiles.slice(0, 6).join('、')
+                                + (communityPreview.changedFiles.length > 6 ? ' …' : '')
+                              : ''))
+                  : null,
                 pack.error ? h('span', { className: 'rt-err' }, pack.error) : null)),
             !community ? h('span', null, '正在读取社区技能状态…') : null,
             h('button', { className: 'rt-btn', disabled: communityRequest, onClick: loadCommunity }, '刷新状态'),
