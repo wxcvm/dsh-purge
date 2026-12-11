@@ -178,11 +178,11 @@ test('asset query open-port and test-status filters do not include closed ports'
   const db = new DatabaseSync(':memory:')
   try {
     db.exec([
-      'CREATE TABLE asset (id INTEGER PRIMARY KEY, ip TEXT, ip_int INTEGER, state TEXT, test_status TEXT, priority TEXT, discovered_at TEXT, first_seen TEXT)',
+      'CREATE TABLE asset (id INTEGER PRIMARY KEY, ip TEXT, ip_int INTEGER, state TEXT, test_status TEXT, priority TEXT, discovered_at TEXT, first_seen TEXT, ownership TEXT)',
       'CREATE TABLE port (id INTEGER PRIMARY KEY, asset_id INTEGER, port INTEGER, state TEXT)',
-      "INSERT INTO asset VALUES (1, '192.0.2.1', 1, 'live', 'untested', 'high', '2026-11-06', '2026-11-06')",
-      "INSERT INTO asset VALUES (2, '192.0.2.2', 2, 'live', 'blocked', 'high', '2026-11-08', '2026-11-08')",
-      "INSERT INTO asset VALUES (3, '192.0.2.3', 3, 'live', 'tested', 'medium', '2026-11-07', '2026-11-07')",
+      "INSERT INTO asset VALUES (1, '192.0.2.1', 1, 'live', 'untested', 'high', '2026-11-06', '2026-11-06', NULL)",
+      "INSERT INTO asset VALUES (2, '192.0.2.2', 2, 'live', 'blocked', 'high', '2026-11-08', '2026-11-08', NULL)",
+      "INSERT INTO asset VALUES (3, '192.0.2.3', 3, 'live', 'tested', 'medium', '2026-11-07', '2026-11-07', NULL)",
       "INSERT INTO port VALUES (1, 1, 443, 'open')",
       "INSERT INTO port VALUES (2, 2, 443, 'closed')",
       "INSERT INTO port VALUES (3, 3, 80, 'open')",
@@ -247,4 +247,3 @@ test('HTTP evidence query returns paged summaries and exact ID detail, preservin
     db.close()
   }
 })
-

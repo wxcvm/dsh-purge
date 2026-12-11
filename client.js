@@ -640,7 +640,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "691548e25adb327e";
+		const CLIENT_BUILD_ID = "cf6e05a0e397d985";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -7685,11 +7685,11 @@ function RuntimeObservationsSection({ onNavigate, active = true } = {}) {
         h('button', { type: 'button', onClick: () => onNavigate('overview') }, t('diag.overview.back')),
         h('button', { type: 'button', onClick: () => onNavigate('diagnostics') }, t('diag.overview.details'))) : null),
     privacyApi ? h('div', { className: 'dshp-runtime-meta' },
-      '操作安全 · ' + (privacyDisplay ? (privacyDisplay.maskHistory ? '已启用会话标识及导入报告遮蔽' : '展示遮蔽未开启')
+      '本机隐私设置 · ' + (privacyDisplay ? (privacyDisplay.maskHistory ? '已启用会话标识及导入报告遮蔽' : '展示遮蔽未开启')
         : privacyFailed ? '设置读取失败，详情暂时隐藏' : '正在读取展示设置') + (!maskRuntime && revealPrivate ? ' · 当前临时显示详情' : ''),
       h('button', { type: 'button', className: 'dshp-runtime-action', onClick: () => {
         __dshPurgeDrill.setUI({ tab: 'low-impact', focus: null }); showPurgeWorkspace('drill');
-      } }, '打开操作安全设置'),
+      } }, '打开本机隐私设置'),
       temporary?.maskHistory ? h('span', null, ' · 本次工作区临时遮蔽已开启') : null,
       !temporary?.maskHistory && privacyDisplay?.maskHistory === true ? h('button', { type: 'button', className: 'dshp-runtime-action',
         onClick: () => setRevealPrivate(v => !v) }, revealPrivate ? '重新隐藏详情' : '临时显示详情') : null) : null,
@@ -21430,6 +21430,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
               h('div', { className: 'rt-kv' }, h('b', null, '测试'), h('span', null,
                 h(TestTag, { s: d.test_status }),
                 d.blocked_count ? h('span', { className: 'rt-tag', style: { marginLeft: 6, color: '#ef4444', borderColor: '#ef444455' } }, '被封 ' + d.blocked_count + ' 次') : null,
+                d.blocked_count >= 3 ? h('span', { style: { marginLeft: 8, color: '#ef4444', fontSize: 11 } },
+                  '这条路径已多次暴露：换资产或换入口，别继续同路径加压') : null,
                 h('span', { style: { marginLeft: 8, color: 'var(--dsw-alias-label-secondary)' } },
                   (d.test_updated_at ? fmt(d.test_updated_at) : '未测过') + (d.test_updated_by ? ' · ' + d.test_updated_by : '')))),
               h('div', { className: 'rt-kv' }, h('b', null, '易打性'), h('span', null,
@@ -24492,6 +24494,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || !draft, onClick: save },
             busy ? '保存中…' : '保存设置')),
         h('div', { className: 'rt-pane rt-privacy-pane', style: { minHeight: 0 } },
+          h('p', { className: 'rt-note', style: { margin: '0 0 10px', lineHeight: 1.6 } },
+            '这里只做两件事：降低扫描噪声、遮蔽屏幕展示。不改变你的出口 IP，也不隐藏流量 —— '
+            + '目标侧仍然能看到连接来源；需要换出口请用代理或 VPS 中转。'),
           error ? h('div', { className: 'rt-err' }, error) : null,
           message ? h('div', { className: 'rt-card' }, message) : null,
           h('div', { className: 'rt-card', style: { lineHeight: 1.7 } },

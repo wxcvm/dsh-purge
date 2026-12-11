@@ -99,14 +99,14 @@ test('offline search is available through the workbench API without any scanning
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   db.exec([
-    'CREATE TABLE asset (id INTEGER PRIMARY KEY, ip TEXT, ip_int INTEGER, segment_cidr TEXT, state TEXT, primary_name TEXT, scope TEXT, priority TEXT, test_status TEXT, first_seen TEXT, discovered_at TEXT)',
+    'CREATE TABLE asset (id INTEGER PRIMARY KEY, ip TEXT, ip_int INTEGER, segment_cidr TEXT, state TEXT, primary_name TEXT, scope TEXT, priority TEXT, test_status TEXT, first_seen TEXT, discovered_at TEXT, ownership TEXT)',
     'CREATE TABLE asset_name (id INTEGER PRIMARY KEY, asset_id INTEGER, name TEXT)',
     'CREATE TABLE port (id INTEGER PRIMARY KEY, asset_id INTEGER, port INTEGER, state TEXT, proto TEXT, provenance TEXT, title TEXT, banner TEXT, url TEXT)',
     'CREATE TABLE service (id INTEGER PRIMARY KEY, port_id INTEGER, name TEXT, product TEXT, cpe TEXT)',
     'CREATE TABLE fingerprint (id INTEGER PRIMARY KEY, asset_id INTEGER, category TEXT, product TEXT, vendor TEXT, evidence TEXT)',
     'CREATE TABLE observation (id INTEGER PRIMARY KEY, entity_kind TEXT, entity_id INTEGER, attr TEXT, value TEXT)',
-    "INSERT INTO asset VALUES (1, '192.0.2.1', 1, '192.0.2.0/24', 'live', 'app.example.test', 'external', 'high', 'untested', '2026-11-10', '2026-11-10')",
-    "INSERT INTO asset VALUES (2, '192.0.2.2', 2, '192.0.2.0/24', 'live', 'vpn.example.test', 'external', 'medium', 'untested', '2026-11-10', '2026-11-10')",
+    "INSERT INTO asset VALUES (1, '192.0.2.1', 1, '192.0.2.0/24', 'live', 'app.example.test', 'external', 'high', 'untested', '2026-11-10', '2026-11-10', NULL)",
+    "INSERT INTO asset VALUES (2, '192.0.2.2', 2, '192.0.2.0/24', 'live', 'vpn.example.test', 'external', 'medium', 'untested', '2026-11-10', '2026-11-10', NULL)",
     "INSERT INTO port VALUES (1, 1, 443, 'open', 'tcp', 'active', 'Demo Login', 'nginx', 'https://app.example.test')",
     "INSERT INTO port VALUES (2, 2, 443, 'closed', 'tcp', 'passive', 'VPN', 'apache', 'https://vpn.example.test')",
     "INSERT INTO service VALUES (1, 1, 'https', 'nginx', 'cpe:/a:nginx:nginx')",

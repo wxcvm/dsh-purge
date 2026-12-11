@@ -21,7 +21,7 @@ test('workspace refreshes saved status without applying stale updates', () => {
 
 test('privacy navigation opens the Environment privacy section through the legacy tab alias', () => {
   assert.ok(workspace.includes('className: "dshp-workspace-privacy"'))
-  assert.ok(workspace.includes('"aria-label": "打开本机隐私设置。"'))
+  assert.ok(workspace.includes('"aria-label": "打开操作安全设置。"'))
   assert.ok(workspace.includes('setUI({ open: true, tab: "low-impact", focus: null })'))
   assert.ok(!workspace.includes('api({ op: "savePlatformConfig"'))
 })

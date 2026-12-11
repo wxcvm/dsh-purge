@@ -21,7 +21,11 @@ function fixture(t) {
   const store = new RedteamStore(root, { secretKey: KEY_A })
   t.after(() => {
     try { store.close() } catch { /* already closed */ }
-    rmSync(root, { recursive: true, force: true })
+    // Windows：SQLite 句柄在进程内仍被引用时 rm 会 EPERM（同一目录 PowerShell 可删）。
+    // 清理失败不该把用例判成失败——临时目录在 %TEMP%，由系统回收。
+    try {
+      rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    } catch { /* 句柄未释放，留给系统回收 */ }
   })
   return { root, store }
 }
@@ -44,13 +48,16 @@ test('轮换后新密钥可解、旧密钥不可解，明文行不动', (t) => {
   assert.ok(result.backup && existsSync(result.backup), '必须留下轮换前备份')
 
   const reopened = new RedteamStore(root, { secretKey: KEY_B })
-  t.after(() => reopened.close())
+  t.after(() => { try { reopened.close() } catch { /* 已在正文关闭 */ } })
   assert.equal(reopened.listCredentials(id, { reveal: true })[0].secret_value, 'Tomcat@2024')
   assert.equal(reopened.listWebshells(id, { reveal: true })[0].pass_key, 'shell-key')
 
   const stale = new RedteamStore(root, { secretKey: KEY_A })
-  t.after(() => stale.close())
+  t.after(() => { try { stale.close() } catch { /* 已在正文关闭 */ } })
   assert.throws(() => stale.listCredentials(id, { reveal: true }), /Cannot decrypt/)
+  // Windows：fixture 的清理钩子先于这些 t.after 执行，句柄必须在这里放掉，否则 rm EPERM。
+  reopened.close()
+  stale.close()
 })
 
 test('dryRun 只统计不写盘', (t) => {
@@ -115,6 +122,6 @@ test('空目录返回空结果而不是抛错', () => {
     assert.equal(summary.files, 0)
     assert.equal(summary.ok, true)
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 })

@@ -13,7 +13,7 @@ test('privacy settings are nested under Environment, not a standalone workbench 
     const nav = src.slice(src.indexOf('const tabSections = ['), src.indexOf('const tabs = tabSections'))
     assert.equal(nav.includes("['low-impact',"), false, path)
     assert.ok(/case 'low-impact': return 'env' \/\/ .*privacy settings/.test(src), path)
-    assert.ok(src.includes("['privacy', '本机隐私']"), path)
+    assert.ok(src.includes("['privacy', '操作安全']"), path)
     assert.ok(src.includes("section === 'privacy' ? h(LowImpactTab, { engagement: props.engagement, refreshKey, visible: props.visible !== false, embedded: true })"), path)
     assert.ok(src.includes("initialSection: st.tab === 'low-impact' ? 'privacy'"), path)
     assert.ok(src.includes("props.embedded ? React.Fragment : 'div'"), path)
@@ -21,7 +21,7 @@ test('privacy settings are nested under Environment, not a standalone workbench 
     assert.ok(src.includes("op: 'platformConfigSave', config: { scanPreferences: expected, privacyManagement: policy }"), path)
     assert.ok(src.includes("maskHistory ? '目标已隐藏'"), path)
     assert.ok(src.includes("item.output_file && !maskHistory"), path)
-    assert.ok(src.includes('打开环境中的本机隐私设置'), path)
+    assert.ok(src.includes('打开环境中的操作安全设置'), path)
   }
 })
 test('workbench API saves only scan preferences and preserves existing configuration', (t) => {

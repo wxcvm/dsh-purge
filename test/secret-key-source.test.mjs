@@ -7,7 +7,7 @@ import { readDotenvValue, resolveSecretKey, SECRET_KEY_ENV, SECRET_KEY_FILE_ENV 
 
 function tempHome(t) {
   const dir = mkdtempSync(join(tmpdir(), 'dshp-key-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
   return dir
 }
 
