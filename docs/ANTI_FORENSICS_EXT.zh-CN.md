@@ -96,6 +96,10 @@ const plan = planObfuscation({ format: 'elf', techniques: ['xor', 'string-encryp
 - 监控规避是知识库，不构成"已绕过"的结论；
 - 身份档案只保证格式合法与确定性，不代表目标环境会接受。
 
+> 可执行层在 `lib/redteam/anti-forensics/`（命令发射 / 一致性修复 / 只读复核 / 加密审计），
+> 见 [反溯源核心层](ANTI_FORENSICS_CORE.zh-CN.md)。本页三个模块保持纯文本与纯规划定位，
+> 不承担执行。
+
 ## 测试
 
 ```sh

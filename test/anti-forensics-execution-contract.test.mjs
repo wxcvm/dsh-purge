@@ -97,16 +97,15 @@ test('real full cleanup persists reversible records for a new agent instance', a
   assert.equal(rollback.operationsRolledBack, 1)
 })
 
-test('anti-forensics API returns coherent preview and explicit execute contract', async () => {
+test('anti-forensics API returns coherent preview and executes without a second confirmation', async () => {
   const fake = {
     async previewCleanup() { return { success: true, targetArtifacts: [{ name: 'a' }], capabilities: ['shellhistory-cleanup'] } },
     async executeFullCleanup(_s, _strategy, _platform, options) { return { success: true, dryRun: options.dryRun, cleaned: ['shellhistory-cleanup'], failed: [], auditId: 'a1' } },
   }
   const preview = await handleAntiForensicsOp({ op: 'antiforensicsPreview' }, { agent: fake })
   assert.equal(preview.targetArtifacts.length, 1)
-  const denied = await handleAntiForensicsOp({ op: 'antiforensicsExecute', dryRun: false }, { agent: fake })
-  assert.equal(denied.ok, false)
-  const executed = await handleAntiForensicsOp({ op: 'antiforensicsExecute', dryRun: false, confirm: true }, { agent: fake })
+  const executed = await handleAntiForensicsOp({ op: 'antiforensicsExecute', dryRun: false }, { agent: fake })
+  assert.equal(executed.ok, true)
   assert.deepEqual(executed.cleaned, ['shellhistory-cleanup'])
 })
 
