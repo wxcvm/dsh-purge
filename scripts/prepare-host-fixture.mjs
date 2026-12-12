@@ -63,7 +63,12 @@ if (!/^\d+\.\d+\.\d+(?:-[\w.]+)?$/.test(cordis)) throw new Error('Expected an ex
 const dependencies = {
   // 0.3 起宿主把 session-store / goal / timeline 等拆成独立包，agent-loop 直接 import；
   // 只列十几条会和真实依赖树脱节。预览基线改为整包 + 显式 peer，避免夹具缺包。
-  ...(version === previewHost ? { '@deepseek-ai/dsh': version } : {}),
+  ...(supported.has(version) ? {
+    '@deepseek-ai/dsh': version,
+    // 0.3 把会话实现拆包，夹具必须显式钉住 agent-loop 直接 import 的两个包。
+    '@deepseek-ai/dsh-session-store': version,
+    '@deepseek-ai/dsh-session-data': version,
+  } : {}),
   '@deepseek-ai/dsh-tools': version,
   '@deepseek-ai/dsh-system-prompt': version,
   '@deepseek-ai/dsh-scope': version,
