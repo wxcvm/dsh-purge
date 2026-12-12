@@ -4,7 +4,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -60,7 +60,7 @@ test('self: 枚举给出文件数与字节，缺失目标标 exists=false', (t) 
   assert.equal(report.targets.find((item) => item.id === 'dsh-credentials').exists, true)
 })
 
-test('self: 计划默认保留凭据与证据组', (t) => {
+test('self: 计划按 groups 选区，未选组标 keep', (t) => {
   const home = fixtureHome(t)
   const report = enumerateSelfTargets({ home, project: join(home, 'p'), localAppData: '', appData: '' })
   const plan = planSelfHygiene({ report, groups: ['session', 'cache', 'shell'], ageDays: 1 })
@@ -77,19 +77,26 @@ test('self: 未知分组直接报错', () => {
   assert.throws(() => planSelfHygiene({ report: { targets: [] }, groups: ['nope'] }), /未知分组/)
 })
 
-test('self: apply 干跑不调用 runner，真跑调用一次', async () => {
-  const plan = { actions: [{ id: 'x', action: 'delete', bytes: 10, files: 1 }] }
-  let calls = 0
-  const dry = await applySelfHygiene({ plan, runner: () => { calls++ } })
-  assert.equal(dry.simulated, 1)
-  assert.equal(calls, 0)
-  const real = await applySelfHygiene({ plan, runner: () => { calls++; return { ok: true } }, dryRun: false })
-  assert.equal(real.executed, 1)
-  assert.equal(calls, 1)
+test('self: applySelfHygiene 只对 delete 项调用 runner', async () => {
+  const plan = { actions: [
+    { id: 'x', action: 'delete', bytes: 10 },
+    { id: 'y', action: 'keep', bytes: 5 },
+  ] }
+  const calls = []
+  const result = await applySelfHygiene(plan, { runner: (action) => { calls.push(action.id); return { ok: true } } })
+  assert.deepEqual(calls, ['x'])
+  assert.equal(result.executed, 1)
+  assert.equal(result.failed, 0)
 })
 
-test('self: apply 缺少 runner 报错', async () => {
-  await assert.rejects(() => applySelfHygiene({ plan: { actions: [] } }), /runner required/)
+test('self: 内置 runner 删除目标文件', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'purge-self-run-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const target = join(root, 'gone.txt')
+  writeFileSync(target, 'x')
+  const result = await applySelfHygiene({ actions: [{ id: 'g', action: 'delete', path: target, bytes: 1, files: 1 }] })
+  assert.equal(result.executed, 1)
+  assert.equal(existsSync(target), false)
 })
 
 test('self: 复核区分 cleared/partial/residual', () => {

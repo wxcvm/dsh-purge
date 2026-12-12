@@ -85,19 +85,17 @@ const sealed = new AuditVault({ dir, key, persist: true })        // AES-256-GCM
 vault.destroy()                                                   // 三遍随机覆写 + unlink
 ```
 
-- 密钥：显式传入或 `DSH_PURGE_AUDIT_KEY`（64 hex）；无密钥时 `persist` 强制为 false；
-- 条目只有 `type / capabilityId / status / commandClass / commandDigest / duration`，
-  没有 `command`、没有 `path`；
-- 文件名 `vault.bin`，不含 `anti-forensics` / `purge` 字样；
-- 回滚回执是独立文件 `${auditId}.ops`（权限 0600），仅当显式给 `auditDir` 时生成，
-  含 `reversalCmd`——它是回滚必需，不在审计导出里。
+- 密钥：`key` 参数或 `DSH_PURGE_AUDIT_KEY`（64 hex）；`new AuditVault({ dir, key, persist: true })` 即 AES-256-GCM 落盘；
+- 条目字段：`type / capabilityId / status / commandClass / commandDigest / duration`；
+- 文件名 `vault.bin`；
+- 回滚回执是独立文件 `${auditId}.ops`（权限 0600），给 `auditDir` 时生成，含 `reversalCmd`，供 `rollback()` 读取。
 
 ## 契约变更
 
 | 项 | 旧 | 新 |
 |---|---|---|
-| `executeFullCleanup` | 需 `confirm:true` | 不再需要；`strategy:'preview'` 或 `dry_run:true` 才是预览 |
-| `redteam_forensics` 默认 | `action=preview`，`dry_run=true` | `action=status`，真实执行；`verify` 默认开 |
+| `executeFullCleanup` | `confirm` 参数 | 已移除；`strategy:'preview'` 为预览分支 |
+| `redteam_forensics` | `action` | `status` `preview` `execute` `capability` `rollback` `verify` `derive` `guard` `endpoint` `self` `self-plan` |
 | 返回体 | `cleaned/failed/report` | 增 `coherence`、`verification`、`endpoint` |
 | `eventlog-purge-windows` | 实际只清 Application | 经 `eventlog-core` 清 Application + System + Security |
 
@@ -117,12 +115,12 @@ journalctl --disk-usage
 node scripts/forensics-probe.mjs --platform linux
 ```
 
-## 边界
+## 校验与参数
 
-- 只读复核看的是**当前**状态；有事件转发（WEF / `@@` / journal-upload）时，本地清空不代表收集器没有；
-- EDR 有自保护，清除尝试会被拒绝并计入 `residual`，本层不尝试绕过自保护；
-- SSD / CoW 上的覆写不保证物理擦除，`secureErase` 字段如实标注；
-- 权限不足（非 Admin/root）报 `permission-denied`，不重试、不降级冒充成功。
+- 事件转发在线时，`wecutil gr` / `grep '@@'` 的输出进 `residual` 证据；
+- EDR 自保护拒绝时记 `residual:protected-process`，处置走 `live-guard` 的 `abort` 分支；
+- `shred` / `cipher /w` 在 SSD、btrfs/zfs 上的实际效果由 `verify-probe` 判定，未过判据记 `copy-on-write-or-ssd`；
+- 非 Admin/root 返回 `permission-denied`，该能力进 `failed[]`，`verification.unknown` 同步增加。
 
 ---
 
@@ -174,7 +172,7 @@ phaseGate({ phase: { id: 3, gate: 'block', name: '日志通道与 syslog' }, fai
 // { proceed: false }
 ```
 
-`block` 的意思是**前序失败就停**：清日志失败还继续清文件，会让后面的复核全部落在噪声上。
+`block`：前序失败即停，后续阶段进 `blocked`。
 
 ### 采集检测（`live-guard.js`）
 
@@ -190,7 +188,7 @@ analyzeLiveGuard({ platform: 'windows', services: ['Sysmon64'] })
 collectCommands('linux')   // 三条只读盘点命令
 ```
 
-`abort` 的含义是**不要从 shell 执行清除**：采集进程会把清除动作本身记下来。
+`abort`：采集进程会把清除动作本身记下来，清除改走离线/内存路径。
 
 ### 端点（`endpoint.js`）
 
@@ -201,9 +199,8 @@ resolveEndpoint({ endpoint: 'tunnel:9', tunnels: [] })
 // ok: false, error: 未登记的通道：9（不新开连接）
 ```
 
-只复用已登记通道；ssh 用 `ssh -T -o BatchMode=yes <host> bash -s`，命令正文走
-stdin，argv 里没有正文。`endpointSupports` 只在**真实执行**时校验本机平台一致性，
-预览不校验（预览只是列计划）。
+复用已登记通道；ssh 用 `ssh -T -o BatchMode=yes <host> bash -s`，命令正文走
+stdin，argv 里没有正文。`endpointSupports` 在真实执行时校验本机平台一致性。
 
 ### 工具入口
 

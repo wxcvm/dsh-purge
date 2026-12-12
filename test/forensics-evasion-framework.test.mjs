@@ -53,11 +53,11 @@ test('forensics-evasion: aggressive strategy covers all major areas', () => {
 test('forensics-evasion: orchestrator initializes with config', () => {
   const orch = new ForensicsEvasionOrchestrator({
     strategy: 'balanced',
-    dryRun: true,
+    planOnly: true,
   });
   
   assert.equal(orch.config.strategy, 'balanced');
-  assert.equal(orch.config.dryRun, true);
+  assert.equal(orch.config.planOnly, true);
   assert.deepEqual(orch.state.completed, []);
   assert.deepEqual(orch.state.failed, []);
 });
@@ -84,7 +84,7 @@ test('forensics-evasion: getCapabilityDetails returns metadata', () => {
 test('forensics-evasion: orchestrate emits events in dry-run mode', async () => {
   const orch = new ForensicsEvasionOrchestrator({
     strategy: 'safe',
-    dryRun: true,
+    planOnly: true,
   });
   
   let eventsFired = [];
@@ -95,14 +95,14 @@ test('forensics-evasion: orchestrate emits events in dry-run mode', async () => 
   
   assert.ok(eventsFired.includes('start'), 'should emit start event');
   assert.ok(eventsFired.includes('capability-start'), 'should emit capability-start event');
-  assert.equal(result.dryRun, true);
+  assert.equal(result.planOnly, true);
   assert.ok(result.completed.length >= 0);
 });
 
 test('forensics-evasion: orchestrate returns compliant report when no failures', async () => {
   const orch = new ForensicsEvasionOrchestrator({
     strategy: 'safe',
-    dryRun: true,
+    planOnly: true,
   });
   
   const result = await orch.orchestrate();
@@ -113,7 +113,7 @@ test('forensics-evasion: orchestrate returns compliant report when no failures',
 test('forensics-evasion: dry-run simulates all operations without side effects', async () => {
   const orch = new ForensicsEvasionOrchestrator({
     strategy: 'aggressive',
-    dryRun: true,
+    planOnly: true,
   });
   
   const result = await orch.orchestrate();
@@ -121,7 +121,7 @@ test('forensics-evasion: dry-run simulates all operations without side effects',
   // All results should be simulated
   for (const res of result.results) {
     if (res.status === 'unsupported') continue
-    assert.equal(res.dryRun, true, 'each supported result should be marked dryRun');
+    assert.equal(res.planOnly, true, 'each supported result should be marked planOnly');
     assert.equal(res.status, 'simulated', 'should show simulated status');
   }
 });
@@ -129,7 +129,7 @@ test('forensics-evasion: dry-run simulates all operations without side effects',
 test('forensics-evasion: verify returns compliance report', async () => {
   const orch = new ForensicsEvasionOrchestrator({
     strategy: 'safe',
-    dryRun: true,
+    planOnly: true,
   });
   
   await orch.orchestrate();

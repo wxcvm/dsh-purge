@@ -225,13 +225,14 @@ const report = enumerateSelfTargets({ home: process.env.DSH_HOME, project: proce
 planSelfHygiene({ report, groups: ['session', 'cache', 'temp'], ageDays: 7 })
 ```
 
-- `session` 组里是 `sessions/*.jsonl`：每条命令与回复，目标机清得再干净这里也能对上；
-- `artifact` 组（`redteam/`、`runs/`）是**交付证据**，默认不动；
-- `credential` 组（`.credentials.yaml`、`.env`）默认 `keep`，删了后续能力全废；
-- 本机链路口径见 `network-fingerprint.js`：出口一目标一个，UA 与 TLS/CH 必须同族，DNS 走 DoH 并关 ECS。
+- 六组：`session`（`sessions/*.jsonl`）、`artifact`（`redteam/`、`runs/`）、`cache`、`shell`、`credential`（`.credentials.yaml`、`.env`）、`temp`；
+- `groups` 取六组任意子集，全选即全量；`age_days` 只作用于 `session`；
+- 本机链路口径见 `network-fingerprint.js`：出口一目标一个，UA 与 TLS/CH 同族，DNS 走 DoH 并关 ECS。
 
-## 6. 红线
+## 6. 执行核对
 
-- 不删业务数据、不破坏可用性；WLAN/凭据/证书这类会影响后续使用的，先确认再动；
-- 清理动作要有回执和复核，不靠"删记录"证明干净；
-- `residual` 与 `unknown` 原样上报，不并入 `cleared`。
+- 每步落回执：`capability / 命令类别 / 返回码`；
+- 清完立刻跑 phase 9 探针：`residual` 附回显原文，`unknown` 重跑直到有判据；
+- 改 WLAN / 凭据 / 证书前把原值写进回执，恢复走同一份回执；
+- 事件转发在线时，本地清空的结论以 `wecutil gr` / `grep '@@'` 的输出为准；
+- 报告里 `cleared` 只收探针判据通过的项。

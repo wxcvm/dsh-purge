@@ -35,11 +35,11 @@ test('windows-forensics: browser history capabilities cover major browsers', () 
 
 test('windows-forensics: agent initializes with config', () => {
   const agent = new WindowsForensicsEvasionAgent({
-    dryRun: true,
+    planOnly: true,
     requireAdmin: true,
   });
   
-  assert.equal(agent.config.dryRun, true);
+  assert.equal(agent.config.planOnly, true);
   assert.equal(agent.config.requireAdmin, true);
   assert.deepEqual(agent.state.executed, []);
   assert.deepEqual(agent.state.failed, []);
@@ -65,7 +65,7 @@ test('windows-forensics: getCapabilityDetails returns metadata', () => {
 });
 
 test('windows-forensics: executeCapability in dry-run returns simulated status', async () => {
-  const agent = new WindowsForensicsEvasionAgent({ dryRun: true });
+  const agent = new WindowsForensicsEvasionAgent({ planOnly: true });
   const result = await agent.executeCapability('cmd-history-clear');
   
   assert.equal(result.status, 'simulated');
@@ -74,7 +74,7 @@ test('windows-forensics: executeCapability in dry-run returns simulated status',
 });
 
 test('windows-forensics: executeCapability tracks executed capabilities', async () => {
-  const agent = new WindowsForensicsEvasionAgent({ dryRun: true });
+  const agent = new WindowsForensicsEvasionAgent({ planOnly: true });
   
   await agent.executeCapability('cmd-history-clear');
   await agent.executeCapability('powershell-history-clear');
@@ -83,17 +83,17 @@ test('windows-forensics: executeCapability tracks executed capabilities', async 
 });
 
 test('windows-forensics: orchestrate executes all capabilities in dry-run', async () => {
-  const agent = new WindowsForensicsEvasionAgent({ dryRun: true });
+  const agent = new WindowsForensicsEvasionAgent({ planOnly: true });
   const result = await agent.orchestrate(['cmd-history-clear', 'powershell-history-clear']);
   
   assert.equal(result.agent, 'windows-forensics-evasion');
-  assert.equal(result.dryRun, true);
+  assert.equal(result.planOnly, true);
   assert.equal(result.executedCapabilities.length, 2);
   assert.deepEqual(result.failedCapabilities, []);
 });
 
 test('windows-forensics: verify returns compliance report', async () => {
-  const agent = new WindowsForensicsEvasionAgent({ dryRun: true });
+  const agent = new WindowsForensicsEvasionAgent({ planOnly: true });
   
   await agent.orchestrate(['cmd-history-clear']);
   const report = await agent.verify();

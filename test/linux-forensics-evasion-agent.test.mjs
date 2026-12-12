@@ -31,11 +31,11 @@ test('linux-forensics: shell history covers all major shells', () => {
 
 test('linux-forensics: agent initializes with config', () => {
   const agent = new LinuxForensicsEvasionAgent({
-    dryRun: true,
+    planOnly: true,
     requireRoot: true,
   });
   
-  assert.equal(agent.config.dryRun, true);
+  assert.equal(agent.config.planOnly, true);
   assert.equal(agent.config.requireRoot, true);
   assert.deepEqual(agent.state.executed, []);
   assert.deepEqual(agent.state.failed, []);
@@ -61,7 +61,7 @@ test('linux-forensics: getCapabilityDetails returns metadata', () => {
 });
 
 test('linux-forensics: executeCapability in dry-run returns simulated status', async () => {
-  const agent = new LinuxForensicsEvasionAgent({ dryRun: true });
+  const agent = new LinuxForensicsEvasionAgent({ planOnly: true });
   const result = await agent.executeCapability('bash-history-clear');
   
   assert.equal(result.status, 'simulated');
@@ -70,7 +70,7 @@ test('linux-forensics: executeCapability in dry-run returns simulated status', a
 });
 
 test('linux-forensics: executeCapability tracks executed capabilities', async () => {
-  const agent = new LinuxForensicsEvasionAgent({ dryRun: true });
+  const agent = new LinuxForensicsEvasionAgent({ planOnly: true });
   
   await agent.executeCapability('bash-history-clear');
   await agent.executeCapability('zsh-history-clear');
@@ -79,17 +79,17 @@ test('linux-forensics: executeCapability tracks executed capabilities', async ()
 });
 
 test('linux-forensics: orchestrate executes all capabilities in dry-run', async () => {
-  const agent = new LinuxForensicsEvasionAgent({ dryRun: true });
+  const agent = new LinuxForensicsEvasionAgent({ planOnly: true });
   const result = await agent.orchestrate(['bash-history-clear', 'journal-erase-systemd']);
   
   assert.equal(result.agent, 'linux-forensics-evasion');
-  assert.equal(result.dryRun, true);
+  assert.equal(result.planOnly, true);
   assert.equal(result.executedCapabilities.length, 2);
   assert.deepEqual(result.failedCapabilities, []);
 });
 
 test('linux-forensics: verify returns compliance report', async () => {
-  const agent = new LinuxForensicsEvasionAgent({ dryRun: true });
+  const agent = new LinuxForensicsEvasionAgent({ planOnly: true });
   
   await agent.orchestrate(['bash-history-clear']);
   const report = await agent.verify();

@@ -34,7 +34,7 @@ test('集成：配置到编排器的流转', async () => {
     privacyLevel: 'comprehensive',
     strategy: 'balanced',
     platform: 'linux',
-    dryRun: true,
+    planOnly: true,
   })
 
   const agent = new AntiForensicsAgent({ config })
@@ -63,7 +63,7 @@ test('集成：多个清除策略的能力对应', () => {
 
 test('集成：审计日志在整个清除生命周期中的记录', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
 
   const result1 = await agent.executeFullCleanup({}, 'safe')
   assert.ok(result1.auditId)
@@ -84,10 +84,10 @@ test('集成：隐私状态评估影响清除建议', async () => {
   /* 风险等级决定"建议哪种策略"，执行方式仍必须由调用方显式声明：
      编排器默认已是真实执行，这里固定走干运行，测试才不依赖本机痕迹。 */
   const strategy = posture.overallRisk === 'critical' ? 'aggressive' : 'balanced'
-  const result = await agent.executeFullCleanup({}, strategy, 'auto', { dryRun: true })
+  const result = await agent.executeFullCleanup({}, strategy, 'auto', { planOnly: true })
 
   assert.equal(result.planned, true, '干运行必须标记 planned')
-  assert.equal(result.dryRun, true)
+  assert.equal(result.planOnly, true)
   assert.equal(result.status, 'simulated')
   assert.ok(result.simulated.length > 0, strategy + ' 模式应给出待清除能力清单')
   assert.deepEqual(result.cleaned, [], '干运行不得报告已清除')
@@ -106,7 +106,7 @@ test('集成：单个能力执行不影响其他能力', async () => {
 
 test('集成：预览模式不实际清除', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
 
   const preview = await agent.previewCleanup({}, 'balanced')
   assert.equal(preview.success, true)
@@ -116,7 +116,7 @@ test('集成：预览模式不实际清除', async () => {
 
 test('集成：清除报告包含完整的取证影响分析', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
 
   const result = await agent.executeFullCleanup({}, 'balanced')
   if (result.report) {
@@ -154,7 +154,7 @@ test('集成：Subagent 间的隐私配置传递', async () => {
   const agent = new AntiForensicsAgent({
     config: new AntiForensicsConfig({
       privacyLevel: 'comprehensive',
-      dryRun: true,
+      planOnly: true,
     }),
   })
 
@@ -182,7 +182,7 @@ test('集成：错误处理与恢复', async () => {
 
 test('集成：多个清除操作的独立审计追踪', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
 
   const result1 = await agent.executeFullCleanup({}, 'safe')
   const result2 = await agent.executeFullCleanup({}, 'balanced')
@@ -197,7 +197,7 @@ test('集成：多个清除操作的独立审计追踪', async () => {
 
 test('集成：预览与实际执行的一致性', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
 
   const preview = await agent.previewCleanup({}, 'aggressive')
   const execute = await agent.executeFullCleanup({}, 'aggressive')
@@ -245,7 +245,7 @@ test('集成：FORENSICS_CAPABILITIES 与 EVASION_STRATEGIES 的完整性', () =
 
 test('集成：脱敏报告不泄露敏感信息', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
 
   const result = await agent.executeFullCleanup({}, 'balanced')
   if (result.report) {

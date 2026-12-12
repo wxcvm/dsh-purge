@@ -145,7 +145,7 @@ test('AntiForensicsAgent: 获取隐私状态', async () => {
 
 test('AntiForensicsAgent: 执行单个清除能力（干运行）', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
   const result = await agent.executeCapability('shellhistory-cleanup', true)
   assert.ok(result.auditId)
   assert.equal(result.capabilityId, 'shellhistory-cleanup')
@@ -160,7 +160,7 @@ test('AntiForensicsAgent: 未知能力应报错', async () => {
 
 test('AntiForensicsAgent: 完整清除流程（显式干运行）', async () => {
   const agent = new AntiForensicsAgent()
-  const result = await agent.executeFullCleanup({}, 'balanced', 'auto', { dryRun: true })
+  const result = await agent.executeFullCleanup({}, 'balanced', 'auto', { planOnly: true })
   assert.equal(result.success, false)
   assert.equal(result.planned, true)
   assert.ok(result.auditId)
@@ -171,7 +171,7 @@ test('AntiForensicsAgent: 完整清除流程（显式干运行）', async () => 
 
 test('AntiForensicsAgent: 清除报告包含脱敏信息', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
   const result = await agent.executeFullCleanup({}, 'balanced')
   if (result.report) {
     assert.ok(result.report.auditId)
@@ -183,7 +183,7 @@ test('AntiForensicsAgent: 清除报告包含脱敏信息', async () => {
 
 test('AntiForensicsAgent: 审计日志记录', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
   const result = await agent.executeFullCleanup({}, 'safe')
   if (result.success) {
     const log = agent.getAuditLog(result.auditId)
@@ -205,7 +205,7 @@ test('AntiForensicsAgent: 策略验证', async () => {
 
 test('AntiForensicsAgent: 多个清除操作独立审计', async () => {
   const agent = new AntiForensicsAgent()
-  agent.config.dryRun = true
+  agent.config.planOnly = true
   
   const result1 = await agent.executeFullCleanup({}, 'safe')
   const result2 = await agent.executeFullCleanup({}, 'balanced')
