@@ -8,17 +8,19 @@ import semver from "semver";
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const supported = [
   "0.3.0-alpha.1",
+  "0.3.0-rc.1",
 ];
 const expectedRange = supported.map(version => "=" + version).join(" || ");
 
 test("DSH compatibility is enforced by engines.dsh, not only informational target fields", () => {
-  assert.equal(manifest.dshTarget, "0.3.0-alpha.1");
+  assert.equal(manifest.dshTarget, "0.3.0-rc.1");
   assert.deepEqual(manifest.dshTargets, supported);
   assert.equal(manifest.engines?.dsh, expectedRange);
   assert.equal(manifest.engines.node, ">=18", "standalone plugin Node compatibility is unchanged");
   assert.ok(semver.satisfies("4.1.0", manifest.peerDependencies["@deepseek-ai/cordis"]));
   assert.ok(semver.satisfies("4.2.0-alpha.1", manifest.peerDependencies["@deepseek-ai/cordis"]));
   assert.ok(semver.satisfies("4.2.0-alpha.2", manifest.peerDependencies["@deepseek-ai/cordis"]));
+  assert.ok(semver.satisfies("4.2.0", manifest.peerDependencies["@deepseek-ai/cordis"]));
   assert.equal(semver.satisfies("4.2.0-alpha.3", manifest.peerDependencies["@deepseek-ai/cordis"]), false);
   const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
   assert.deepEqual(lock.packages[""].engines, manifest.engines);

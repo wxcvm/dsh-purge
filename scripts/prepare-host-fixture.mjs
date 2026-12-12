@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 // Only Alpha3 remains supported; retain the historical baseline identifier for the legacy branch below.
 const baseHost = '0.2.2-rc.5';
 const previewHost = '0.3.0-alpha.1';
-const supported = new Set([previewHost]);
+const supported = new Set([previewHost, '0.3.0-rc.1']);
 const version = process.argv[2] || previewHost;
 if (!supported.has(version)) {
   throw new Error('Unsupported host fixture: select ' + [...supported].join(', ') + '.');
 }
-const toolRoot = version === previewHost ? 'registry' : 'executor';
+const toolRoot = supported.has(version) ? 'registry' : 'executor';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(root, '.scratch', 'hosts', version + '-child-native');
 // The registry call resolves exactly one thing: the pinned Cordis peer baseline.

@@ -34,7 +34,7 @@ function disposable(t) {
 }
 
 test('0.3.0-alpha.1 is an inclusive SemVer floor, not a promise for every newer version', () => {
-  for (const v of ['0.3.0-alpha.1']) {
+  for (const v of ['0.3.0-alpha.1', '0.3.0-rc.1']) {
     assert.equal(requireSupportedHost(v).status, 'supported');
   }
   for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.0']) {

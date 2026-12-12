@@ -1,3 +1,14 @@
+# 1.1.92-wxcvm.75
+
+## 中文
+
+宿主支持扩到 **0.3.0-rc.1**（同时保留 0.3.0-alpha.1），并把 Cordis 基线补到稳定版 `4.2.0`。
+
+- `engines.dsh` 改为 `=0.3.0-alpha.1 || =0.3.0-rc.1`，`dshTarget` 指 rc.1，`dshTargets` 同时列出两者。
+- 官方 npm 夹具（rc.1，657 包）上跑 `patchDoctor`（开语法校验）：95 条里 70 条待打、8 条已命中、16 条不适用、1 条缺文件（`desktop-shell` 不在 npm 包内），**0 skipped、0 语法错误、0 非幂等**，比 alpha.1 多命中 2 条。
+- 夹具脚本、CI 矩阵（alpha.1 + rc.1）、`check-host-fixture` 的 tool root、锁文件与版本边界测试同步。
+- 仍未做 rc.1 桌面实机验收：本机桌面仍是 0.3.0-alpha.1。
+
 # 1.1.92-wxcvm.74
 
 ## 中文
