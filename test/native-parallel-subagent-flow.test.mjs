@@ -14,7 +14,7 @@ test('rc.5 parallel subagent calls overlap and both results reach the parent', {
 }, async t => {
   const root = process.env.DSH_COMPAT_HOST_ROOT;
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'node_modules', '@deepseek-ai', 'dsh-tools', 'package.json'), 'utf8'));
-  if (manifest.version !== '0.2.2-rc.5') {
+  if (manifest.version !== '0.3.0-alpha.1') {
     t.skip('requires exact rc.5 host fixture');
     return;
   }

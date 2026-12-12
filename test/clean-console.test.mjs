@@ -469,7 +469,7 @@ test('update applies one immutable target across git, archives, profile specs an
   const events = []
   let resolutions = 0
   let resolved = target
-  const candidate = { name: 'dsh-purge', version: '1.0.0', engines: { dsh: '=0.2.3-alpha.3' } }
+  const candidate = { name: 'dsh-purge', version: '1.0.0', engines: { dsh: '=0.3.0-alpha.1' } }
   const { requireSupportedHost } = await import('../lib/host-support.js')
   const deps = {
     readChannelState: () => ({ channel: 'stable', pin: '' }),
@@ -483,7 +483,7 @@ test('update applies one immutable target across git, archives, profile specs an
     bootProcess: { pid: 123, startedAt: 1000 },
     saveUpdateReceipt: receipt => events.push(['receipt', { ...receipt }]),
     remoteHeadSha: async () => { resolutions++; return resolutions === 1 ? resolved : newer },
-    updateHostVersions: () => [{ version: '0.2.3-alpha.3', label: 'desktop' }],
+    updateHostVersions: () => [{ version: '0.3.0-alpha.1', label: 'desktop' }],
     readUpdateCandidateManifest: async sha => {
       events.push(['manifest', sha])
       return candidate
@@ -544,7 +544,7 @@ test('update applies one immutable target across git, archives, profile specs an
   candidate.engines.dsh = '=0.2.2-rc.5'
   await assert.rejects(apply(jobs, { ref: 'master' }), { code: 'DSH_HOST_UNVERIFIED' })
   assert.equal(events.some(e => ['receipt', 'git', 'zip', 'spec', 'stamp', 'history'].includes(e[0])), false)
-  candidate.engines.dsh = '=0.2.3-alpha.3'
+  candidate.engines.dsh = '=0.3.0-alpha.1'
   events.length = 0
   resolutions = 0
   const cached = { sha: target, archivePath: '/cache/dsh-purge.tgz', profiles: [{ profile: 'desktop', migrationNeeded: true }] }

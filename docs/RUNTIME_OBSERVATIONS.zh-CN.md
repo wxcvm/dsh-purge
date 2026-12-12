@@ -60,7 +60,7 @@ review.verdict 可为 not-refused/refused/unknown。误拒统计只使用已人�
 
 ## 官方宿主夹具回归
 
-CI 默认使用官方 `0.2.3-alpha.3` npm 模块，不启动宿主或请求模型。可用 `node scripts/prepare-host-fixture.mjs 0.2.3-alpha.3` 显式选定唯一的受支持基线；rc.5 与 Alpha2 已退役，夹具脚本会直接拒绝；对脚本打印的目录运行 `npm install --prefix <fixture> --registry=https://registry.npmjs.org/ --ignore-scripts --legacy-peer-deps --prefer-online --omit=optional` 后，将 `DSH_COMPAT_HOST_ROOT` 设为该目录，再运行 `node --test test/runtime-observations-host.test.mjs`。夹具安装或测试通过不表示桌面或 Provider 已验收。
+CI 默认使用官方 `0.3.0-alpha.1` npm 模块，不启动宿主或请求模型。可用 `node scripts/prepare-host-fixture.mjs 0.3.0-alpha.1` 显式选定唯一的受支持基线；rc.5 与 Alpha2 已退役，夹具脚本会直接拒绝；对脚本打印的目录运行 `npm install --prefix <fixture> --registry=https://registry.npmjs.org/ --ignore-scripts --legacy-peer-deps --prefer-online --omit=optional` 后，将 `DSH_COMPAT_HOST_ROOT` 设为该目录，再运行 `node --test test/runtime-observations-host.test.mjs`。夹具安装或测试通过不表示桌面或 Provider 已验收。
 
 ## 可复现真实采集
 

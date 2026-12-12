@@ -235,7 +235,7 @@ function processEvidence() {
 
 // Official Alpha 2 / Alpha 3 Node requirement; disk metadata only.
 const previewNodeRange = '^24.22.3 || >=26.13.1';
-const previewHosts = new Set(['0.2.3-alpha.2', '0.2.3-alpha.3']);
+const previewHosts = new Set(['0.2.3-alpha.2', '0.2.3-alpha.3', '0.3.0-alpha.1']);
 // https://github.com/deepseek-ai/deepseek-harness/blob/4b399c39a6d1479cd84ca591b4d7c88e24d38a96/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md
 // Classify fixed runtime paths without traversing redirected directories.
 function runtimeFileState(resources, rel) {

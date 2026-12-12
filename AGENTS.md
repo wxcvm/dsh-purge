@@ -12,7 +12,7 @@
 
 ## 开发时的基线
 
-- **当前主线版本**：`1.1.92-wxcvm.73`（见 `package.json`）；上游基线 dsh-purge-safe `2.0.5`
+- **当前主线版本**：`1.1.92-wxcvm.74`（见 `package.json`）；上游基线 dsh-purge-safe `2.0.5`
 - **七层计划状态**：见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md) — 7 Phase × 23 子阶段已交付，交付台账在 §13；第 2 层宿主接线为可选开关，默认关。
 - **本仓库**：<https://github.com/wxcvm/dsh-purge>；**重点维护上游**：<https://github.com/CallMeGuLab/dsh-purge-safe>，2026-11-20 审查固定提交 `cc881fbd68b891772330c6b0d275b0c971794e00`；**官方宿主**：<https://github.com/deepseek-ai/deepseek-harness>。
 - 打开任务前核对**当前** `master`、开放 PR、对应 CI 与 Issue，不要把文档历史快照当作今天的代码或发布状态；也不要重复实现已经合并的功能。

@@ -7,12 +7,12 @@ import semver from "semver";
 
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const supported = [
-  "0.2.3-alpha.3",
+  "0.3.0-alpha.1",
 ];
 const expectedRange = supported.map(version => "=" + version).join(" || ");
 
 test("DSH compatibility is enforced by engines.dsh, not only informational target fields", () => {
-  assert.equal(manifest.dshTarget, "0.2.3-alpha.3");
+  assert.equal(manifest.dshTarget, "0.3.0-alpha.1");
   assert.deepEqual(manifest.dshTargets, supported);
   assert.equal(manifest.engines?.dsh, expectedRange);
   assert.equal(manifest.engines.node, ">=18", "standalone plugin Node compatibility is unchanged");

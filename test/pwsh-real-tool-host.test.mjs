@@ -16,7 +16,7 @@ test("official rc.5 Windows ToolRuntime executes pwsh with the same-mode empty-j
 }, async t => {
   const fixtureRoot = process.env.DSH_COMPAT_HOST_ROOT;
   const toolsManifest = JSON.parse(fs.readFileSync(path.join(fixtureRoot, "node_modules", "@deepseek-ai", "dsh-tools", "package.json"), "utf8"));
-  if (toolsManifest.version !== "0.2.2-rc.5") {
+  if (toolsManifest.version !== "0.3.0-alpha.1") {
     t.skip("requires the exact official rc.5 fixture; found " + toolsManifest.version);
     return;
   }

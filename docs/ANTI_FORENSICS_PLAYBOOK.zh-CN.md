@@ -1,6 +1,6 @@
 # 反溯源作业手册 · 逐条命令与复核
 
-> 版本：`v1.1.92-wxcvm.73+` · 配合 [反溯源核心层](ANTI_FORENSICS_CORE.zh-CN.md) 使用
+> 版本：`v1.1.92-wxcvm.74+` · 配合 [反溯源核心层](ANTI_FORENSICS_CORE.zh-CN.md) 使用
 
 ## 0. 开局三件事
 

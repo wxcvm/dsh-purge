@@ -4,9 +4,9 @@
 
 <h1 align="center">⚔️ DeepSeek Harness サイバーセキュリティ レッドチームツール (dsh-purge-safe)</h1>
 
-**ホスト対応（未リリースの移行ブランチ）：** 最低バージョンおよび唯一の対応宣言は `0.2.3-alpha.3` です。Alpha2 以前は次期版の対象外とし、Alpha4 は未検証の候補です。以下の RC5 に関するリリース記述は過去の記録です。
+**ホスト対応（未リリースの移行ブランチ）：** 最低バージョンおよび唯一の対応宣言は `0.3.0-alpha.1` です。`0.2.3-alpha.3` 以前は対象外とし、それ以降は未検証です。以下の RC5 に関するリリース記述は過去の記録です。
 
-<p align="center"><strong>バージョン 1.1.92-wxcvm.73</strong> &middot; 上流 dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>バージョン 1.1.92-wxcvm.74</strong> &middot; 上流 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>フル機能版 + Super Agent 対応 · DSH 0.2.2-rc.5 · プロンプト最適化、拒否率低減、安定性向上。</em>

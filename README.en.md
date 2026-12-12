@@ -4,9 +4,9 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)</h1>
 
-**Host support (unreleased migration branch):** The minimum and only declared supported version is `0.2.3-alpha.3`. Alpha2 and earlier versions are retired from the proposed release. Alpha4 remains an unverified candidate. RC5 release descriptions below are historical.
+**Host support (unreleased migration branch):** The minimum and only declared supported version is `0.3.0-alpha.1`. `0.2.3-alpha.3` and earlier versions are retired. Later versions stay unverified until separately validated. RC5 release descriptions below are historical.
 
-<p align="center"><strong>Version 1.1.92-wxcvm.73</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.74</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>Full-featured edition + Super Agent support · DSH 0.2.2-rc.5 · Optimized prompts, fewer refusals, improved stability.</em>

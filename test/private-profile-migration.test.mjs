@@ -11,7 +11,7 @@ const sha = "a".repeat(40), version = "1.2.3";
 const old = JSON.stringify({ dependencies: { "dsh-purge": "https://example.invalid/old.tgz", other: "1.0.0" } });
 const oldLock = "lockfileVersion: '9.0'\n";
 function archive() {
-  const data = Buffer.from(JSON.stringify({ name: "dsh-purge", version, engines: { dsh: "=0.2.3-alpha.3" } }));
+  const data = Buffer.from(JSON.stringify({ name: "dsh-purge", version, engines: { dsh: "=0.3.0-alpha.1" } }));
   const header = Buffer.alloc(512);
   header.write("repo/package.json");
   header.write(data.length.toString(8).padStart(11, "0"), 124);
@@ -28,7 +28,7 @@ async function fixture(t) {
   await stagePrivateInstallArchive({ home, sha, version, fetchArchive: async () => archive() });
   const host = path.join(dir, "node_modules", "@deepseek-ai", "dsh");
   await fs.mkdir(host, { recursive: true });
-  await fs.writeFile(path.join(host, "package.json"), JSON.stringify({ name: "@deepseek-ai/dsh", version: "0.2.3-alpha.3" }));
+  await fs.writeFile(path.join(host, "package.json"), JSON.stringify({ name: "@deepseek-ai/dsh", version: "0.3.0-alpha.1" }));
   return { home, dir, host, profile: "desktop", sha, hostStopped: true };
 }
 async function resolveLock(dir) {
@@ -46,7 +46,7 @@ test("migration requires confirmation and validates the profile name", async t =
 test("offline migration rejects an incompatible candidate before creating migration files", async t => {
   const opts = await fixture(t);
   await fs.writeFile(path.join(opts.host, "package.json"),
-    JSON.stringify({ name: "@deepseek-ai/dsh", version: "0.2.3-alpha.4" }));
+    JSON.stringify({ name: "@deepseek-ai/dsh", version: "0.3.0-alpha.2" }));
   await assert.rejects(migratePrivateProfile({
     ...opts, run: () => assert.fail("must not run pnpm"),
   }), { code: "DSH_HOST_UNVERIFIED" });

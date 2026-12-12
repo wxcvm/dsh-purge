@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 // Only Alpha3 remains supported; retain the historical baseline identifier for the legacy branch below.
 const baseHost = '0.2.2-rc.5';
-const previewHost = '0.2.3-alpha.3';
+const previewHost = '0.3.0-alpha.1';
 const supported = new Set([previewHost]);
 const version = process.argv[2] || previewHost;
 if (!supported.has(version)) {

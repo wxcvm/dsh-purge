@@ -20,7 +20,7 @@ try {
   $hostPkg = Join-Path $profile 'node_modules\@deepseek-ai\dsh'
   New-Item -ItemType Directory -Path $hostPkg -Force | Out-Null
   $hostManifest = Join-Path $hostPkg 'package.json'
-  Set-Content -LiteralPath $hostManifest -Value '{"name":"@deepseek-ai/dsh","version":"0.2.3-alpha.3"}' -NoNewline
+  Set-Content -LiteralPath $hostManifest -Value '{"name":"@deepseek-ai/dsh","version":"0.3.0-alpha.1"}' -NoNewline
   # Use one verified local candidate for the transaction tests, without network.
   $packageRoot = Join-Path $fixture 'local-source'
   New-Item -ItemType Directory -Path (Join-Path $packageRoot 'package') -Force | Out-Null

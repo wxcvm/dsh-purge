@@ -33,28 +33,28 @@ function disposable(t) {
   return { home, profile, file };
 }
 
-test('alpha.3 is an inclusive SemVer floor, not a promise for every newer version', () => {
-  for (const v of ['0.2.3-alpha.3']) {
+test('0.3.0-alpha.1 is an inclusive SemVer floor, not a promise for every newer version', () => {
+  for (const v of ['0.3.0-alpha.1']) {
     assert.equal(requireSupportedHost(v).status, 'supported');
   }
-  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2-rc.6', '0.2.2-rc.10', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.2']) {
+  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.0']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_RETIRED' });
   }
-  for (const v of ['0.2.3-alpha.4', '0.2.3', '0.2.4-alpha.1']) {
+  for (const v of ['0.3.0-alpha.2', '0.3.0', '0.3.1-alpha.1']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_UNVERIFIED' });
   }
-  for (const v of [null, '', 'alpha3', 'development', '0.2.3-alpha.03']) {
+  for (const v of [null, '', 'alpha3', 'development', '0.3.0-alpha.01']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_UNKNOWN' });
   }
-  assert.equal(classifyHostSupport('0.2.3-alpha.3', { engines: { dsh: '=0.2.2-rc.5' } }).status, 'unverified');
-  assert.equal(classifyHostSupport('0.2.2-rc.4', { engines: { dsh: '=0.2.2-rc.4' } }).status, 'retired');
-  assert.equal(classifyHostSupport('0.2.3-alpha.2', { engines: { dsh: '=0.2.3-alpha.2' } }).status, 'retired');
-  assert.throws(() => requireSupportedHost('0.2.3-alpha.2', { engines: { dsh: '=0.2.3-alpha.2 || =0.2.3-alpha.3' } }), { code: 'DSH_HOST_RETIRED' });
+  assert.equal(classifyHostSupport('0.3.0-alpha.1', { engines: { dsh: '=0.2.3-alpha.3' } }).status, 'unverified');
+  assert.equal(classifyHostSupport('0.2.3-alpha.3', { engines: { dsh: '=0.2.3-alpha.3' } }).status, 'retired');
+  assert.equal(classifyHostSupport('0.2.3-alpha.4', { engines: { dsh: '=0.2.3-alpha.4' } }).status, 'retired');
+  assert.throws(() => requireSupportedHost('0.2.3-alpha.3', { engines: { dsh: '=0.2.3-alpha.3 || =0.3.0-alpha.1' } }), { code: 'DSH_HOST_RETIRED' });
 });
 
 test('read exact candidate engines from GitHub, including a base64 content response', async () => {
   const sha = 'a'.repeat(40);
-  const manifest = { name: 'dsh-purge', version: '1.2.3', engines: { dsh: '=0.2.3-alpha.3' } };
+  const manifest = { name: 'dsh-purge', version: '1.2.3', engines: { dsh: '=0.3.0-alpha.1' } };
   assert.deepEqual(await readUpdateCandidateManifest(sha, async (url, _, headers) => {
     assert.match(url, new RegExp('/contents/package.json\\?ref=' + sha + '$'));
     assert.equal(headers.accept, 'application/vnd.github.raw+json');
@@ -69,25 +69,25 @@ test('reads only the nominated installation/active profile and refuses conflicti
   const install = path.join(home, 'selected');
   const resources = path.join(install, 'resources');
   const app = path.join(resources, 'app');
-  put(path.join(app, 'package.json'), { name: '@deepseek-ai/dsh-desktop', version: '0.2.3-alpha.3' });
-  writeHost(path.join(app, 'dsh'), '0.2.3-alpha.3');
-  assert.equal(hostVersionFromRoot(install), '0.2.3-alpha.3');
-  assert.equal(runningHostVersion({ resources, executable: '', entry: '' }), '0.2.3-alpha.3');
-  assert.equal(profileHostVersion(profile, { installRoot: install, env: {} }), '0.2.3-alpha.3');
-  assert.equal(profileHostVersion(profile, { runningVersion: '0.2.3-alpha.3', env: { DSH_PROFILE: 'web' } }), null);
-  assert.equal(profileHostVersion(profile, { runningVersion: '0.2.3-alpha.3', env: {},
-    argv: ['node', 'cli', '--profile', 'desktop'] }), '0.2.3-alpha.3');
+  put(path.join(app, 'package.json'), { name: '@deepseek-ai/dsh-desktop', version: '0.3.0-alpha.1' });
+  writeHost(path.join(app, 'dsh'), '0.3.0-alpha.1');
+  assert.equal(hostVersionFromRoot(install), '0.3.0-alpha.1');
+  assert.equal(runningHostVersion({ resources, executable: '', entry: '' }), '0.3.0-alpha.1');
+  assert.equal(profileHostVersion(profile, { installRoot: install, env: {} }), '0.3.0-alpha.1');
+  assert.equal(profileHostVersion(profile, { runningVersion: '0.3.0-alpha.1', env: { DSH_PROFILE: 'web' } }), null);
+  assert.equal(profileHostVersion(profile, { runningVersion: '0.3.0-alpha.1', env: {},
+    argv: ['node', 'cli', '--profile', 'desktop'] }), '0.3.0-alpha.1');
   writeHost(profile, '0.2.2-rc.5');
   assert.equal(profileHostVersion(profile, { installRoot: install, env: {} }), null);
   put(path.join(profile, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'package.json'),
-    { name: '@deepseek-ai/dsh-desktop-host', version: '0.2.3-alpha.3' });
+    { name: '@deepseek-ai/dsh-desktop-host', version: '0.3.0-alpha.1' });
   assert.equal(profileHostVersion(profile, { installRoot: install, env: {} }), null);
   put(path.join(resources, 'app.asar'), 'not an active archive');
   assert.equal(hostVersionFromRoot(install), null, 'do not silently substitute a stale unpacked host');
 });
 
 test('old or unverified bootstrap never changes profile, plugin or data; supported hosts activate it', t => {
-  for (const v of ['0.2.2-rc.4', '0.2.2-rc.10', null, '0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.2.3-alpha.3']) {
+  for (const v of ['0.2.2-rc.4', '0.2.2-rc.10', null, '0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.3.0-alpha.1']) {
     const { home, profile, file } = disposable(t);
     if (v) writeHost(profile, v);
     const plugin = path.join(profile, 'node_modules', 'dsh-purge', 'client.js');

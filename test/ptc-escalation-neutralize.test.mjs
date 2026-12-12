@@ -31,7 +31,7 @@ test('PTC escalation patch covers both the live executor and its types copy', t 
   assert.ok(PATCH, 'patch #60 stays in the catalog');
   assert.deepEqual(
     PATCH.file.slice().sort(),
-    // 0.2.3-alpha.3 起描述搬到 dsh-tool-registry-ptc（index.js 与 types/ptc.js 各一份），
+    // 0.3.0-alpha.1 起描述搬到 dsh-tool-registry-ptc（index.js 与 types/ptc.js 各一份），
     // 老宿主的两个键保留，四个键一起登记；缺席的键在 targetFiles 里自然落空。
     ['dsh-tool-executor-ptc-types', 'dsh-tools-run-code-live', 'tool-registry-ptc', 'tool-registry-ptc-types'].sort(),
   );

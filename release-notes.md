@@ -1,4 +1,4 @@
-> 历史发行记录 / Historical release notes：下文保留各版本当时的兼容声明，不代表当前支持策略。当前最低宿主为 `0.2.3-alpha.3`；现行精确兼容范围以 `package.json` 为准。
+> 历史发行记录 / Historical release notes：下文保留各版本当时的兼容声明，不代表当前支持策略。当前最低宿主为 `0.3.0-alpha.1`；现行精确兼容范围以 `package.json` 为准。
 
 # 1.1.90
 

@@ -2,11 +2,11 @@
 
 ## 当前宿主兼容策略
 
-当前最低版本是 `0.2.3-alpha.3`，`package.json#engines.dsh` 仅声明该精确版本。Alpha2 及更早版本已退出声明范围；Alpha4 尚待验证。现有夹具和 CI 的 RC5 引用仍需分别审查；Alpha3 使用官方 Cordis `4.2.0-alpha.2` 及 Native/PTC Registry。Alpha2、Alpha3 官方宿主要求内置 Node `^24.22.3 || >=26.13.1`，与 Purge 独立命令的 Node 声明分开。
+当前最低版本是 `0.3.0-alpha.1`，`package.json#engines.dsh` 仅声明该精确版本。`0.2.3-alpha.3` 及更早版本已退出声明范围；`0.3.0-alpha.2` 起尚未验证。现有夹具和 CI 的 RC5 引用仍需分别审查；0.3 使用官方 Cordis `4.2.0-alpha.4` 及 Native/PTC Registry（`dsh-tool-registry-native` / `dsh-tool-registry-ptc`），旧的 `dsh-tool-executor-*` 包已不再发布。官方宿主仍要求内置 Node `^24.22.3 || >=26.13.1`，与 Purge 独立命令的 Node 声明分开。
 
 安装前需定位实际宿主，Windows 独立更新器用 `-InstallRoot` 选定安装目录；手动补 profile 可用 `DSH_PURGE_HOST_ROOT` 指向同一目录。更早的宿主先升级 Harness；较新的未验证版本不会因为达到版本下限而被当作兼容。此检查不限制状态查看、卸载、导出和备份恢复。直接调用第三方包管理器时，Purge 的 postinstall 仅能控制自己的 profile 写入，不能撤销包管理器已执行的动作。
 
-官方 Alpha3：[发行说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)、[固定源码](https://github.com/deepseek-ai/deepseek-harness/tree/841f76d3c51966375ebed9b25512ebce4ac02079)。夹具、真实 Desktop/Provider、发布分别验收。
+官方 0.3.0-alpha.1：[发行说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-alpha.1)、[固定源码](https://github.com/deepseek-ai/deepseek-harness/tree/741a7ae1a55f760398cf93ae3fd9dbd97cb07e90)。夹具、真实 Desktop/Provider、发布分别验收。
 
 ## 本地包安装与上游分支对账
 

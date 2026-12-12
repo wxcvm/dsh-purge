@@ -514,7 +514,7 @@ test('official alpha.2 Node floor is checked against disk metadata without execu
 test('Alpha 3 Node floor uses the selected Desktop runtime, not the running Node', t => {
   const f = workspace(t);
   fs.writeFileSync(path.join(f.resources, 'app', 'package.json'),
-    JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.2.3-alpha.3' }));
+    JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.3.0-alpha.1' }));
   const manifest = path.join(f.resources, 'runtime', 'versions.json');
   fs.mkdirSync(path.dirname(manifest), { recursive: true });
   const inspect = () => inspectReadOnlyDesktopEvidence({ exe: f.exe, home: f.home, root: f.root }).desktop;

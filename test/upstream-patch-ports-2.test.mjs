@@ -5,7 +5,7 @@ import { ALL_PATCHES, applyReplacementsToText } from '../lib/core.js'
 
 /**
  * 上游 2.0.5 的三条补丁移植（本地 107–109）。
- * 锚点在 0.2.3-alpha.3 上实测命中；这里用等价合成样本锁住「命中 + 标记写入 + 幂等」。
+ * 锚点在 0.3.0-alpha.1 上实测命中；这里用等价合成样本锁住「命中 + 标记写入 + 幂等」。
  */
 const CASES = [
   {

@@ -9,7 +9,7 @@ const expected = process.argv[2];
 assert.ok(root && expected, 'Set DSH_COMPAT_HOST_ROOT and pass the expected host version');
 const read = (...parts) => JSON.parse(readFileSync(path.join(root, ...parts, 'package.json'), 'utf8'));
 const { dependencies } = read();
-const toolRoot = expected === '0.2.3-alpha.3' ? 'registry' : 'executor';
+const toolRoot = ['0.2.3-alpha.3', '0.3.0-alpha.1'].includes(expected) ? 'registry' : 'executor';
 for (const mode of ['native', 'ptc']) {
   assert.equal(dependencies[`@deepseek-ai/dsh-tool-${toolRoot}-${mode}`], expected,
     `${expected} must use its own ${mode} tool composition`);

@@ -1,3 +1,31 @@
+# 1.1.92-wxcvm.74
+
+## 中文
+
+本版把宿主适配目标从 `0.2.3-alpha.3` 抬到 **`0.3.0-alpha.1`**（Cordis `4.2.0-alpha.4`），并把 0.3 的包名变化与沙箱签名单点补齐。
+
+### ✨ 版本边界
+
+- `package.json#engines.dsh` 改为 `=0.3.0-alpha.1`，`dshTarget`/`dshTargets` 同步；`MINIMUM_HOST` 同步抬高。
+- `0.2.3-alpha.3` 及更早版本进入退役拒绝路径（`DSH_HOST_RETIRED`）；`0.3.0-alpha.2` 起仍为未验证（`DSH_HOST_UNVERIFIED`）。
+- 锁文件、README（中/英/日）、生命周期文档、CI 矩阵、夹具脚本、桌面更新器回归脚本同步到同一条基线。
+
+### 🔧 0.3.0-alpha.1 适配
+
+- **沙箱升级无条件授信（#14）**：0.3 把审批失败从三连 throw 改成 `SandboxEscalationError` + `displayReason`，旧锚点整条落空。新增两条 0.3 锚点：`approver`/`agent` 缺失时直接 `return mode`，`case "unavailable"` 同样放行；实测命中 2 处、幂等、语法通过。
+- **PTC/native 注册表改名**：0.3 用 `dsh-tool-registry-native` / `dsh-tool-registry-ptc` + `dsh-ptc-runtime-node` 取代 `dsh-tool-executor-*`；夹具与 `.github/scripts/check-host-fixture.mjs` 的 tool root 判定已跟随。
+- **契约测试版本门**：native 契约测试与 pwsh 实机测试改为只认 `0.3.0-alpha.1` 夹具。
+
+### ✅ 本次实测
+
+- 官方 npm 夹具（`@deepseek-ai/dsh@0.3.0-alpha.1`，368 个包）上跑 `patchDoctor`（开语法校验）：95 条定义中 68 条待打、8 条已命中、18 条不适用、1 条缺文件（`desktop-shell` 不在 npm 包内），**0 语法错误、0 非幂等**。
+- 全量单元测试 3182 通过 / 3 失败，失败为：PowerShell 执行策略拒绝未签名脚本（环境）、以及两条按旧版本写的断言（本版已改）。
+
+### ⚠️ 仍未验收
+
+- 0.3.0-alpha.1 的桌面安装包未在本机安装，桌面 GUI、Apply/Restore/Uninstall、重启流程未实测。
+- `test/native-*-contract.test.mjs` 依赖 0.2.3 的 `dsh-tool-executor-*` 导出，需按 0.3 注册表重写后才能作为 0.3 证据。
+
 # 1.1.92-wxcvm.73
 
 ## 中文

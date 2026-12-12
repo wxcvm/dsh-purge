@@ -1,6 +1,6 @@
 # 反溯源核心层 · 可执行 / 自洽 / 可复核
 
-> 版本：`v1.1.92-wxcvm.73+` · 对应 [七层计划](MASTER_PLAN_7LAYER.zh-CN.md) Phase 5.4
+> 版本：`v1.1.92-wxcvm.74+` · 对应 [七层计划](MASTER_PLAN_7LAYER.zh-CN.md) Phase 5.4
 
 ## 这一层解决什么
 

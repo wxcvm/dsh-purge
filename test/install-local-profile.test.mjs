@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { installLocalProfile, inspectPrivateProfileResolution } from '../lib/private-profile-migration.js'
 
 const script = fileURLToPath(new URL('../scripts/install-local.mjs', import.meta.url))
-const candidate = { name: 'dsh-purge', version: '1.2.3', engines: { dsh: '=0.2.3-alpha.3' } }
+const candidate = { name: 'dsh-purge', version: '1.2.3', engines: { dsh: '=0.3.0-alpha.1' } }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const input = JSON.stringify({ name: 'dsh-profile-web', dependencies: { other: '1.2.3' } })
 const policy = 'allowBuilds:\n  dsh-purge: false\n'
@@ -24,7 +24,7 @@ function pack(manifest) {
   header[156] = 48
   return gzipSync(Buffer.concat([header, body, Buffer.alloc((512 - body.length % 512) % 512 + 1024)]))
 }
-async function fixture(t, host = '0.2.3-alpha.3') {
+async function fixture(t, host = '0.3.0-alpha.1') {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), 'purge-local-test-'))
   t.after(() => fs.rm(home, { recursive: true, force: true }))
   const dir = path.join(home, 'profiles', 'web')
@@ -67,7 +67,7 @@ test('the CLI verifies the local archive and selected host without creating any 
   assert.equal(checked.status, 0, checked.stderr)
   const result = JSON.parse(checked.stdout)
   assert.equal(result.mode, 'check-only')
-  assert.equal(result.host, '0.2.3-alpha.3')
+  assert.equal(result.host, '0.3.0-alpha.1')
   assert.equal(result.sha256, sha256(f.bytes))
   assert.equal(result.writes, false)
   const refused = run([])
@@ -100,7 +100,7 @@ test('selected profile gets one verified local package, source lock and registra
   assert.deepEqual(calls, [['install', '--lockfile-only', '--no-frozen-lockfile', '--ignore-scripts', '--store-dir', existingStore],
     ['install', '--frozen-lockfile', '--ignore-scripts', '--store-dir', existingStore]])
   assert.equal(result.registered, true)
-  assert.equal(result.host, '0.2.3-alpha.3')
+  assert.equal(result.host, '0.3.0-alpha.1')
   assert.equal(result.sha256, sha256(f.bytes))
   assert.equal(sha256(await fs.readFile(result.archivePath)), result.sha256)
   // The installer returns a canonical archive path; Windows TEMP can be a short-path alias.
@@ -142,10 +142,10 @@ test('macOS bundle layout resolves the host from Contents/Resources', async t =>
   const root = path.join(f.home, 'Harness.app'), app = path.join(root, 'Contents', 'Resources', 'app')
   const scope = path.join(app, 'dsh', 'node_modules', '@deepseek-ai', 'dsh')
   await fs.mkdir(scope, { recursive: true })
-  await fs.writeFile(path.join(app, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.2.3-alpha.3' }))
-  await fs.writeFile(path.join(scope, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.2.3-alpha.3' }))
+  await fs.writeFile(path.join(app, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-desktop', version: '0.3.0-alpha.1' }))
+  await fs.writeFile(path.join(scope, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.3.0-alpha.1' }))
   const res = spawnSync(process.execPath, [script, '--profile', f.profile, '--dsh-home', f.home,
     '--archive', f.archive, '--check-only', '--install-root', root], { encoding: 'utf8', windowsHide: true })
   assert.equal(res.status, 0, res.stderr)
-  assert.equal(JSON.parse(res.stdout).host, '0.2.3-alpha.3')
+  assert.equal(JSON.parse(res.stdout).host, '0.3.0-alpha.1')
 })
