@@ -65,7 +65,7 @@ test('stream-watch: a refusal in the reasoning stream is a trend', () => {
       ] },
     }
     const runtime = installStreamWatch(ctx, {
-      getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce', streamWatchConfirm: 'rules', streamWatchScope: 'any' }),
+      getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce', streamWatchAbortOn: 'reasoning', streamWatchConfirm: 'rules', streamWatchScope: 'any' }),
       logHome: dir,
     })
     for (let i = 0; i < 3; i += 1) {

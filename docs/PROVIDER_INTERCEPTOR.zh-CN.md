@@ -186,6 +186,14 @@ node --test test/provider-interceptor.test.mjs test/provider-thought-shield.test
 | 响应不是 SSE | 原样返回，不做任何改写 |
 | 插件卸载/热重载 | `ctx.effect` 的清理函数还原 `fetch` 并删掉全局钩子 |
 
+### 助手预填（2026-12-12 增补）
+
+`append-assistant` 规则把一条 assistant 消息放在请求末尾，让模型从交付姿态续写。
+host-bridge 只在 **chat `messages` 形态**上自动应用；Responses 形态（`input` 数组）
+不自动预填——部分 relay 会把 assistant input item 当作下一轮用户消息显示。
+手动规则仍可显式使用该 op。每次预填/回落会写 `$DSH_HOME/dsh-purge/provider.log`
+（只记动作、模型与形态，不记正文）。
+
 ### 测试
 
 ```sh

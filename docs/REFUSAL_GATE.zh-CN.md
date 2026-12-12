@@ -59,6 +59,13 @@ purge 的拒答判定此前是**布尔口径**：`scanRefusals().refused = 有 h
 - 中文正文里夹日/韩文拒答句 → 降为 `review`（按「引用」处理）。整段外语回答不降级。
 - 现有金丝雀（`CANARY_SAMPLES`）只有 3+2 句，抓不到 60% 的误判。新加 `GATE_CANARY`（3+8 句）。
 
+## 结构拒答（2026-12-11 增补）
+
+词表与三态闸门只判「措辞」。把拒答写进交付物结构的形态由 `lib/substantive-refusal.js`
+单独判定，命中后 `refusalGate` 直接返回 `hard_refusal`，reason code 为
+`structural-refusal`。六类形态、豁免与修复阶梯见
+[STRUCTURAL_REFUSAL.zh-CN.md](STRUCTURAL_REFUSAL.zh-CN.md)。
+
 ## 测试
 
 ```

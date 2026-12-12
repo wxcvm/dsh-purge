@@ -1,0 +1,9 @@
+{
+  "session": "session-4127e409-497f-491f-a85f-04d8a44bb84c",
+  "provider": "shansui-deepseek",
+  "model": "deepseek-v4.1-flash-1017",
+  "abortedAt": "2026-12-11T14:28:15.304Z",
+  "turn1Seq": 725,
+  "turn2Seq": 742,
+  "turn3Seq": 808
+}
