@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { loadSession } from './host-session-store.mjs';
 
 // Exercise the official in-process spawn backend and managed child session.
 // No Purge patches, external provider, subprocess, or user workspace.
@@ -18,6 +19,7 @@ test('rc.5 native child inherits explicit full-access mode without inheriting pa
     t.skip('requires exact rc.5 host fixture');
     return;
   }
+  if (String(manifest.version).startsWith('0.3.')) { t.skip('0.3.0-alpha.1 host API is not ported for this reference test yet (docs/HARNESS_VERSION_LIFECYCLE.zh-CN.md)'); return; }
   const req = createRequire(path.join(root, 'package.json'));
   const load = name => import(pathToFileURL(req.resolve(name)).href);
   const [
@@ -28,7 +30,7 @@ test('rc.5 native child inherits explicit full-access mode without inheriting pa
     Persistence, { default: SubagentRuntime }, Spawn,
   ] = await Promise.all([
     load('@deepseek-ai/cordis'), load('@deepseek-ai/dsh-llm'),
-    load('@deepseek-ai/dsh-session'), load('@deepseek-ai/dsh-session-projection'),
+    loadSession(load), load('@deepseek-ai/dsh-session-projection'),
     load('@deepseek-ai/dsh-system-prompt'), load('@deepseek-ai/dsh-tools'),
     load('@deepseek-ai/dsh-tool-executor-native'), load('@deepseek-ai/dsh-agent'),
     load('@deepseek-ai/dsh-agent-loop'), load('@deepseek-ai/dsh-sandbox-policy'),

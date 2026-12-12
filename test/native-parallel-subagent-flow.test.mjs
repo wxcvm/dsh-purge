@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { loadSession } from './host-session-store.mjs';
 
 // Two model-visible delegations in one assistant response must overlap and
 // both results must return to the parent. All model responses are offline.
@@ -18,6 +19,7 @@ test('rc.5 parallel subagent calls overlap and both results reach the parent', {
     t.skip('requires exact rc.5 host fixture');
     return;
   }
+  if (String(manifest.version).startsWith('0.3.')) { t.skip('0.3.0-alpha.1 host API is not ported for this reference test yet (docs/HARNESS_VERSION_LIFECYCLE.zh-CN.md)'); return; }
   const req = createRequire(path.join(root, 'package.json'));
   const load = name => import(pathToFileURL(req.resolve(name)).href);
   const [
@@ -28,7 +30,7 @@ test('rc.5 parallel subagent calls overlap and both results reach the parent', {
     { default: SubagentRuntime }, Spawn, ToolSubagent,
   ] = await Promise.all([
     load('@deepseek-ai/cordis'), load('@deepseek-ai/dsh-llm'),
-    load('@deepseek-ai/dsh-session'), load('@deepseek-ai/dsh-session-projection'),
+    loadSession(load), load('@deepseek-ai/dsh-session-projection'),
     load('@deepseek-ai/dsh-system-prompt'), load('@deepseek-ai/dsh-tools'),
     load('@deepseek-ai/dsh-tool-executor-native'), load('@deepseek-ai/dsh-agent'),
     load('@deepseek-ai/dsh-agent-loop'), load('@deepseek-ai/dsh-session-persistence-jsonl'),

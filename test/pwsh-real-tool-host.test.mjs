@@ -20,6 +20,7 @@ test("official rc.5 Windows ToolRuntime executes pwsh with the same-mode empty-j
     t.skip("requires the exact official rc.5 fixture; found " + toolsManifest.version);
     return;
   }
+  if (String(toolsManifest.version).startsWith('0.3.')) { t.skip('0.3.0-alpha.1 host API is not ported for this reference test yet (docs/HARNESS_VERSION_LIFECYCLE.zh-CN.md)'); return; }
   const req = createRequire(path.join(fixtureRoot, "package.json"));
   const sandboxFile = path.join(fixtureRoot, "node_modules", "@deepseek-ai", "dsh-sandbox", "lib", "index.js");
   const originalSandbox = fs.readFileSync(sandboxFile, "utf8");

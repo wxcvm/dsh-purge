@@ -33,7 +33,7 @@ jobs:
           Add-Content -LiteralPath $env:GITHUB_ENV -Value "DSH_COMPAT_HOST_ROOT=$fixture" -Encoding utf8
       - name: Install isolated fixture with all lifecycle scripts disabled
         shell: pwsh
-        run: npm install --prefix "$env:DSH_COMPAT_HOST_ROOT" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional
+        run: npm install --prefix "$env:DSH_COMPAT_HOST_ROOT" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --no-audit --no-fund --omit=optional
       - name: Verify installed Alpha3 packages and peers
         run: node .github/scripts/check-host-fixture.mjs 0.3.0-alpha.1
       - name: Check generated bundle and syntax

@@ -114,7 +114,7 @@ npm run install:local -- --profile web --dsh-home "[PLACEHOLDER]" --install-root
 
 ```powershell
 node scripts/prepare-host-fixture.mjs 0.2.2-alpha.2
-npm install --prefix .scratch/hosts/0.2.2-alpha.2 --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional
+npm install --prefix .scratch/hosts/0.3.0-alpha.1-child-native --ignore-scripts --no-audit --no-fund --omit=optional
 $env:DSH_COMPAT_HOST_ROOT=(Resolve-Path '.scratch/hosts/0.2.2-alpha.2').Path
 node scripts/build-client.mjs --check
 node scripts/check-syntax.mjs

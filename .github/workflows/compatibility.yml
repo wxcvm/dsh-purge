@@ -74,7 +74,7 @@ jobs:
           Add-Content -LiteralPath $env:GITHUB_ENV -Value "DSH_COMPAT_HOST_ROOT=$fixture" -Encoding utf8
       - name: Install isolated fixture dependencies
         # A self-hosted runner can retain packuments from before the rc was published.
-        run: npm install --prefix "${{ env.DSH_COMPAT_HOST_ROOT }}" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional
+        run: npm install --prefix "${{ env.DSH_COMPAT_HOST_ROOT }}" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --no-audit --no-fund --omit=optional
       - name: Verify installed Alpha3 packages and peers
         run: node .github/scripts/check-host-fixture.mjs 0.3.0-alpha.1
       - name: Exercise rc.5 PowerShell ToolRuntime escalation parameters
@@ -187,7 +187,7 @@ jobs:
         run: >-
           node scripts/prepare-host-fixture.mjs ${{ matrix.host }} &&
           npm install --prefix "${{ env.DSH_COMPAT_HOST_ROOT }}" --registry=https://registry.npmjs.org/
-          --prefer-online --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional &&
+          --prefer-online --ignore-scripts --no-audit --no-fund --omit=optional &&
           node .github/scripts/check-host-fixture.mjs ${{ matrix.host }}
       - name: Run ordinary host, prompt and update contracts
         run: >-

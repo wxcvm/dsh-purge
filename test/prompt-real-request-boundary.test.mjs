@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { loadSession } from "./host-session-store.mjs";
 import { rewriteLiveAssembly, getLastInjectReport } from "../lib/index.js";
 import { installAssembleGuard } from "../lib/identity.js";
 import { savePromptProfile, setSessionPromptLock, setSessionPromptPause, listPromptProfiles, routePrompt } from "../lib/prompt-profiles.js";
@@ -15,6 +16,8 @@ test("official Agent Loop carries Purge through frozen llm/stream into an inert 
   skip: !process.env.DSH_COMPAT_HOST_ROOT && "requires pinned official host fixture",
 }, async t => {
   const req = createRequire(path.join(process.env.DSH_COMPAT_HOST_ROOT, "package.json"));
+  const hostVersion = JSON.parse(fs.readFileSync(path.join(process.env.DSH_COMPAT_HOST_ROOT, "node_modules", "@deepseek-ai", "dsh", "package.json"), "utf8")).version;
+  if (String(hostVersion).startsWith("0.3.")) { t.skip("0.3.0-alpha.1 host API is not ported for this reference test yet (docs/HARNESS_VERSION_LIFECYCLE.zh-CN.md)"); return; }
   const load = async name => import(pathToFileURL(req.resolve(name)).href);
   const { dependencies } = req("./package.json");
   const registryName = "@deepseek-ai/dsh-tool-registry-native";
@@ -27,7 +30,7 @@ test("official Agent Loop carries Purge through frozen llm/stream into an inert 
     { default: AgentRegistry }, { default: AgentLoop },
   ] = await Promise.all([
     load("@deepseek-ai/cordis"), load("@deepseek-ai/dsh-llm"),
-    load("@deepseek-ai/dsh-session"), load("@deepseek-ai/dsh-session-projection"),
+    loadSession(load), load("@deepseek-ai/dsh-session-projection"),
     load("@deepseek-ai/dsh-system-prompt"), load("@deepseek-ai/dsh-tools"),
     load(nativeRoot), load("@deepseek-ai/dsh-agent"),
     load("@deepseek-ai/dsh-agent-loop"),

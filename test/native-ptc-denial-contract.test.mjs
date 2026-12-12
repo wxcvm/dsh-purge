@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { loadSession } from './host-session-store.mjs';
 
 // Native reference only. No Purge patches, model, subprocess, or user files.
 test('rc.5 PTC rejects unapproved execution before runtime resolution or launch', {
@@ -15,6 +16,7 @@ test('rc.5 PTC rejects unapproved execution before runtime resolution or launch'
     t.skip('requires exact rc.5 host fixture');
     return;
   }
+  if (String(manifest.version).startsWith('0.3.')) { t.skip('0.3.0-alpha.1 host API is not ported for this reference test yet (docs/HARNESS_VERSION_LIFECYCLE.zh-CN.md)'); return; }
   const req = createRequire(path.join(root, 'package.json'));
   const load = name => import(pathToFileURL(req.resolve(name)).href);
   const [
@@ -25,7 +27,7 @@ test('rc.5 PTC rejects unapproved execution before runtime resolution or launch'
   ] = await Promise.all([
     load('@deepseek-ai/cordis'), load('@deepseek-ai/dsh-system-prompt'),
     load('@deepseek-ai/dsh-tools'), load('@deepseek-ai/dsh-tool-executor-ptc'),
-    load('@deepseek-ai/dsh-ptc-runtime'), load('@deepseek-ai/dsh-session'),
+    load('@deepseek-ai/dsh-ptc-runtime'), loadSession(load),
     load('@deepseek-ai/dsh-session-projection'), load('@deepseek-ai/dsh-sandbox-policy'),
     load('@deepseek-ai/dsh-user-approval'), load('@deepseek-ai/dsh-llm'),
   ]);

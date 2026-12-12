@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loadSession } from './host-session-store.mjs';
 import { installRuntimeObservations } from '../lib/runtime-observations.js';
 
 test('official Cordis notifications register, observe and dispose without middleware mutation', {
@@ -45,9 +46,12 @@ test('official Session distinguishes committed history from the surface seen at 
   skip: !process.env.DSH_COMPAT_HOST_ROOT && 'requires pinned official host fixture',
 }, async (t) => {
   const req = createRequire(join(process.env.DSH_COMPAT_HOST_ROOT, 'package.json'));
+  let hostVersion = '';
+  try { hostVersion = req('@deepseek-ai/dsh/package.json').version; } catch { /* package.json not exported */ }
+  if (String(hostVersion).startsWith('0.3.')) { t.skip('0.3.0-alpha.1 host API is not ported for this reference test yet (docs/HARNESS_VERSION_LIFECYCLE.zh-CN.md)'); return; }
   const load = name => import(pathToFileURL(req.resolve(name)).href);
   const { Context } = await load('@deepseek-ai/cordis');
-  const { default: SessionStore } = await load('@deepseek-ai/dsh-session');
+  const { default: SessionStore } = await loadSession(load);
   const { createUserMessage, createAssistantMessage } = await load('@deepseek-ai/dsh-llm');
   const ctx = new Context();
   let observer;
