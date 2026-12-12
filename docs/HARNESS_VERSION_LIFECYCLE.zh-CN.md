@@ -25,7 +25,7 @@
 - 0.3.0-alpha.1 桌面安装包未发布/未安装，桌面 GUI、Apply/Restore/Uninstall 与重启流程未实测。
 - 原生 PTC / native 注册表契约测试（`test/native-*-contract.test.mjs`）依赖 0.2.3 的 `dsh-tool-executor-*` 导出，0.3 已改为 `dsh-tool-registry-*` + `dsh-ptc-runtime-node`，需按新注册表重写后才能作为 0.3 证据。
 - 全部旧补丁在 0.3.0-alpha.1 上的**逐条语义**复核只做到「锚点命中 + 语法通过 + 幂等」，未逐条跑真实会话。
-- 8 条宿主参考契约测试（`native-approval` / `native-child-activation` / `native-model-facing-subagent` / `native-parallel-subagent` / `native-ptc-denial` / `pwsh-real-tool-host` / `prompt-real-request-boundary` / `runtime-observations-host`）在 0.3 夹具上显式 skip：它们构造的是 0.2.3 的 Session/SystemPrompt/PTC 装配（`sessions.create`、`systemPrompt.section`、`dsh-tool-executor-*`），0.3 已分别改成 `sessions.prepare`、分层 SystemPrompt 与 `dsh-tool-registry-*`。跳过是显式的，重写后才会重新计入证据。
+- 9 条宿主参考契约测试（`native-approval` / `native-child-activation` / `native-model-facing-subagent` / `native-parallel-subagent` / `native-ptc-denial` / `pwsh-real-tool-host` / `prompt-real-request-boundary` / `runtime-observations-host` / `prompt-host-boundary`）在 0.3 夹具上显式 skip：它们构造的是 0.2.3 的 Session/SystemPrompt/PTC 装配（`sessions.create`、`systemPrompt.section`、`dsh-tool-executor-*`），0.3 已分别改成 `sessions.prepare`、分层 SystemPrompt 与 `dsh-tool-registry-*`。跳过是显式的，重写后才会重新计入证据。
 - 夹具改为整包 `@deepseek-ai/dsh@0.3.0-alpha.1` + 自动解析 peer（不再用 `--legacy-peer-deps` 装夹具），否则 0.3 的 `dsh-session-store` 等传递依赖缺失。
 
 来源：[官方发行记录](https://github.com/deepseek-ai/deepseek-harness/releases)。

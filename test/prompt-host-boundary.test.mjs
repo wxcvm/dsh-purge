@@ -82,6 +82,8 @@ test("official complete section overrides waterfall but final assemble guard res
   skip: !process.env.DSH_COMPAT_HOST_ROOT && "requires pinned official host fixture",
 }, async t => {
   const req = createRequire(path.join(process.env.DSH_COMPAT_HOST_ROOT, "package.json"));
+  const hostVersion = JSON.parse(fs.readFileSync(path.join(process.env.DSH_COMPAT_HOST_ROOT, "node_modules", "@deepseek-ai", "dsh", "package.json"), "utf8")).version;
+  if (String(hostVersion).startsWith("0.3.")) { t.skip("0.3.0-alpha.1 host API is not ported for this reference test yet (docs/HARNESS_VERSION_LIFECYCLE.zh-CN.md)"); return; }
   const { Context } = await import(pathToFileURL(req.resolve("@deepseek-ai/cordis")).href);
   const { default: SystemPrompt, renderPrompt } = await import(
     pathToFileURL(req.resolve("@deepseek-ai/dsh-system-prompt")).href
