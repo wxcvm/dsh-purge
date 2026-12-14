@@ -101,6 +101,9 @@ export function checkProjectContract({ root = ROOT, overrides = {} } = {}) {
   const offlineRunner = compatibility.split('\n').some((line) => /^\s*runs-on:/.test(line) && line.includes('self-hosted'))
   if (offlineRunner) fail('compatibility.yml release gate must stay on GitHub-hosted runners')
   if (compatibility.includes('fromJSON(github.event_name')) fail('compatibility.yml still conditionally routes jobs to self-hosted runners')
+  if (!compatibility.includes('check-host-fixture.mjs 0.3.0-rc.2')) {
+    fail('compatibility.yml api-contracts must verify the default fixture version (0.3.0-rc.2)')
+  }
 
   return {
     ok: errors.length === 0,

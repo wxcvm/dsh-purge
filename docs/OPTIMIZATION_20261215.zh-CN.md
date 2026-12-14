@@ -36,11 +36,12 @@
 - 9 个 workflow 的 Node 版本统一固定为已验收的 **24.22.3**；根项目依赖安装全部改为 `npm ci --ignore-scripts --omit=optional`，不再 `--package-lock=false` 绕过锁文件。
 - `compatibility.yml` 的 `api-contracts` 不再在 push / dispatch 时切到自托管机器：2026-12-14 的主线运行显示 Windows 自托管 runner 的 `actions-runner/externals/node24/bin/node.exe` 缺失，checkout 即失败，另一轮长期排队。现在 PR、push、手动触发全部走 GitHub 托管 Ubuntu/Windows；自托管 workflow 保留为手动诊断，不再阻塞发布门禁。
 - 验收矩阵补齐 `0.3.0-rc.1`，两个平台均覆盖 `0.3.0-alpha.1 / 0.3.0-rc.1 / 0.3.0-rc.2`。清理夹具脚本中已不可达的 `0.2.2-rc.5` 特判，手动 Windows 兼容 workflow 的校验版本同步为默认 `0.3.0-rc.2`。
+- 首次真实托管运行发现 `api-contracts` 仍拿 `0.3.0-alpha.1` 去校验脚本默认安装的 `0.3.0-rc.2` 夹具；已将校验改为 rc.2，并把“默认夹具与校验版本必须一致”加入项目契约，防止后续升级再次错配。
 - 新增 `npm run verify`：`check:client`（生成件一致）+ `check:syntax`（906 个 JS 模块）+ `check:contract`。Release 工作流在打包前执行同一门禁。
 
 ## 文档真值与防漂移
 
-- 新增 `scripts/check-project-contract.mjs` 与 `test/project-contract.test.mjs`，一次核对：Node semver、DSH 范围及 target 归属、锁文件根元数据（含 bin/engines/peer/optional）、三语 README 的当前版本/宿主范围/Node 要求/过期徽章、AGENTS 基线、workflow 精确 Node pin 与禁止绕过锁文件、兼容门禁不得路由自托管。
+- 新增 `scripts/check-project-contract.mjs` 与 `test/project-contract.test.mjs`，一次核对：Node semver、DSH 范围及 target 归属、锁文件根元数据（含 bin/engines/peer/optional）、三语 README 的当前版本/宿主范围/Node 要求/过期徽章、AGENTS 基线、workflow 精确 Node pin 与禁止绕过锁文件、兼容门禁不得路由自托管、默认夹具校验版本。
 - 中/英/日 README 更新为 Node `>=24.9.0`、DSH `0.3.x` 徽章和当前定位；`AGENTS.md`、`docs/OPERATIONS_GUIDE.zh-CN.md`、`docs/RUNTIME_OBSERVATIONS.zh-CN.md`、`docs/compat-maintenance.md`、`docs/local-ci.md` 同步。历史发布说明、日文/英文发行历史与 `docs/internal` 快照不重写。
 - 移除误跟踪的本机状态文件 `.local/state/gh/device-id` 并把 `.local/` 加入忽略。
 

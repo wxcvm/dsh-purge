@@ -52,4 +52,9 @@ test('contract rejects stale lockfile metadata and unpinned or offline CI runner
   result = checkProjectContract({ overrides: { '.github/workflows/compatibility.yml': workflow } })
   assert.equal(result.ok, false)
   assert.ok(result.errors.some((line) => line.includes('GitHub-hosted runners')))
+
+  workflow = read('.github/workflows/compatibility.yml').replace('check-host-fixture.mjs 0.3.0-rc.2', 'check-host-fixture.mjs 0.3.0-alpha.1')
+  result = checkProjectContract({ overrides: { '.github/workflows/compatibility.yml': workflow } })
+  assert.equal(result.ok, false)
+  assert.ok(result.errors.some((line) => line.includes('default fixture version')))
 })
