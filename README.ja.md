@@ -6,7 +6,7 @@
 
 **ホスト対応（未リリースの移行ブランチ）：** 対応宣言は `0.3.x` 系全体（`>=0.3.0-alpha.1 <0.4.0-0`）です。`0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0-rc.2` で検証済み。`0.2.3-alpha.3` 以前は退役、`0.4.0` 以降は未検証です。以下の RC5 に関するリリース記述は過去の記録です。
 
-<p align="center"><strong>バージョン 1.1.92-wxcvm.76</strong> &middot; 上流 dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>バージョン 1.1.92-wxcvm.77</strong> &middot; 上流 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>フル機能版 + Super Agent 対応 · DSH 0.2.2-rc.5 · プロンプト最適化、拒否率低減、安定性向上。</em>

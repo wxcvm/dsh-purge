@@ -1,3 +1,8 @@
+# 1.1.92-wxcvm.77
+
+- 自检 `host-target-declaration` 改为按 semver 区间判定（`engines.dsh` 现在是区间，旧的字符串包含判据会误报）；本版起 `npm run check:self` 27/27。
+- 无运行时补丁变更；`.76` 的 0.3.x 全线兼容声明保持不变。
+
 # 1.1.92-wxcvm.76
 
 ## 中文

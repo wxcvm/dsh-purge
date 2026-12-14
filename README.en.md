@@ -6,7 +6,7 @@
 
 **Host support (unreleased migration branch):** Declared host support covers the whole `0.3.x` line (`>=0.3.0-alpha.1 <0.4.0-0`), verified on `0.3.0-alpha.1`, `0.3.0-rc.1` and `0.3.0-rc.2`. `0.2.3-alpha.3` and earlier are retired; `0.4.0` and later stay unverified until separately validated. RC5 release descriptions below are historical.
 
-<p align="center"><strong>Version 1.1.92-wxcvm.76</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.77</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>Full-featured edition + Super Agent support · DSH 0.2.2-rc.5 · Optimized prompts, fewer refusals, improved stability.</em>
