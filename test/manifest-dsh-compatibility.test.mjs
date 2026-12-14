@@ -6,15 +6,16 @@ import { fileURLToPath } from "node:url";
 import semver from "semver";
 
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-const supported = [
+const verified = [
   "0.3.0-alpha.1",
   "0.3.0-rc.1",
+  "0.3.0-rc.2",
 ];
-const expectedRange = supported.map(version => "=" + version).join(" || ");
+const expectedRange = ">=0.3.0-alpha.1 <0.4.0-0";
 
 test("DSH compatibility is enforced by engines.dsh, not only informational target fields", () => {
-  assert.equal(manifest.dshTarget, "0.3.0-rc.1");
-  assert.deepEqual(manifest.dshTargets, supported);
+  assert.equal(manifest.dshTarget, "0.3.0-rc.2");
+  assert.deepEqual(manifest.dshTargets, verified);
   assert.equal(manifest.engines?.dsh, expectedRange);
   assert.equal(manifest.engines.node, ">=18", "standalone plugin Node compatibility is unchanged");
   assert.ok(semver.satisfies("4.1.0", manifest.peerDependencies["@deepseek-ai/cordis"]));
@@ -32,7 +33,9 @@ test("retired hosts and unverified later versions are unsupported", () => {
   for (const version of ["0.2.1", "0.2.1-rc.2", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.5", "0.2.2-rc.6", "0.2.2-rc.10", "0.2.2", "0.2.3-alpha.2", "0.2.3-alpha.4"]) {
     assert.equal(semver.satisfies(version, manifest.engines.dsh), false, version);
   }
-  for (const version of supported) assert.ok(semver.satisfies(version, manifest.engines.dsh), version);
+  for (const version of verified) assert.ok(semver.satisfies(version, manifest.engines.dsh), version);
+  for (const version of ["0.3.0", "0.3.1", "0.3.99"]) assert.ok(semver.satisfies(version, manifest.engines.dsh), version);
+  for (const version of ["0.4.0-0", "0.4.0-alpha.1", "0.4.0"]) assert.equal(semver.satisfies(version, manifest.engines.dsh), false, version);
 });
 
 test("fixture builder rejects retired and unverified host versions", () => {

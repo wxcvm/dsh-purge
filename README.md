@@ -4,9 +4,9 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-safe）</h1>
 
-**宿主支持：** 声明支持的宿主为 `0.3.0-alpha.1` 与 `0.3.0-rc.1`（精确匹配）；`0.2.3-alpha.3` 及更早版本已退出支持范围，其他版本须单独验证。下文 RC5 相关发行记录仅供历史参考。
+**宿主支持：** 声明支持的宿主为整条 `0.3.x` 线（`>=0.3.0-alpha.1 <0.4.0-0`），已验收 `0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0-rc.2`；`0.2.3-alpha.3` 及更早版本已退役，`0.4.0` 起须单独验证。下文 RC5 相关发行记录仅供历史参考。
 
-<p align="center"><strong>Version 1.1.92-wxcvm.75</strong> · 基于上游 dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.76</strong> · 基于上游 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>满血版本 + Super Agent 适配 · DSH 0.2.2-rc.5 · 优化提示词，降低拒绝率，提升稳定性。</em>

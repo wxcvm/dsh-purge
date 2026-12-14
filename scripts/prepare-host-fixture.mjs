@@ -2,16 +2,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import semver from 'semver';
 
 // Only Alpha3 remains supported; retain the historical baseline identifier for the legacy branch below.
 const baseHost = '0.2.2-rc.5';
-const previewHost = '0.3.0-alpha.1';
-const supported = new Set([previewHost, '0.3.0-rc.1']);
+const previewHost = '0.3.0-rc.2';
+const hostRange = '>=0.3.0-alpha.1 <0.4.0-0';
+const supported = (v) => semver.satisfies(v, hostRange);
 const version = process.argv[2] || previewHost;
-if (!supported.has(version)) {
-  throw new Error('Unsupported host fixture: select ' + [...supported].join(', ') + '.');
+if (!supported(version)) {
+  throw new Error('Unsupported host fixture: pass a 0.3.x host version (got ' + version + ').');
 }
-const toolRoot = supported.has(version) ? 'registry' : 'executor';
+const toolRoot = 'registry';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(root, '.scratch', 'hosts', version + '-child-native');
 // The registry call resolves exactly one thing: the pinned Cordis peer baseline.
@@ -63,7 +65,7 @@ if (!/^\d+\.\d+\.\d+(?:-[\w.]+)?$/.test(cordis)) throw new Error('Expected an ex
 const dependencies = {
   // 0.3 起宿主把 session-store / goal / timeline 等拆成独立包，agent-loop 直接 import；
   // 只列十几条会和真实依赖树脱节。预览基线改为整包 + 显式 peer，避免夹具缺包。
-  ...(supported.has(version) ? {
+  ...(supported(version) ? {
     '@deepseek-ai/dsh': version,
     // 0.3 把会话实现拆包，夹具必须显式钉住 agent-loop 直接 import 的两个包。
     '@deepseek-ai/dsh-session-store': version,

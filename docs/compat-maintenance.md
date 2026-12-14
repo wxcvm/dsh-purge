@@ -2,7 +2,7 @@
 
 ## 当前宿主兼容策略
 
-当前声明支持 `0.3.0-alpha.1` 与 `0.3.0-rc.1` 两个精确版本，`package.json#engines.dsh` 为 `=0.3.0-alpha.1 || =0.3.0-rc.1`。`0.2.3-alpha.3` 及更早版本已退出声明范围；`0.3.0-alpha.2` 起尚未验证。现有夹具和 CI 的 RC5 引用仍需分别审查；0.3 使用官方 Cordis `4.2.0-alpha.4` 及 Native/PTC Registry（`dsh-tool-registry-native` / `dsh-tool-registry-ptc`），旧的 `dsh-tool-executor-*` 包已不再发布。官方宿主仍要求内置 Node `^24.22.3 || >=26.13.1`，与 Purge 独立命令的 Node 声明分开。
+当前声明支持整条 `0.3.x` 线，`package.json#engines.dsh` 为 `>=0.3.0-alpha.1 <0.4.0-0`；alpha.1 / rc.1 / rc.2 均已跑过夹具体检。`0.2.3-alpha.3` 及更早版本已退出声明范围；`0.3.0-alpha.2` 起尚未验证。现有夹具和 CI 的 RC5 引用仍需分别审查；0.3 使用官方 Cordis `4.2.0-alpha.4` 及 Native/PTC Registry（`dsh-tool-registry-native` / `dsh-tool-registry-ptc`），旧的 `dsh-tool-executor-*` 包已不再发布。官方宿主仍要求内置 Node `^24.22.3 || >=26.13.1`，与 Purge 独立命令的 Node 声明分开。
 
 安装前需定位实际宿主，Windows 独立更新器用 `-InstallRoot` 选定安装目录；手动补 profile 可用 `DSH_PURGE_HOST_ROOT` 指向同一目录。更早的宿主先升级 Harness；较新的未验证版本不会因为达到版本下限而被当作兼容。此检查不限制状态查看、卸载、导出和备份恢复。直接调用第三方包管理器时，Purge 的 postinstall 仅能控制自己的 profile 写入，不能撤销包管理器已执行的动作。
 
