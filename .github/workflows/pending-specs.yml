@@ -21,9 +21,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '24.22.3'
       - name: Install runtime dependencies without lifecycle scripts
-        run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund --prefer-offline --omit=optional
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional
       - name: Run pending specifications
         id: specs
         continue-on-error: true

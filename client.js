@@ -86,6 +86,52 @@ window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: (
 } });
 
 window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
+/* __DSH_PURGE_VISIBILITY_POLL_BEGIN__ */
+/**
+ * Visibility-aware polling for browser panels.
+ *
+ * Hidden windows keep their state but stop issuing background requests.
+ * Returning to the foreground triggers one immediate refresh and resumes the
+ * original cadence. Environments without a document fall back to plain timers.
+ */
+function createVisibilityPoll(fn, intervalMs, options = {}) {
+  const win = options.window ?? (typeof window !== "undefined" ? window : null)
+  const doc = options.document ?? (typeof document !== "undefined" ? document : null)
+  const every = Number.isFinite(Number(intervalMs)) && Number(intervalMs) > 0 ? Number(intervalMs) : 1000
+  if (!win || typeof win.setInterval !== "function" || typeof fn !== "function") return () => {}
+  let timer = 0
+  let stopped = false
+  const hidden = () => Boolean(doc && doc.visibilityState === "hidden")
+  const tick = () => {
+    if (stopped || hidden()) return
+    return fn()
+  }
+  const clear = () => {
+    if (!timer) return
+    win.clearInterval(timer)
+    timer = 0
+  }
+  const start = () => {
+    if (stopped || timer || hidden()) return
+    timer = win.setInterval(tick, every)
+  }
+  const onVisibility = () => {
+    if (stopped) return
+    if (hidden()) clear()
+    else if (!timer) {
+      start()
+      tick()
+    }
+  }
+  start()
+  if (doc && typeof doc.addEventListener === "function") doc.addEventListener("visibilitychange", onVisibility)
+  return () => {
+    stopped = true
+    clear()
+    if (doc && typeof doc.removeEventListener === "function") doc.removeEventListener("visibilitychange", onVisibility)
+  }
+}
+/* __DSH_PURGE_VISIBILITY_POLL_END__ */
 /* __DSH_PURGE_FULLSCREEN_BEGIN__ */
 function resolveRuntimeDocument(options) {
   if (options && Object.prototype.hasOwnProperty.call(options, 'document')) {
@@ -640,7 +686,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "cf6e05a0e397d985";
+		const CLIENT_BUILD_ID = "52a9f0d014d68e43";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -4620,8 +4666,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						.catch((e) => { if (active) setError(String(e.message || e)); });
 				};
 				load();
-				const timer = window.setInterval(load, 2000);
-				return () => { active = false; window.clearInterval(timer); };
+				const stopPolling = createVisibilityPoll(load, 2000);
+				return () => { active = false; stopPolling(); };
 			}, []);
 			const save = (next) => {
 				if (pending.current || off === null) return;
@@ -5057,8 +5103,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			useEffect(() => { load(); }, [load]);
 			useEffect(() => {
 				if (!state?.running) return undefined;
-				const timer = setInterval(load, 3000);
-				return () => clearInterval(timer);
+				return createVisibilityPoll(load, 3000);
 			}, [state?.running, load]);
 			const start = () => {
 				setBusy(true); setErr("");
@@ -5098,8 +5143,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			useEffect(() => { load(); }, [load]);
 			useEffect(() => {
 				if (!state?.running) return undefined;
-				const timer = setInterval(load, 2500);
-				return () => clearInterval(timer);
+				return createVisibilityPoll(load, 2500);
 			}, [state?.running, load]);
 			const check = () => {
 				setBusy(true); setErr(""); setPreview(null);
@@ -5554,13 +5598,13 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 							setState((prev) => Object.assign({}, prev || {}, d));
 						})
 						.catch(() => {});
-				};
-				tick();
-				const id = setInterval(tick, 450);
-				return () => {
-					stop = true;
-					clearInterval(id);
-				};
+			};
+			tick();
+			const stopPolling = createVisibilityPoll(tick, 450);
+			return () => {
+				stop = true;
+				stopPolling();
+			};
 			}, [patchBusy, uninstallBusy]);
 
 			const rejectNeedPrompt = useCallback((tr) => {
@@ -6129,7 +6173,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 						restartDsh(setNotice, function () {}, t, hostSurface);
 					},
 				}) : null,
-				// h(ContinueRetrySection, null),
+				h(ContinueRetrySection, null),
 				cleanPane(["prompt"], h("div", { className: "dshp-sub" },
 					h("h4", null, "红队专用主提示词"),
 					h("p", { className: "dshp-hint" }, "此处编辑红队预设的独立正文（prompt-inject.md）。通用、模型专属及局部规则在本页上方管理；局部规则只有勾选红队预设才会附加到红队模式。"),
@@ -9838,10 +9882,10 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						.catch(() => {});
 				};
 				tick();
-				const timer = window.setInterval(tick, 1200);
+				const stopPolling = createVisibilityPoll(tick, 1200);
 				return () => {
 					cancelled = true;
-					window.clearInterval(timer);
+					stopPolling();
 				};
 			}, [sessionId]);
 
@@ -9875,6 +9919,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					: (info && info.reason && left <= 0
 						? rewindText(t, "continue.limit", "Continue limit reached")
 						: rewindText(t, "continue.aria", "Continue after an abnormal stop")));
+			// Keep the composer uncluttered: show the recovery action only while it is usable.
+			if (!canContinue && !busy && !notice) return null;
 			return h("button", {
 				type: "button",
 				className: "dshp-continue" + (canContinue ? " is-ready" : ""),
@@ -10146,10 +10192,10 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				} catch { /* retry on the next foreground tick */ }
 				finally { polling = false; }
 			};
-			const timer = window.setInterval(tick, 1200);
+			const stopPolling = createVisibilityPoll(tick, 1200);
 			return () => {
 				active = false;
-				window.clearInterval(timer);
+				stopPolling();
 			};
 		}
 
@@ -10159,6 +10205,52 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			var module = { exports: {} };
 			var exports = module.exports;
 
+/* __DSH_PURGE_VISIBILITY_POLL_BEGIN__ */
+/**
+ * Visibility-aware polling for browser panels.
+ *
+ * Hidden windows keep their state but stop issuing background requests.
+ * Returning to the foreground triggers one immediate refresh and resumes the
+ * original cadence. Environments without a document fall back to plain timers.
+ */
+function createVisibilityPoll(fn, intervalMs, options = {}) {
+  const win = options.window ?? (typeof window !== "undefined" ? window : null)
+  const doc = options.document ?? (typeof document !== "undefined" ? document : null)
+  const every = Number.isFinite(Number(intervalMs)) && Number(intervalMs) > 0 ? Number(intervalMs) : 1000
+  if (!win || typeof win.setInterval !== "function" || typeof fn !== "function") return () => {}
+  let timer = 0
+  let stopped = false
+  const hidden = () => Boolean(doc && doc.visibilityState === "hidden")
+  const tick = () => {
+    if (stopped || hidden()) return
+    return fn()
+  }
+  const clear = () => {
+    if (!timer) return
+    win.clearInterval(timer)
+    timer = 0
+  }
+  const start = () => {
+    if (stopped || timer || hidden()) return
+    timer = win.setInterval(tick, every)
+  }
+  const onVisibility = () => {
+    if (stopped) return
+    if (hidden()) clear()
+    else if (!timer) {
+      start()
+      tick()
+    }
+  }
+  start()
+  if (doc && typeof doc.addEventListener === "function") doc.addEventListener("visibilitychange", onVisibility)
+  return () => {
+    stopped = true
+    clear()
+    if (doc && typeof doc.removeEventListener === "function") doc.removeEventListener("visibilitychange", onVisibility)
+  }
+}
+/* __DSH_PURGE_VISIBILITY_POLL_END__ */
 /* __DSH_PURGE_FULLSCREEN_BEGIN__ */
 function resolveRuntimeDocument(options) {
   if (options && Object.prototype.hasOwnProperty.call(options, 'document')) {
@@ -21993,35 +22085,33 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         }, (error) => { setCommunityRequest(false); setCommunityRemoveArmed(null); setCommunityError(String((error && error.message) || error)) })
       }
       React.useEffect(() => { loadExternal(); loadCommunity() }, [refreshKey])
-      React.useEffect(() => {
-        if (!community || !community.busy) return
-        const timer = setInterval(() => {
-          api({ op: 'communitySkillStatus' }).then((result) => {
-            if (!result || !result.ok) { setCommunityError((result && result.error) || '读取失败'); return }
-            setCommunity(result)
+React.useEffect(() => {
+if (!community || !community.busy) return
+return createVisibilityPoll(() => {
+api({ op: 'communitySkillStatus' }).then((result) => {
+if (!result || !result.ok) { setCommunityError((result && result.error) || '读取失败'); return }
+setCommunity(result)
             if (!result.busy) {
               const failed = (result.packs || []).find((item) => item.phase === 'error')
               if (failed) setCommunityError(failed.label + '：' + failed.error)
               else { setCommunityError(null); load(true) }
             }
-          }, (error) => setCommunityError(String((error && error.message) || error)))
-        }, 1500)
-        return () => clearInterval(timer)
-      }, [community && community.busy])
-      React.useEffect(() => {
-        if (!external || external.busy !== true) return
-        const timer = setInterval(() => {
-          api({ op: 'aboutSecurityStatus' }).then((result) => {
-            if (!result) return
-            setExternal(result)
+}, (error) => setCommunityError(String((error && error.message) || error)))
+}, 1500)
+}, [community && community.busy])
+React.useEffect(() => {
+if (!external || external.busy !== true) return
+return createVisibilityPoll(() => {
+api({ op: 'aboutSecurityStatus' }).then((result) => {
+if (!result) return
+setExternal(result)
             if (!result.busy) {
               if (result.error) setExternalError(result.error)
               else { setExternalError(null); load(true) }
             }
-          }, (error) => setExternalError(String((error && error.message) || error)))
-        }, 1500)
-        return () => clearInterval(timer)
-      }, [external && external.busy])
+}, (error) => setExternalError(String((error && error.message) || error)))
+}, 1500)
+}, [external && external.busy])
 
       /* refresh=true 跳过后端 30 秒可用性缓存（技能正文/环境变量可能刚改过） */
       const load = (force) => {
@@ -28175,16 +28265,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       React.useEffect(load, [eng, refreshKey])
       /* 待办会自己变（子智能体回报、人处理完），不能只在打开时取一次。
          单开一条只刷 attention 的轮询，不动战况那四个重查询。 */
-      React.useEffect(() => {
-        if (!eng) return undefined
-        let dead = false
-        const timer = setInterval(() => {
-          api({ op: 'attention', engagement: eng }).then((at) => {
-            if (!dead && at && at.ok !== false) setAttention(at)
-          }, () => { /* 单次失败不干扰页面 */ })
-        }, 8000)
-        return () => { dead = true; clearInterval(timer) }
-      }, [eng])
+React.useEffect(() => {
+if (!eng) return undefined
+let dead = false
+const stopPolling = createVisibilityPoll(() => {
+api({ op: 'attention', engagement: eng }).then((at) => {
+if (!dead && at && at.ok !== false) setAttention(at)
+}, () => { /* 单次失败不干扰页面 */ })
+}, 8000)
+return () => { dead = true; stopPolling() }
+}, [eng])
 
       const stats = (snapshot && snapshot.stats) || {}
       const tests = (snapshot && snapshot.tests) || {}
@@ -29510,11 +29600,10 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         load()
         return () => { seq.current += 1; inflight.current = false }
       }, [eng, refreshKey])
-      React.useEffect(() => {
-        if (!eng || !auto) return undefined
-        const timer = setInterval(load, 5000)
-        return () => clearInterval(timer)
-      }, [eng, auto, refreshKey])
+React.useEffect(() => {
+if (!eng || !auto) return undefined
+return createVisibilityPoll(load, 5000)
+}, [eng, auto, refreshKey])
 
       const testing = (data && data.testing) || []
       const recent = (data && data.recent) || []
@@ -30994,17 +31083,15 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         if (refreshKey && engagement) read()
       }, [refreshKey, engagement, read])
 
-      React.useEffect(() => {
-        if (!engagement || paused) return undefined
-        const timer = window.setInterval(() => { read() }, 5000)
-        return () => window.clearInterval(timer)
-      }, [engagement, paused, read])
+React.useEffect(() => {
+if (!engagement || paused) return undefined
+return createVisibilityPoll(() => { read() }, 5000)
+}, [engagement, paused, read])
 
-      React.useEffect(() => {
-        if (!paused) return undefined
-        const timer = window.setInterval(() => setClock(Date.now()), 1000)
-        return () => window.clearInterval(timer)
-      }, [paused])
+React.useEffect(() => {
+if (!paused) return undefined
+return createVisibilityPoll(() => setClock(Date.now()), 1000)
+}, [paused])
 
       React.useEffect(() => {
         setSelectedId((current) => {
@@ -31454,14 +31541,14 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
             if (alive) setConcurrency({ ok: false, error: String((e && e.message) || e) })
           }).finally(() => { inflight = false })
         }
-        statusRefresh.current = tick
-        tick()
-        const timer = setInterval(tick, 5000)
-        return () => {
-          alive = false
-          clearInterval(timer)
-          if (statusRefresh.current === tick) statusRefresh.current = null
-        }
+statusRefresh.current = tick
+tick()
+const stopPolling = createVisibilityPoll(tick, 5000)
+return () => {
+alive = false
+stopPolling()
+if (statusRefresh.current === tick) statusRefresh.current = null
+}
       }, [eng, refreshKey])
 
       const used = concurrency && typeof concurrency.used === 'number' ? concurrency.used : null
@@ -34068,7 +34155,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 					}));
 		}
 		function refreshAttention() {
-			const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
+			if (typeof document !== "undefined" && document.visibilityState === "hidden") return Promise.resolve(attentionState);
+const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
 			const sid = currentSessionId(sessions) || "";
 			const api = __dshPurgeDrill && __dshPurgeDrill.api;
 			if (typeof api !== "function") return Promise.resolve(attentionState);
@@ -34100,10 +34188,23 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			if (attentionState.timer) return;
 			/* 第一拍延后：插件刚挂载时宿主会话可能还没就绪，立刻打接口只会拿到空绑定。 */
 			attentionState.timer = window.setInterval(refreshAttention, ATTENTION_POLL_MS);
+			attentionState.onVisibility = () => { if (document.visibilityState !== "hidden") refreshAttention(); };
+			if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+				document.addEventListener("visibilitychange", attentionState.onVisibility);
+			}
 			window.setTimeout(refreshAttention, 1200);
 		}
 		function stopAttentionPolling() {
-			if (attentionState.timer) { window.clearInterval(attentionState.timer); attentionState.timer = 0; }
+			if (attentionState.timer) {
+				window.clearInterval(attentionState.timer);
+				attentionState.timer = 0;
+			}
+			if (attentionState.onVisibility) {
+				if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+					document.removeEventListener("visibilitychange", attentionState.onVisibility);
+				}
+				attentionState.onVisibility = null;
+			}
 		}
 		function useAttention() {
 			const [snap, setSnap] = useState(attentionSnapshot);
@@ -35336,7 +35437,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 			try {
 				const rd = require("react-dom");
 				if (rd && typeof rd.createPortal === "function") {
-					return rd.createPortal(h(RewindSafe, { sessionId, t }), host);
+					return rd.createPortal(h("div", { className: "dshp-composer-actions", style: { display: "inline-flex", alignItems: "center", gap: "2px" } }, h(ContinueSafe, { sessionId, t }), h(RewindSafe, { sessionId, t })), host);
 				}
 			} catch { /* host 可能没暴露 react-dom */ }
 			return null;

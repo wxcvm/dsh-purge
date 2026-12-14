@@ -97,6 +97,7 @@ service-account*.json
 .codex/
 .claude/
 .agents/
+.local/
 .windsurf/
 .cursor/
 *.iml

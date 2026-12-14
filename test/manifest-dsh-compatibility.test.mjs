@@ -17,7 +17,9 @@ test("DSH compatibility is enforced by engines.dsh, not only informational targe
   assert.equal(manifest.dshTarget, "0.3.0-rc.2");
   assert.deepEqual(manifest.dshTargets, verified);
   assert.equal(manifest.engines?.dsh, expectedRange);
-  assert.equal(manifest.engines.node, ">=18", "standalone plugin Node compatibility is unchanged");
+  assert.equal(manifest.engines.node, ">=24.9.0", "runtime contract must match node:sqlite and CI baseline");
+  assert.equal(semver.satisfies("24.8.0", manifest.engines.node), false);
+  assert.equal(semver.satisfies("24.9.0", manifest.engines.node), true);
   assert.ok(semver.satisfies("4.1.0", manifest.peerDependencies["@deepseek-ai/cordis"]));
   assert.ok(semver.satisfies("4.2.0-alpha.1", manifest.peerDependencies["@deepseek-ai/cordis"]));
   assert.ok(semver.satisfies("4.2.0-alpha.2", manifest.peerDependencies["@deepseek-ai/cordis"]));

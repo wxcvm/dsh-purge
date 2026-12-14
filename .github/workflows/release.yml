@@ -33,10 +33,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '24.22.3'
 
       - name: Install declared dependencies without lifecycle scripts
-        run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional --package-lock=false --prefer-offline
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional
+
+      - name: Verify generated client, syntax, and cross-file contract
+        run: npm run verify
 
       - name: Syntax-check plugin entry
         run: |

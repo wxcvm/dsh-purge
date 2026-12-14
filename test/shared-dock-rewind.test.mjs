@@ -4,6 +4,7 @@ import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 
 const code = readFileSync(new URL('../client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const visibilityPoll = readFileSync(new URL('../lib/ui-visibility-poll.js', import.meta.url), 'utf8').replace('export function', 'function')
 const record = { sessionId: 'rewound', parentId: 'parent', at: 17, text: 'ordinary draft' }
 function functionSource(start) {
   const at = code.indexOf(start)
@@ -45,6 +46,7 @@ function browserFixture() {
   })
   const dispose = vm.runInContext([
     'let rewindSeenAt = 0;',
+    visibilityPoll,
     functionSource('function scheduleComposerFill'),
     functionSource('async function openRewoundSession'),
     functionSource('function installRewindWatch'),

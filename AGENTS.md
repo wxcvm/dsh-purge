@@ -18,7 +18,7 @@
 - 打开任务前核对**当前** `master`、开放 PR、对应 CI 与 Issue，不要把文档历史快照当作今天的代码或发布状态；也不要重复实现已经合并的功能。
 - 对上游功能执行**来源原文件 → 我方现有实现 → 真实缺口 → 最小充分改动 → 相关测试 → PR/CI → 必要实机验收**的证据链。不要因为名字相似便整包替换 `lib/` 或 `client.js`。
 - **源码已提交、CI 通过、已合并、真实 Desktop/Provider 验收、已发布**分别记录；不要据此互相推断。涉及用户原有配置、宿主权限或默认行为的变化应明确说明影响，避免擅自增加限制。
-- 相关校验脚本以 `package.json` 为准。**CI 用 Node 24**（见 `.github/workflows/compatibility.yml`），源码里有 `node:sqlite`，不要凭 `engines: >=18` 就在 Node 18 上判断测试是否应成功。日常优先 `npm test` 与 `node scripts/build-client.mjs --check`，改客户端源码时才运行 `npm run build:client`。`npm run test:all` **额外包含 `test-pending`，不等于正常 CI 通过门槛**；不要靠删除待完成断言获得绿灯。
+- 相关校验脚本以 `package.json` 为准。**运行环境声明为 Node.js `>=24.9.0`，CI 固定用 `24.22.3`**（见 `.github/workflows/compatibility.yml`）；源码静态依赖 `node:sqlite`，锁文件里多个传递依赖也早已要求 Node 20+，不再声明或测试 Node 18。日常优先 `npm test`、`npm run verify`（客户端生成件 + 全量语法 + 项目契约）与 `node scripts/build-client.mjs --check`，改客户端源码时才运行 `npm run build:client`。`npm run test:all` **额外包含 `test-pending`，不等于正常 CI 通过门槛**；不要靠删除待完成断言获得绿灯。
 
 ## 自检（改完必须过）
 

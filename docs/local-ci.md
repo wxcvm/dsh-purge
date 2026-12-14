@@ -1,16 +1,31 @@
-# Local CI (Windows + WSL)
+# CI and optional self-hosted runners
 
-Pull requests use disposable GitHub-hosted Windows and Ubuntu runners. Existing push branches and manual runs use `self-hosted, Windows, X64, purge-ci` and `self-hosted, Linux, X64, purge-ci`. Each job installs dependencies once and tests the latest reviewed official host. Windows also runs the existing installer, rollback and ACL smoke tests and reports Pending specs separately without changing the core test result.
+## Required gates: GitHub-hosted only
 
-## Register the WSL runner
+`compatibility.yml` runs the release gate on disposable GitHub-hosted Windows and Ubuntu runners for pull requests, pushes to `master`, and manual dispatches. Both jobs pin Node `24.22.3` and install the application from `package-lock.json` with `npm ci --ignore-scripts --omit=optional`; CI never executes dependency lifecycle scripts.
 
-1. Open Ubuntu in WSL2 and install the prerequisites: `sudo apt update && sudo apt install -y git curl unzip gh`.
-2. In repository Settings → Actions → Runners → New self-hosted runner, choose Linux / x64. Follow the displayed download and extraction commands inside your Linux home directory (not /mnt/c).
-3. Run the displayed configuration command as your regular Linux user, choosing a distinct name (e.g. AH-WSL) and the additional label `purge-ci`. Use the one-time token from GitHub; never store it in the repo.
-4. If required, run `sudo ./bin/installdependencies.sh` in the runner directory. Run `./run.sh` to listen for jobs.
+The `api-contracts` job covers package contents, self-checks, the host fixture, packed installation, generated client parity, syntax, preset parity, Windows build/rollback/ACL checks and the unit/API suite. The `alpha-contracts` matrix exercises the declared verified host samples (`0.3.0-alpha.1` and `0.3.0-rc.2`) on both operating systems. Local compatibility is not accepted as a substitute for a green CI result on the exact commit being released.
 
-The independent Windows Local Compatibility and Pending specifications workflows remain manual. Both daily jobs reuse their local npm download cache. `PURGE_CI_TEST_CONCURRENCY` is optional; the main unit/API test step defaults to at most four concurrent test workers per self-hosted runner, bounded by available parallelism. Hosted runners retain their available parallelism default. On a shared Windows/WSL machine, set this repository Actions variable to `2` if additional CPU or memory headroom is needed. This limits test workers only; it does not impose a combined host-wide resource limit. The existing Release and runner smoke workflows are unchanged.
+## Optional local runner workflows
 
-Release is manual on master only. Set `dry_run: true` to check the ZIP and checksums without creating or modifying a GitHub Release. Set false for the existing publish behavior. The runner uses the job's GITHUB_TOKEN, not a saved personal token.
+`local-windows-compatibility.yml`, `local-windows-smoke.yml` and `pending-specs.yml` are manual diagnostics for a machine labelled `[self-hosted, Windows, X64, purge-ci]`. They are not required by the hosted gate and are not triggered by a push or pull request. A broken local runner therefore cannot leave `master` queued forever.
 
-Self-hosted runners need to be online for jobs to run. Run only trusted repository code on a personal machine. Do not trigger untrusted branches or fork PRs.
+To use the optional Windows workflow, register a runner that actually has the Node distribution expected by the Actions runner, keep its cache and workspace healthy, then dispatch the workflow manually. Never store registration tokens or credentials in the repository. Run only trusted repository code on a personal machine; do not route fork pull requests to a self-hosted runner.
+
+`PURGE_CI_TEST_CONCURRENCY` can still cap test workers on shared machines. The hosted default uses available parallelism; set it to `2` only if a hosted or local run needs lower memory pressure. The variable limits test workers, not total machine load.
+
+## Local verification
+
+Run these before pushing, in order:
+
+```sh
+npm run verify
+npm test
+npm run check:self:fast
+```
+
+`npm run verify` checks the generated browser bundle, JavaScript syntax across the repository, and the cross-file project contract (Node engine, DSH range, lockfile root, README translations, and workflow Node pins). `npm test` does not execute lifecycle scripts. `npm run check:self` is the fuller device-aware check and includes the slower `patchDoctor` path.
+
+## Release
+
+Release remains a manual action on `master`. Use `dry_run: true` to verify the ZIP and checksums without creating or modifying a GitHub Release. Publishing uses the workflow's `GITHUB_TOKEN`. Source version, green CI on the exact commit, a tag, and a published GitHub Release are separate states and must be recorded separately.

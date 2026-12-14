@@ -4,19 +4,19 @@
 
 <h1 align="center">⚔️ DeepSeek Harness サイバーセキュリティ レッドチームツール (dsh-purge-safe)</h1>
 
-**ホスト対応（未リリースの移行ブランチ）：** 対応宣言は `0.3.x` 系全体（`>=0.3.0-alpha.1 <0.4.0-0`）です。`0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0-rc.2` で検証済み。`0.2.3-alpha.3` 以前は退役、`0.4.0` 以降は未検証です。以下の RC5 に関するリリース記述は過去の記録です。
+**ホスト対応：** 対応宣言は `0.3.x` 系全体（`>=0.3.0-alpha.1 <0.4.0-0`）です。`0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0-rc.2` で検証済み。`0.2.3-alpha.3` 以前は退役、`0.4.0` 以降は未検証です。**実行環境：** Node.js `>=24.9.0`（レッドチームの SQLite ストアは組み込みの `node:sqlite` を使用します）。以下の RC5 に関するリリース記述は過去の記録です。
 
 <p align="center"><strong>バージョン 1.1.92-wxcvm.77</strong> &middot; 上流 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
-  <em>フル機能版 + Super Agent 対応 · DSH 0.2.2-rc.5 · プロンプト最適化、拒否率低減、安定性向上。</em>
+  <em>7 層レッドチームフレームワーク · DSH 0.3.x · 既定はローカル優先・必要時のみ有効化。</em>
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache-2.0"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.3.x-blue" alt="DSH"></a>
   <br>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff" alt="Node.js">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D24.9.0-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
 </p>
 

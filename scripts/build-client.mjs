@@ -24,6 +24,8 @@ const THEME_BEGIN = "/* __DSH_PURGE_THEME_BEGIN__ */";
 const THEME_END = "/* __DSH_PURGE_THEME_END__ */";
 const FULLSCREEN_BEGIN = "/* __DSH_PURGE_FULLSCREEN_BEGIN__ */";
 const FULLSCREEN_END = "/* __DSH_PURGE_FULLSCREEN_END__ */";
+const POLL_BEGIN = "/* __DSH_PURGE_VISIBILITY_POLL_BEGIN__ */";
+const POLL_END = "/* __DSH_PURGE_VISIBILITY_POLL_END__ */";
 
 const read = (...parts) => readFileSync(join(root, ...parts), "utf8").replace(/\r\n/g, "\n");
 const stripExports = (source) => source
@@ -33,6 +35,7 @@ const stripExports = (source) => source
 
 const sharedThemeJs = stripExports(read("lib", "ui-theme.js"));
 const fullscreenJs = stripExports(read("lib", "ui-fullscreen.js"));
+const visibilityPollJs = stripExports(read("lib", "ui-visibility-poll.js"));
 
 function embedJavaScript(source, markerBegin, markerEnd, script, factoryMarker) {
   const fragment = markerBegin + "\n" + script.trim() + "\n" + markerEnd;
@@ -87,6 +90,7 @@ const originalDrill = read("lib", "redteam", "client.js");
 let raw = originalDrill;
 raw = embedJavaScript(raw, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
 raw = embedJavaScript(raw, FULLSCREEN_BEGIN, FULLSCREEN_END, fullscreenJs, "factory: (require) => {");
+raw = embedJavaScript(raw, POLL_BEGIN, POLL_END, visibilityPollJs, "factory: (require) => {");
 raw = embedStyles(raw, "const CSS = `", "DSH_PRODUCT_SKIN", productStyles);
 const nextDrill = raw;
 
@@ -140,6 +144,7 @@ let client = read("client.js");
 client = embedStyles(client, "const PURGE_CSS = `", "DSH_PRODUCT_SHELL", shellStyles);
 client = embedJavaScript(client, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
 client = embedJavaScript(client, FULLSCREEN_BEGIN, FULLSCREEN_END, fullscreenJs, "factory: (require) => {");
+client = embedJavaScript(client, POLL_BEGIN, POLL_END, visibilityPollJs, "factory: (require) => {");
 if (!client.includes(BEGIN) || !client.includes(END)) {
 	throw new Error("client.js missing drill markers; run patch-client-dock.mjs first");
 }

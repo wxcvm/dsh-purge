@@ -4,8 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 
-// Only Alpha3 remains supported; retain the historical baseline identifier for the legacy branch below.
-const baseHost = '0.2.2-rc.5';
+// Default to the newest reviewed sample; the matrix selects the other verified samples explicitly.
 const previewHost = '0.3.0-rc.2';
 const hostRange = '>=0.3.0-alpha.1 <0.4.0-0';
 const supported = (v) => semver.satisfies(v, hostRange);
@@ -105,12 +104,6 @@ for (const name of [
 // rc.2+ dsh-llm imports dsh-error at runtime. The fixture deliberately installs
 // with --legacy-peer-deps, so explicitly pin this official peer/module.
 dependencies['@deepseek-ai/dsh-error'] = version;
-// Read-only patch-contract specimens must be pristine, not borrowed from the runner.
-if (version === baseHost) {
-  for (const name of ['dsh-session-telemetry-otel', 'dsh-skill-office', 'dsh-api-session-controller']) {
-    dependencies['@deepseek-ai/' + name] = version;
-  }
-}
 // Legacy tools import sandbox utilities; the 0.2.2 tool provider no longer does.
 if (metadata.peerDependencies?.['@deepseek-ai/dsh-sandbox']) {
   dependencies['@deepseek-ai/dsh-sandbox'] = version;

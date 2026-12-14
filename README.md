@@ -4,19 +4,19 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-safe）</h1>
 
-**宿主支持：** 声明支持的宿主为整条 `0.3.x` 线（`>=0.3.0-alpha.1 <0.4.0-0`），已验收 `0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0-rc.2`；`0.2.3-alpha.3` 及更早版本已退役，`0.4.0` 起须单独验证。下文 RC5 相关发行记录仅供历史参考。
+**宿主支持：** 声明支持的宿主为整条 `0.3.x` 线（`>=0.3.0-alpha.1 <0.4.0-0`），已验收 `0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0-rc.2`；`0.2.3-alpha.3` 及更早版本已退役，`0.4.0` 起须单独验证。**运行环境：** Node.js `>=24.9.0`（红队 SQLite 事实库使用内建 `node:sqlite`）。下文 RC5 相关发行记录仅供历史参考。
 
 <p align="center"><strong>Version 1.1.92-wxcvm.77</strong> · 基于上游 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
-  <em>满血版本 + Super Agent 适配 · DSH 0.2.2-rc.5 · 优化提示词，降低拒绝率，提升稳定性。</em>
+  <em>七层红队能力框架 · DSH 0.3.x · 默认本机、按需启用。</em>
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache-2.0"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.3.x-blue" alt="DSH"></a>
   <br>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff" alt="Node.js">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D24.9.0-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
 </p>
 

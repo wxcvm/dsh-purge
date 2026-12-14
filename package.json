@@ -64,6 +64,10 @@
     "verify:patches": "node verify-patches.js",
     "check:self": "node scripts/check-all-fixes.mjs",
     "check:self:fast": "node scripts/check-all-fixes.mjs --fast",
+    "check:client": "node scripts/build-client.mjs --check",
+    "check:syntax": "node scripts/check-syntax.mjs",
+    "check:contract": "node scripts/check-project-contract.mjs",
+    "verify": "npm run check:client && npm run check:syntax && npm run check:contract",
     "self:refresh": "node scripts/check-all-fixes.mjs --refresh",
     "doctor:patches": "node scripts/patch-doctor.mjs",
     "check:inject": "node scripts/check-client-inject.mjs",
@@ -141,7 +145,7 @@
     "@deepseek-ai/cordis": "^4.0.1 || =4.2.0-alpha.1 || =4.2.0-alpha.2 || =4.2.0-alpha.4 || =4.2.0"
   },
   "engines": {
-    "node": ">=18",
+    "node": ">=24.9.0",
     "dsh": ">=0.3.0-alpha.1 <0.4.0-0"
   },
   "dshTarget": "0.3.0-rc.2",

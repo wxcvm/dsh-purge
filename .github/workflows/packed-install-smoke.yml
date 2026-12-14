@@ -33,12 +33,12 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '24.22.3'
       - name: Install declared plugin dependencies
-        run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional --package-lock=false
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund --omit=optional
       - name: Check published npm packlist
         run: node scripts/check-packlist.mjs
-      - name: Prepare isolated official Alpha3 host fixture
+      - name: Prepare isolated official 0.3.0-alpha.1 host fixture
         env:
           NODE_USE_ENV_PROXY: '1'
         shell: pwsh
