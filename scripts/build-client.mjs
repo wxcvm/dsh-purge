@@ -80,9 +80,10 @@ const sharedTheme = read("lib", "ui-theme.css");
 const glassSkin = read("lib", "glass-skin.css");
 const detailSurfaces = read("lib", "redteam", "detail-surfaces.css");
 const workbenchLayout = read("lib", "redteam", "workbench-layout.css");
+const polishStyles = read("lib", "redteam", "polish.css");
 const productStyles = sharedTheme + "\n\n"
   + viewSources.map((name) => read("lib", "redteam", name)).join("\n\n") + "\n\n"
-  + glassSkin + "\n\n" + detailSurfaces + "\n\n" + workbenchLayout;
+  + glassSkin + "\n\n" + detailSurfaces + "\n\n" + workbenchLayout + "\n\n" + polishStyles;
 const shellStyles = sharedTheme + "\n\n" + read("lib", "product-shell.css") + "\n\n"
   + glassSkin + "\n\n" + workbenchLayout;
 

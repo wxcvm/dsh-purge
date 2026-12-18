@@ -686,7 +686,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "9821aec86f059124";
+		const CLIENT_BUILD_ID = "12079e8e6ff92f3e";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -18723,25 +18723,29 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 
 /* Overview composition. All values are real snapshot/score data; this module
  * changes the visual hierarchy without replacing the existing controls. */
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-scroll {
+:is(.rt-dock,.rt-full) .rt-ov { flex:1 1 auto; min-height:0; }
+:is(.rt-dock,.rt-full) .rt-ov-scroll {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
   display:flex;
   flex-direction:column;
   gap:16px;
   padding-bottom:24px;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-head {
+:is(.rt-dock,.rt-full) .rt-ov-head {
   min-height:34px;
   margin-bottom:12px;
   align-items:center;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-title-row {gap:8px;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-title {
+:is(.rt-dock,.rt-full) .rt-ov-title-row {gap:8px;}
+:is(.rt-dock,.rt-full) .rt-ov-title {
   max-width:55ch;
   font-size:var(--ui-text-body);
   font-weight:500;
   color:var(--ui-muted);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-facts {
+:is(.rt-dock,.rt-full) .rt-ov-facts {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   border:1px solid var(--ui-line);
@@ -18749,7 +18753,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   background:var(--ui-surface);
   box-shadow:var(--ui-panel-shadow);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact {
+:is(.rt-dock,.rt-full) .rt-ov-fact {
   position:relative;
   display:grid;
   min-width:0;
@@ -18764,32 +18768,32 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   cursor:pointer;
   font:inherit;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact:last-child {border-right:0;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact:hover {background:var(--ui-hover);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact-label {
+:is(.rt-dock,.rt-full) .rt-ov-fact:last-child {border-right:0;}
+:is(.rt-dock,.rt-full) .rt-ov-fact:hover {background:var(--ui-hover);}
+:is(.rt-dock,.rt-full) .rt-ov-fact-label {
   color:var(--ui-muted);
   font-size:var(--ui-text-label);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact-value {
+:is(.rt-dock,.rt-full) .rt-ov-fact-value {
   grid-column:1;
   font-size:var(--ui-text-metric);
   font-weight:600;
   line-height:1.25;
   font-variant-numeric:tabular-nums;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact-go {
+:is(.rt-dock,.rt-full) .rt-ov-fact-go {
   grid-column:2;
   grid-row:1/3;
   align-self:center;
   color:var(--ui-muted);
   font-size:16px;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-hero {
+:is(.rt-dock,.rt-full) .rt-ov-hero {
   display:grid;
   grid-template-columns:minmax(240px,.72fr) minmax(0,1.65fr);
   gap:16px;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature {
   position:relative;
   display:grid;
   min-height:184px;
@@ -18803,7 +18807,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   color:var(--ui-feature-text);
   box-shadow:var(--ui-panel-shadow);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature::before {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature::before {
   content:"";
   position:absolute;
   top:20px;
@@ -18813,12 +18817,12 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   border-radius:0 2px 2px 0;
   background:var(--ui-feature-accent);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature .rt-ov-score-label {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-label {
   grid-column:1/-1;
   font-size:var(--ui-text-label);
   color:var(--ui-feature-muted);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature .rt-ov-score-num {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-num {
   grid-column:1/-1;
   align-self:center;
   color:var(--ui-feature-text);
@@ -18828,13 +18832,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature .rt-ov-score-num small {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-num small {
   margin-left:8px;
   color:var(--ui-feature-muted);
   font-size:var(--ui-text-section);
   font-weight:400;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature .rt-ov-score-sub {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-sub {
   grid-column:1/-1;
   grid-row:3;
   padding-bottom:44px;
@@ -18842,7 +18846,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   font-size:var(--ui-text-helper);
   line-height:var(--ui-leading-body);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature>.rt-btn-inverse {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature>.rt-btn-inverse {
   position:absolute;
   right:20px;
   bottom:16px;
@@ -18851,12 +18855,12 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   border-color:var(--ui-feature-line);
   color:var(--ui-feature-text);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature>.rt-btn-inverse:hover:not(:disabled) {
+:is(.rt-dock,.rt-full) .rt-ov-score-feature>.rt-btn-inverse:hover:not(:disabled) {
   background:var(--ui-feature-hover);
   border-color:var(--ui-feature-muted);
   color:var(--ui-feature-text);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-rail {
+:is(.rt-dock,.rt-full) .rt-ov-rail {
   display:flex;
   justify-content:flex-start;
   padding:20px;
@@ -18864,7 +18868,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   background:var(--ui-surface);
   box-shadow:var(--ui-panel-shadow);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-rail-head {
+:is(.rt-dock,.rt-full) .rt-ov-rail-head {
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -18874,26 +18878,26 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   font-weight:600;
   color:var(--ui-text);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-rail-caption {
+:is(.rt-dock,.rt-full) .rt-ov-rail-caption {
   color:var(--ui-muted);
   font-size:var(--ui-text-helper);
   font-weight:400;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stages {
+:is(.rt-dock,.rt-full) .rt-ov-stages {
   display:grid;
   grid-template-columns:repeat(5,minmax(0,1fr));
   gap:8px;
   align-items:stretch;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage {
+:is(.rt-dock,.rt-full) .rt-ov-stage {
   position:relative;
   min-width:0;
   padding:0 8px 10px;
   background:transparent;
   border-radius:var(--ui-radius-control);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage.on {background:var(--ui-selected);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-node {
+:is(.rt-dock,.rt-full) .rt-ov-stage.on {background:var(--ui-selected);}
+:is(.rt-dock,.rt-full) .rt-ov-node {
   display:grid;
   width:28px;
   height:28px;
@@ -18906,48 +18910,48 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   font-size:var(--ui-text-label);
   font-weight:600;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage.has .rt-ov-node {
+:is(.rt-dock,.rt-full) .rt-ov-stage.has .rt-ov-node {
   border-color:var(--ui-primary);
   background:var(--ui-primary);
   color:var(--ui-on-primary);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage:not(:last-child)::after {
+:is(.rt-dock,.rt-full) .rt-ov-stage:not(:last-child)::after {
   top:14px;
   left:44px;
   right:-8px;
   height:1px;
   background:var(--ui-line);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-name {
+:is(.rt-dock,.rt-full) .rt-ov-stage-name {
   min-height:2.6em;
   font-size:var(--ui-text-label);
   font-weight:500;
   line-height:1.3;
   overflow-wrap:anywhere;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-pts {
+:is(.rt-dock,.rt-full) .rt-ov-stage-pts {
   margin:6px 0 2px;
   font-size:var(--ui-text-section);
   font-weight:600;
   font-variant-numeric:tabular-nums;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-cum {
+:is(.rt-dock,.rt-full) .rt-ov-stage-cum {
   color:var(--ui-muted);
   font-size:var(--ui-text-helper);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-share {
+:is(.rt-dock,.rt-full) .rt-ov-stage-share {
   height:3px;
   margin-top:12px;
   overflow:hidden;
   border-radius:2px;
   background:var(--ui-line);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-share i {
+:is(.rt-dock,.rt-full) .rt-ov-stage-share i {
   display:block;
   height:100%;
   background:var(--ui-link);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-grid {
+:is(.rt-dock,.rt-full) .rt-ov-grid {
   display:grid;
   grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr);
   grid-template-rows:auto auto;
@@ -18955,7 +18959,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   margin:0;
   align-items:start;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-card {
+:is(.rt-dock,.rt-full) .rt-ov-card {
   min-width:0;
   padding:18px 20px;
   border:1px solid var(--ui-line);
@@ -18963,15 +18967,15 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   background:var(--ui-surface);
   box-shadow:var(--ui-panel-shadow);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-detail {
+:is(.rt-dock,.rt-full) .rt-ov-score-detail {
   grid-column:1;
   grid-row:1/3;
   min-height:100%;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-entry-card {grid-column:2;grid-row:1;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-team-card {grid-column:2;grid-row:2;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-card-head {margin-bottom:14px;gap:8px;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-tabs {
+:is(.rt-dock,.rt-full) .rt-ov-entry-card {grid-column:2;grid-row:1;}
+:is(.rt-dock,.rt-full) .rt-ov-team-card {grid-column:2;grid-row:2;}
+:is(.rt-dock,.rt-full) .rt-ov-card-head {margin-bottom:14px;gap:8px;}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs {
   display:flex;
   flex-wrap:wrap;
   gap:8px;
@@ -18979,7 +18983,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   padding-bottom:14px;
   border-bottom:1px solid var(--ui-line);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-tabs .rt-ov-score-tab {
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab {
   display:flex;
   min-width:0;
   flex:0 1 auto;
@@ -18988,17 +18992,17 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   padding:8px 12px;
   text-align:left;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-tabs .rt-ov-score-tab :is(.rt-ov-score-tab-label,.rt-ov-score-tab-value,.rt-ov-score-tab-sub) {
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab :is(.rt-ov-score-tab-label,.rt-ov-score-tab-value,.rt-ov-score-tab-sub) {
   display:inline;
   margin:0;
   font-size:var(--ui-text-control);
   line-height:var(--ui-leading-control);
   color:inherit;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-tabs .rt-ov-score-tab .rt-ov-score-tab-value {font-weight:600;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-tabs .rt-ov-score-tab .rt-ov-score-tab-sub {font-size:var(--ui-text-helper);opacity:.8;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-gaps {gap:0;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-gap {
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab .rt-ov-score-tab-value {font-weight:600;}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab .rt-ov-score-tab-sub {font-size:var(--ui-text-helper);opacity:.8;}
+:is(.rt-dock,.rt-full) .rt-ov-gaps {gap:0;}
+:is(.rt-dock,.rt-full) .rt-ov-gap {
   display:grid;
   min-width:0;
   grid-template-columns:24px minmax(0,1fr) auto;
@@ -19009,9 +19013,9 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   border-radius:0;
   background:transparent;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-gap:last-child {border-bottom:0;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-gap:hover {background:var(--ui-hover);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-rank {
+:is(.rt-dock,.rt-full) .rt-ov-gap:last-child {border-bottom:0;}
+:is(.rt-dock,.rt-full) .rt-ov-gap:hover {background:var(--ui-hover);}
+:is(.rt-dock,.rt-full) .rt-ov-rank {
   display:grid;
   width:24px;
   height:24px;
@@ -19023,60 +19027,60 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   font-size:var(--ui-text-helper);
   font-variant-numeric:tabular-nums;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-gap-name {font-size:var(--ui-text-body);font-weight:500;line-height:var(--ui-leading-body);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-gap-meta {margin-top:3px;font-size:var(--ui-text-helper);color:var(--ui-muted);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-bar {height:3px;margin-top:8px;border-radius:2px;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-pts {align-self:center;font-size:var(--ui-text-section);font-weight:600;font-variant-numeric:tabular-nums;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-metric-row {gap:12px;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-metric {padding:0 12px 0 0;border:0;border-right:1px solid var(--ui-line);border-radius:0;background:transparent;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-metric:last-child {border-right:0;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-entry-list {margin-top:14px;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-actions {margin-top:14px;gap:8px;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-empty {padding:12px 0;color:var(--ui-muted);font-size:var(--ui-text-helper);}
+:is(.rt-dock,.rt-full) .rt-ov-gap-name {font-size:var(--ui-text-body);font-weight:500;line-height:var(--ui-leading-body);}
+:is(.rt-dock,.rt-full) .rt-ov-gap-meta {margin-top:3px;font-size:var(--ui-text-helper);color:var(--ui-muted);}
+:is(.rt-dock,.rt-full) .rt-ov-bar {height:3px;margin-top:8px;border-radius:2px;}
+:is(.rt-dock,.rt-full) .rt-ov-pts {align-self:center;font-size:var(--ui-text-section);font-weight:600;font-variant-numeric:tabular-nums;}
+:is(.rt-dock,.rt-full) .rt-ov-metric-row {gap:12px;}
+:is(.rt-dock,.rt-full) .rt-ov-metric {padding:0 12px 0 0;border:0;border-right:1px solid var(--ui-line);border-radius:0;background:transparent;}
+:is(.rt-dock,.rt-full) .rt-ov-metric:last-child {border-right:0;}
+:is(.rt-dock,.rt-full) .rt-ov-entry-list {margin-top:14px;}
+:is(.rt-dock,.rt-full) .rt-ov-actions {margin-top:14px;gap:8px;}
+:is(.rt-dock,.rt-full) .rt-ov-empty {padding:12px 0;color:var(--ui-muted);font-size:var(--ui-text-helper);}
 
 @container rt (max-width:1000px) {
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-hero {grid-template-columns:minmax(210px,.7fr) minmax(0,1.6fr);}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature {padding:18px;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-rail {padding:18px 14px;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage {padding-right:4px;padding-left:4px;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-rail-caption {max-width:15ch;text-align:right;}
+  :is(.rt-dock,.rt-full) .rt-ov-hero {grid-template-columns:minmax(210px,.7fr) minmax(0,1.6fr);}
+  :is(.rt-dock,.rt-full) .rt-ov-score-feature {padding:18px;}
+  :is(.rt-dock,.rt-full) .rt-ov-rail {padding:18px 14px;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage {padding-right:4px;padding-left:4px;}
+  :is(.rt-dock,.rt-full) .rt-ov-rail-caption {max-width:15ch;text-align:right;}
 }
 @container rt (max-width:760px) {
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-hero,
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-grid {grid-template-columns:minmax(0,1fr);}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) :is(.rt-ov-score-detail,.rt-ov-entry-card,.rt-ov-team-card) {grid-column:1;grid-row:auto;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-feature {min-height:176px;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-facts {grid-template-columns:repeat(2,minmax(0,1fr));}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact:nth-child(2) {border-right:0;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-fact:nth-child(-n+2) {border-bottom:1px solid var(--ui-line);}
+  :is(.rt-dock,.rt-full) .rt-ov-hero,
+  :is(.rt-dock,.rt-full) .rt-ov-grid {grid-template-columns:minmax(0,1fr);}
+  :is(.rt-dock,.rt-full) :is(.rt-ov-score-detail,.rt-ov-entry-card,.rt-ov-team-card) {grid-column:1;grid-row:auto;}
+  :is(.rt-dock,.rt-full) .rt-ov-score-feature {min-height:176px;}
+  :is(.rt-dock,.rt-full) .rt-ov-facts {grid-template-columns:repeat(2,minmax(0,1fr));}
+  :is(.rt-dock,.rt-full) .rt-ov-fact:nth-child(2) {border-right:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-fact:nth-child(-n+2) {border-bottom:1px solid var(--ui-line);}
 }
 @container rt (max-width:460px) {
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stages {grid-template-columns:minmax(0,1fr);gap:8px;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage {display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;padding:10px;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-node {grid-row:1/3;margin:0;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-name {min-height:0;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-pts {grid-column:3;grid-row:1;margin:0;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-cum {grid-column:2;grid-row:2;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage-share {grid-column:2/4;margin-top:4px;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-stage:not(:last-child)::after {display:none;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-rail-head {align-items:flex-start;}
-  :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-tabs .rt-ov-score-tab {flex:1 1 100%;flex-wrap:wrap;}
+  :is(.rt-dock,.rt-full) .rt-ov-stages {grid-template-columns:minmax(0,1fr);gap:8px;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage {display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;padding:10px;}
+  :is(.rt-dock,.rt-full) .rt-ov-node {grid-row:1/3;margin:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-name {min-height:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-pts {grid-column:3;grid-row:1;margin:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-cum {grid-column:2;grid-row:2;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-share {grid-column:2/4;margin-top:4px;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage:not(:last-child)::after {display:none;}
+  :is(.rt-dock,.rt-full) .rt-ov-rail-head {align-items:flex-start;}
+  :is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab {flex:1 1 100%;flex-wrap:wrap;}
 }
 
 /* Project context and refresh share the workspace heading rather than a row. */
-:is(.rt-dock.rt-studio,.rt-full.rt-studio)>.rt-body[data-page=overview]>.rt-workspace-pagehead{padding-right:480px}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-head{position:absolute;top:18px;right:24px;max-width:430px;margin:0;padding:0;z-index:1}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-title-row{flex-wrap:nowrap}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-title{max-width:25ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-score-tabs .rt-ov-score-tab{flex-direction:row}
+:is(.rt-dock,.rt-full)>.rt-body[data-page=overview]>.rt-workspace-pagehead{padding-right:480px}
+:is(.rt-dock,.rt-full) .rt-ov-head{position:absolute;top:18px;right:24px;max-width:430px;margin:0;padding:0;z-index:1}
+:is(.rt-dock,.rt-full) .rt-ov-title-row{flex-wrap:nowrap}
+:is(.rt-dock,.rt-full) .rt-ov-title{max-width:25ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab{flex-direction:row}
 @container rt (max-width:1000px){
- :is(.rt-dock.rt-studio,.rt-full.rt-studio)>.rt-body[data-page=overview]>.rt-workspace-pagehead{padding-right:24px}
- :is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-head{position:static;max-width:none;margin-bottom:12px;padding:0 var(--rt-page-x);z-index:auto}
+ :is(.rt-dock,.rt-full)>.rt-body[data-page=overview]>.rt-workspace-pagehead{padding-right:24px}
+ :is(.rt-dock,.rt-full) .rt-ov-head{position:static;max-width:none;margin-bottom:12px;padding:0 var(--rt-page-x);z-index:auto}
 }
 
 /* 「现在有什么需要我吗」——原型 panel 的第一问。
  * 排队为空且没有覆盖度缺口时整块不渲染，所以这里不需要空态样式。 */
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn {
+:is(.rt-dock,.rt-full) .rt-ov-attn {
   /* .rt-ov-scroll 是 column flex，默认 flex-shrink:1 会把这整块压成 2px 高。
      它是要人立刻看见的第一屏，必须钉住自身高度。 */
   flex:0 0 auto;
@@ -19087,10 +19091,10 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   box-shadow:var(--ui-panel-shadow);
   overflow:hidden;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-live {
+:is(.rt-dock,.rt-full) .rt-ov-attn-live {
   border-left-color:var(--ui-danger);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-head {
+:is(.rt-dock,.rt-full) .rt-ov-attn-head {
   display:flex;
   align-items:center;
   gap:10px;
@@ -19098,12 +19102,12 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   border-bottom:1px solid var(--ui-line);
   background:var(--ui-subtle);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-title {
+:is(.rt-dock,.rt-full) .rt-ov-attn-title {
   font-size:var(--ui-text-control);
   font-weight:600;
   color:var(--ui-text);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-count {
+:is(.rt-dock,.rt-full) .rt-ov-attn-count {
   display:inline-flex;
   min-width:20px;
   height:20px;
@@ -19117,23 +19121,23 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   font-weight:600;
   font-variant-numeric:tabular-nums;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-live .rt-ov-attn-count {
+:is(.rt-dock,.rt-full) .rt-ov-attn-live .rt-ov-attn-count {
   background:var(--ui-danger-bg);
   color:var(--ui-danger);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-list {
+:is(.rt-dock,.rt-full) .rt-ov-attn-list {
   display:flex;
   flex-direction:column;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-row {
+:is(.rt-dock,.rt-full) .rt-ov-attn-row {
   display:flex;
   align-items:flex-start;
   gap:12px;
   padding:10px 16px;
   border-bottom:1px solid var(--ui-line);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-row:last-child {border-bottom:0;}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-stage {
+:is(.rt-dock,.rt-full) .rt-ov-attn-row:last-child {border-bottom:0;}
+:is(.rt-dock,.rt-full) .rt-ov-attn-stage {
   flex:0 0 auto;
   min-width:64px;
   padding:2px 8px;
@@ -19143,39 +19147,39 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   text-align:center;
   white-space:nowrap;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-ask {background:var(--ui-warning-bg);color:var(--ui-warning);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-review {background:var(--ui-selected);color:var(--ui-selected-text);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-bad {background:var(--ui-danger-bg);color:var(--ui-danger);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-run {background:var(--ui-subtle);color:var(--ui-muted);}
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-main {
+:is(.rt-dock,.rt-full) .rt-ov-attn-ask {background:var(--ui-warning-bg);color:var(--ui-warning);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-review {background:var(--ui-selected);color:var(--ui-selected-text);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-bad {background:var(--ui-danger-bg);color:var(--ui-danger);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-run {background:var(--ui-subtle);color:var(--ui-muted);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-main {
   min-width:0;
   flex:1 1 auto;
   display:flex;
   flex-direction:column;
   gap:3px;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-who {
+:is(.rt-dock,.rt-full) .rt-ov-attn-who {
   font-size:var(--ui-text-control);
   font-weight:500;
   color:var(--ui-text);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-reason {
+:is(.rt-dock,.rt-full) .rt-ov-attn-reason {
   font-size:var(--ui-text-label);
   color:var(--ui-muted);
   overflow-wrap:anywhere;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-needs {
+:is(.rt-dock,.rt-full) .rt-ov-attn-needs {
   display:flex;
   flex-wrap:wrap;
   gap:6px;
   margin-top:2px;
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-empty {
+:is(.rt-dock,.rt-full) .rt-ov-attn-empty {
   padding:14px 16px;
   color:var(--ui-muted);
   font-size:var(--ui-text-label);
 }
-:is(.rt-dock.rt-studio,.rt-full.rt-studio) .rt-ov-attn-foot {
+:is(.rt-dock,.rt-full) .rt-ov-attn-foot {
   display:flex;
   gap:8px;
   padding:10px 16px;
@@ -20305,6 +20309,259 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 .rt-ov-workreview>.rt-pane,
 .rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
 .rt-ov-workreview .rt-ops-hero{margin-top:12px}
+
+
+/* Final presentation layer for the embedded workbench and full-window console.
+ * Uses the shared --ui-* tokens so light/dark host themes stay legible. */
+
+:is(.rt-dock.rt-embedded, .rt-full) .rt-main { min-width: 0; min-height: 0; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-btn { border-radius: 8px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-input,
+:is(.rt-dock.rt-embedded, .rt-full) .rt-textarea { border-radius: 8px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-pane { padding: 18px 22px 24px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-toolbar { background: transparent; border-color: var(--ui-line); }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-card {
+  border-color: var(--ui-line);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-panel-shadow);
+}
+:is(.rt-dock.rt-embedded, .rt-full) .rt-err {
+  border: 1px solid color-mix(in srgb, var(--ui-danger) 35%, transparent);
+  border-radius: 10px;
+  background: var(--ui-danger-bg);
+  color: var(--ui-danger);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-check { padding: 16px 18px; margin-bottom: 12px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-check-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-check h4 { margin: 0 0 8px; color: var(--ui-text); font-size: 14px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-meta { color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
+
+/* ---------- Unified library header ---------- */
+.rt-library-shell { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--ui-canvas); }
+.rt-library-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 16px 22px 13px; border-bottom: 1px solid var(--ui-line); background: var(--ui-surface);
+}
+.rt-library-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.rt-library-eyebrow, .rt-pack-eyebrow, .rt-kc-eyebrow {
+  font-size: 9px; font-weight: 700; letter-spacing: .16em; color: var(--ui-muted); white-space: nowrap;
+}
+.rt-library-title h2 { margin: 0; color: var(--ui-text); font-size: 17px; font-weight: 650; line-height: 1.3; }
+.rt-library-tabs { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-library-tab {
+  appearance: none; border: 0; border-radius: 7px; background: transparent; color: var(--ui-muted);
+  min-height: 30px; padding: 5px 14px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+}
+.rt-library-tab:hover { color: var(--ui-text); background: var(--ui-hover); }
+.rt-library-tab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 3px rgb(15 35 60 / .12); }
+.rt-library-page { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 16px 22px 24px; background: var(--ui-canvas); }
+[data-library-view="skills"].rt-library-page { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.rt-library-subnav {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: none;
+  padding: 10px 22px; border-bottom: 1px solid var(--ui-line); background: var(--ui-surface);
+}
+.rt-library-subtabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 9px; background: var(--ui-subtle); }
+.rt-library-subtab {
+  appearance: none; border: 0; border-radius: 6px; background: transparent; color: var(--ui-muted);
+  min-height: 28px; padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.rt-library-subtab:hover { color: var(--ui-text); }
+.rt-library-subtab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 2px rgb(15 35 60 / .1); }
+.rt-library-subnote { color: var(--ui-muted); font-size: 11.5px; }
+.rt-library-skillbody { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.rt-library-skillbody > .rt-skills-workspace { flex: 1; min-height: 0; padding: 16px 22px 20px !important; overflow: auto; }
+.rt-library-skillbody > .rt-split { flex: 1; min-height: 0; border: 0; }
+
+/* ---------- Skill pack management ---------- */
+.rt-pack-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 18px 22px 24px; overflow: auto; background: var(--ui-canvas); }
+.rt-pack-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.rt-pack-heading, .rt-kc-title { margin: 3px 0 4px; font-size: 20px; font-weight: 650; line-height: 1.25; color: var(--ui-text); }
+.rt-pack-sub, .rt-kc-sub { margin: 0; max-width: 74ch; font-size: 12.5px; line-height: 1.65; color: var(--ui-muted); }
+.rt-pack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.rt-pack-card {
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px;
+  border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-panel-shadow);
+}
+.rt-pack-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rt-pack-ident { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.rt-pack-logo {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 11px;
+  background: var(--ui-selected); color: var(--ui-selected-text); font-size: 12px; font-weight: 750; letter-spacing: .04em;
+}
+.rt-pack-logo-alt { background: var(--ui-success-bg); color: var(--ui-success); }
+.rt-pack-ident h3 { margin: 0 0 2px; font-size: 14px; font-weight: 650; color: var(--ui-text); line-height: 1.35; }
+.rt-pack-source { display: block; font-size: 11px; color: var(--ui-muted); overflow-wrap: anywhere; }
+.rt-pack-status, .rt-pack-chip {
+  display: inline-flex; align-items: center; flex: none; padding: 2px 8px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.rt-pack-status.is-ok, .rt-pack-chip.is-ok { background: var(--ui-success-bg); color: var(--ui-success); }
+.rt-pack-status.is-busy { background: var(--ui-warning-bg); color: var(--ui-warning); }
+.rt-pack-status.is-muted, .rt-pack-chip.is-muted { background: var(--ui-subtle); color: var(--ui-muted); }
+.rt-pack-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rt-pack-metric { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--ui-subtle); border: 1px solid var(--ui-line); }
+.rt-pack-metric strong { font-size: 17px; font-weight: 650; color: var(--ui-text); line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rt-pack-metric small { font-size: 10.5px; color: var(--ui-muted); }
+.rt-pack-desc { margin: 0; font-size: 12px; line-height: 1.65; color: var(--ui-muted); }
+.rt-pack-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rt-pack-actions-foot { padding-top: 2px; }
+.rt-pack-meta { margin: 0; font-size: 10.5px; line-height: 1.6; color: var(--ui-muted); overflow-wrap: anywhere; }
+.rt-pack-list { display: flex; flex-direction: column; border: 1px solid var(--ui-line); border-radius: 11px; overflow: hidden; background: var(--ui-surface); }
+.rt-pack-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 11px 12px; border-bottom: 1px solid var(--ui-line); }
+.rt-pack-row:last-child { border-bottom: 0; }
+.rt-pack-row-main { display: flex; flex: 1 1 190px; flex-direction: column; gap: 3px; min-width: 0; }
+.rt-pack-row-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.rt-pack-row-title strong { font-size: 12.5px; font-weight: 600; color: var(--ui-text); }
+.rt-pack-row-meta { font-size: 10.5px; color: var(--ui-muted); overflow-wrap: anywhere; }
+.rt-pack-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rt-pack-row-actions .rt-btn { min-height: 28px; padding: 4px 10px; font-size: 11.5px; }
+.rt-pack-preview { flex: 1 1 100%; padding: 8px 10px; border-radius: 8px; background: var(--ui-subtle); color: var(--ui-muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.rt-pack-loading { padding: 12px; color: var(--ui-muted); font-size: 12px; }
+.rt-pack-footnote { margin: 0; color: var(--ui-muted); font-size: 11px; line-height: 1.6; }
+
+/* ---------- Personal knowledge workspace ---------- */
+.rt-uni-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px 18px 20px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-panel-shadow); }
+.rt-uni-head h3 { margin: 3px 0 4px; font-size: 17px; font-weight: 650; color: var(--ui-text); }
+.rt-uni-head p { margin: 0; color: var(--ui-muted); font-size: 12px; line-height: 1.6; }
+.rt-uni-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-uni-search { position: relative; flex: 1 1 240px; min-width: 180px; }
+.rt-uni-search .rt-input { width: 100%; padding-left: 29px; }
+.rt-uni-empty { padding: 28px 14px; text-align: center; color: var(--ui-muted); font-size: 12px; border: 1px dashed var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-uni-empty.small { padding: 12px; border: 0; background: transparent; text-align: left; }
+.rt-uni-hint, .rt-uni-note { margin: 0; color: var(--ui-muted); font-size: 11.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.rt-uni-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.rt-uni-group { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: 11px; background: var(--ui-subtle); min-width: 0; }
+.rt-uni-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rt-uni-group-head h4 { margin: 0; font-size: 13px; font-weight: 650; color: var(--ui-text); }
+.rt-uni-count { color: var(--ui-muted); font-size: 11px; white-space: nowrap; }
+.rt-uni-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 7px; }
+.rt-uni-item { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 10px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-surface); color: var(--ui-text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.rt-uni-item:hover { border-color: var(--ui-link); background: var(--ui-selected); }
+.rt-uni-item-title { font-size: 12px; font-weight: 550; line-height: 1.45; overflow-wrap: anywhere; }
+.rt-uni-item-meta { color: var(--ui-muted); font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.rt-uni-pager { display: flex; align-items: center; gap: 8px; padding-top: 6px; color: var(--ui-muted); font-size: 11px; }
+.rt-uni-detail { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--ui-line); border-radius: 11px; background: var(--ui-subtle); }
+.rt-uni-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rt-uni-detail-head h4 { margin: 3px 0 0; font-size: 14px; font-weight: 650; color: var(--ui-text); }
+.rt-uni-detail-body { margin: 0; padding: 12px; max-height: 55vh; overflow: auto; border: 1px solid var(--ui-line); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font: 12px/1.65 var(--ui-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rt-uni-related { display: flex; flex-direction: column; gap: 6px; }
+.rt-uni-related h4 { margin: 0; font-size: 12px; color: var(--ui-text); }
+.rt-kc-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; flex: 1; overflow: auto; padding: 18px 22px 24px; background: var(--ui-canvas); }
+.rt-kc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rt-kc-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-kc-tabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-kc-tab { appearance: none; border: 0; border-radius: 7px; background: transparent; color: var(--ui-muted); min-height: 30px; padding: 5px 13px; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.rt-kc-tab:hover { color: var(--ui-text); }
+.rt-kc-tab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 3px rgb(15 35 60 / .12); }
+.rt-kc-notice { padding: 9px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-surface); color: var(--ui-text); font-size: 12px; }
+.rt-kc-section { min-width: 0; }
+.rt-kc-section > .rt-card { margin: 0; }
+.rt-kc-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; min-height: 0; align-items: start; }
+.rt-kc-workspace.has-editor { grid-template-columns: minmax(0, 1.02fr) minmax(360px, .98fr); }
+.rt-kc-list-panel, .rt-kc-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-panel-shadow); }
+.rt-kc-list-panel { padding: 14px; }
+.rt-kc-editor { padding: 16px; }
+.rt-kc-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-kc-search { position: relative; flex: 1 1 220px; min-width: 160px; }
+.rt-kc-search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ui-muted); font-size: 15px; pointer-events: none; }
+.rt-kc-search .rt-input { width: 100%; padding-left: 29px; }
+.rt-kc-category { flex: 0 1 140px; min-width: 110px; }
+.rt-kc-fav { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ui-muted); white-space: nowrap; cursor: pointer; }
+.rt-kc-file { position: relative; overflow: hidden; cursor: pointer; }
+.rt-kc-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.rt-kc-summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 2px 2px; color: var(--ui-muted); font-size: 11px; border-top: 1px solid var(--ui-line); }
+.rt-kc-audit, .rt-kc-import { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); font-size: 11.5px; line-height: 1.6; color: var(--ui-muted); }
+.rt-kc-audit strong, .rt-kc-import strong { color: var(--ui-text); }
+.rt-kc-audit p { margin: 0; }
+.rt-kc-import-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rt-kc-import-list { margin: 0; padding-left: 18px; max-height: 140px; overflow: auto; overflow-wrap: anywhere; }
+.rt-kc-import-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rt-kc-list { display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+.rt-kc-card {
+  appearance: none; display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left;
+  padding: 11px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-surface); color: var(--ui-text); cursor: pointer; font: inherit;
+  transition: border-color .14s ease, background .14s ease;
+}
+.rt-kc-card:hover { border-color: var(--ui-line-strong); background: var(--ui-subtle); }
+.rt-kc-card.on { border-color: var(--ui-link); background: var(--ui-selected); }
+.rt-kc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rt-kc-card-top strong { font-size: 12.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.rt-kc-star { color: var(--ui-warning); font-size: 12px; }
+.rt-kc-card-meta { color: var(--ui-muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.rt-kc-card-time { color: var(--ui-muted); font-size: 10px; }
+.rt-kc-empty { padding: 24px 14px; text-align: center; color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
+.rt-kc-empty.small { padding: 10px; font-size: 11px; }
+.rt-kc-pager { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--ui-line); color: var(--ui-muted); font-size: 11px; }
+.rt-kc-editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rt-kc-editor-head h3 { margin: 3px 0 0; font-size: 15px; font-weight: 650; color: var(--ui-text); }
+.rt-kc-id { margin-left: 6px; color: var(--ui-muted); font-size: 11px; font-weight: 400; }
+.rt-kc-editor-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.rt-kc-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rt-kc-form-grid label, .rt-kc-body-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 11.5px; color: var(--ui-muted); }
+.rt-kc-form-grid input { width: 100%; }
+.rt-kc-body-field textarea { width: 100%; min-height: 210px; resize: vertical; font: 12px/1.65 var(--ui-mono); color: var(--ui-text); background: var(--ui-subtle); }
+.rt-kc-editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--ui-muted); font-size: 11px; }
+.rt-kc-history { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
+.rt-kc-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ui-text); }
+.rt-kc-history-head span { color: var(--ui-muted); font-size: 10.5px; font-weight: 400; }
+.rt-kc-history-list { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow: auto; }
+.rt-kc-history-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 9px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-surface); color: var(--ui-text); font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; }
+.rt-kc-history-item:hover { background: var(--ui-subtle); }
+.rt-kc-history-item.on { border-color: var(--ui-link); background: var(--ui-selected); }
+.rt-kc-history-item time { color: var(--ui-muted); font-size: 10px; white-space: nowrap; }
+.rt-kc-revision { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-kc-history > div:not(.rt-kc-history-head):not(.rt-kc-history-list) { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-kc-history h4 { margin: 0; font-size: 12.5px; color: var(--ui-text); }
+.rt-kc-revision-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rt-kc-preview { margin: 0; padding: 10px; max-height: 260px; overflow: auto; border-radius: 8px; background: var(--ui-surface); border: 1px solid var(--ui-line); color: var(--ui-text); font: 11.5px/1.65 var(--ui-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 1120px) {
+  .rt-pack-grid { grid-template-columns: minmax(0, 1fr); }
+  .rt-kc-workspace.has-editor { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .rt-library-head, .rt-library-subnav, .rt-pack-page, .rt-kc-page { padding-left: 14px; padding-right: 14px; }
+  .rt-library-page { padding: 14px; }
+  .rt-library-skillbody > .rt-skills-workspace { padding: 14px !important; }
+  .rt-kc-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Overview structural defaults for the real legacy DOM ---------- */
+:is(.rt-dock, .rt-full) .rt-main.rt-ov > .rt-ov-head {
+  position: static; top: auto; right: auto; max-width: none; z-index: auto;
+  display: flex; align-items: center; gap: 12px; flex: none;
+  margin: 0; padding: 18px 24px 0; background: transparent;
+}
+:is(.rt-dock, .rt-full) .rt-ov-scroll { padding: 16px 24px 24px; }
+:is(.rt-dock, .rt-full) .rt-ov-rail { flex-direction: column; align-items: stretch; }
+:is(.rt-dock, .rt-full) .rt-ov-rail-head { width: 100%; }
+:is(.rt-dock, .rt-full) .rt-ov-stages { width: 100%; }
+:is(.rt-dock, .rt-full) .rt-ov-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+:is(.rt-dock, .rt-full) .rt-ov-score-tabs .rt-ov-score-tab {
+  appearance: none; border: 1px solid var(--ui-line); border-radius: 9px;
+  background: var(--ui-surface); color: var(--ui-text); cursor: pointer; font: inherit; font-size: 12px;
+}
+:is(.rt-dock, .rt-full) .rt-ov-score-tabs .rt-ov-score-tab:hover { border-color: var(--ui-line-strong); background: var(--ui-subtle); }
+:is(.rt-dock, .rt-full) .rt-ov-score-tabs .rt-ov-score-tab.on { border-color: var(--ui-link); background: var(--ui-selected); color: var(--ui-selected-text); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+:is(.rt-dock, .rt-full) .rt-ov-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-value { font-size: 20px; font-weight: 650; line-height: 1.25; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+:is(.rt-dock, .rt-full) .rt-ov-metric-label { font-size: 12px; font-weight: 550; color: var(--ui-text); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-sub { font-size: 10.5px; color: var(--ui-muted); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-ok .rt-ov-metric-value { color: var(--ui-success); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-warn .rt-ov-metric-value { color: var(--ui-warning); }
+:is(.rt-dock, .rt-full) .rt-ov-entry-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+:is(.rt-dock, .rt-full) .rt-ov-entry { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-subtle); font-size: 11.5px; }
+:is(.rt-dock, .rt-full) .rt-ov-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--ui-success); }
+:is(.rt-dock, .rt-full) .rt-ov-entry-addr { font-family: var(--ui-mono); font-size: 11px; color: var(--ui-text); }
+:is(.rt-dock, .rt-full) .rt-ov-entry-kind { padding: 1px 6px; border-radius: 99px; background: var(--ui-selected); color: var(--ui-selected-text); font-size: 10px; }
+:is(.rt-dock, .rt-full) .rt-ov-entry-reach { margin-left: auto; color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.rt-dock, .rt-full) .rt-ov-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+:is(.rt-dock, .rt-full) .rt-ov-empty { padding: 14px; text-align: center; color: var(--ui-muted); font-size: 12px; }
 
 /* __DSH_PRODUCT_SKIN_END__ */
 `    /* ---------------------------------------------------------- 桥接与状态 */
@@ -22283,100 +22540,8 @@ setExternal(result)
             !meta.libraries && !meta.availability?.checked_at ? h('p', null, '尚未读取到目录检查信息。') : null),
           listItems),
         h('div', { className: 'rt-main' },
-          h('div', { className: 'rt-toolbar' },
-            h('span', { style: { fontWeight: 600 } }, detail ? detail.name : '技能目录'),
-            h('div', { className: 'rt-spacer' }),
-            active ? h('button', { type: 'button', className: 'rt-btn', onClick: closeSkill }, '返回概览') : null,
-            h('button', { className: 'rt-btn', disabled: busy, onClick: () => { load(true); loadExternal(); loadCommunity() } }, busy ? '刷新中…' : '刷新')),
-          h('div', { className: 'rt-note', style: { marginBottom: 8 } },
-            h('div', { style: { fontWeight: 600, marginBottom: 4 } }, 'AboutSecurity 扩展技能库'),
-            h('div', { style: { fontSize: 12, marginBottom: 6 } },
-              external
-                ? external.busy
-                  ? (external.phase === 'updating' ? '正在更新…' : '正在下载技能…')
-                  : external.installed ? '本机已安装 · 可检索 ' + external.skills + ' 条技能'
-                    : '尚未安装 · 不影响本插件已有技能'
-                : '正在读取安装状态…'),
-            h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
-              external && !external.installed
-                ? h('button', { className: 'rt-btn rt-btn-primary', disabled: externalRequest || external.busy,
-                    onClick: () => manageExternal(false) }, '从上游安装') : null,
-              external && external.installed
-                ? h('button', { className: 'rt-btn', disabled: externalRequest || external.busy,
-                    onClick: () => manageExternal(true) }, '更新技能') : null,
-              external && external.installed
-                ? h('button', {
-                    className: 'rt-btn',
-                    disabled: externalRequest,
-                    style: removeArmed ? { color: 'var(--rt-danger, #d33)', borderColor: 'var(--rt-danger, #d33)' } : undefined,
-                    title: removeArmed ? '再点一次：删除本机 AboutSecurity 检出（不影响随包技能）' : '卸载 AboutSecurity 检出（不删除随包红队技能）',
-                    onBlur: () => setRemoveArmed(false),
-                    onClick: () => { if (!removeArmed) { setRemoveArmed(true); return } removeExternal() },
-                  }, removeArmed ? '确认卸载' : '卸载') : null,
-              h('button', { className: 'rt-btn', disabled: externalRequest, onClick: loadExternal }, '检查状态')),
-            h('div', { style: { fontSize: 11, marginTop: 6 } },
-              '按需从 wgpsec/AboutSecurity 下载 skills/；宿主支持时自动注册，是否成功以「宿主已列出」标记为准。来源版本与许可证：'
-                + sourceProvenanceText(external)
-                + (external && external.licenseStatus === 'not-declared' ? '。上游未声明许可证，使用/再分发前请先核实权利。' : '')),
-            externalError ? h('div', { className: 'rt-err', style: { marginTop: 6 } }, externalError) : null),
-          h('div', { className: 'rt-note', style: { marginBottom: 8 } },
-            h('div', { style: { fontWeight: 600, marginBottom: 4 } }, 'Yaklang 社区技能包'),
-            h('div', { style: { fontSize: 11, marginBottom: 7 } },
-              '这些是第三方（yaklang）写给模型的指令：装进来后，模型读技能时就会按它执行。仅在点击安装后下载；更新前点「检查更新」可先看会改哪几篇。'),
-            (community && community.packs || []).map((pack) =>
-              h('div', { key: pack.id, style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '5px 0' } },
-                h('span', { style: { flex: '1 1 120px' } }, pack.label + ' · '
-                  + (pack.busy ? pack.phase === 'updating' ? '更新中…' : '安装中…'
-                    : pack.installed ? pack.skills + ' 条可读' : '未安装')),
-                h('span', { style: { flex: '1 1 100%', fontSize: 10, color: 'var(--dsw-alias-label-secondary)' } },
-                  sourceProvenanceText(pack)),
-                pack.installed
-                  ? h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy,
-                      onClick: () => previewCommunity(pack.id) }, '检查更新')
-                  : h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy,
-                      onClick: () => manageCommunity(pack.id, false) }, '安装'),
-                pack.installed && communityPreview && communityPreview.pack === pack.id
-                  ? h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy,
-                      onClick: () => manageCommunity(pack.id, true) },
-                      communityPreview.upToDate ? '已是最新，仍要拉取' : '确认拉取')
-                  : null,
-                pack.installed
-                  ? h('button', {
-                      className: 'rt-btn', disabled: communityRequest || pack.busy,
-                      style: communityRemoveArmed === pack.id ? { color: 'var(--rt-danger, #d33)' } : undefined,
-                      onBlur: () => setCommunityRemoveArmed(null),
-                      onClick: () => communityRemoveArmed === pack.id ? removeCommunity(pack.id) : setCommunityRemoveArmed(pack.id),
-                    }, communityRemoveArmed === pack.id ? '确认卸载' : '卸载') : null,
-                pack.installed && communityPreview && communityPreview.pack === pack.id
-                  ? h('span', { style: { flex: '1 1 100%', fontSize: 10, color: 'var(--dsw-alias-label-secondary)' } },
-                      communityPreview.upToDate
-                        ? '与远端同一提交（' + String(communityPreview.currentRevision || '').slice(0, 8) + '），没有变化。'
-                        : '提交 ' + String(communityPreview.currentRevision || '—').slice(0, 8)
-                          + ' → ' + String(communityPreview.remoteRevision || '—').slice(0, 8)
-                          + '，会改 ' + communityPreview.changed + ' 个文件'
-                          + (communityPreview.changedFiles && communityPreview.changedFiles.length
-                              ? '：' + communityPreview.changedFiles.slice(0, 6).join('、')
-                                + (communityPreview.changedFiles.length > 6 ? ' …' : '')
-                              : ''))
-                  : null,
-                pack.error ? h('span', { className: 'rt-err' }, pack.error) : null)),
-            !community ? h('span', null, '正在读取社区技能状态…') : null,
-            h('button', { className: 'rt-btn', disabled: communityRequest, onClick: loadCommunity }, '刷新状态'),
-            communityError ? h('div', { className: 'rt-err', style: { marginTop: 6 } }, communityError) : null),
-          err
-            ? (needRestart
-                ? h('div', { className: 'rt-empty' }, '该模块的宿主代码已更新，需重启一次当前宿主（官方 exe / 社区版 / dsh web）后生效')
-                : h('div', { className: 'rt-err' }, err))
-            : null,
-          meta.registryState && meta.registryState !== 'listed'
-            ? h('div', {
-                className: (meta.registryState === 'preset-scope-api-missing' || meta.registryState === 'panel-no-agent') ? 'rt-note' : 'rt-hint',
-                style: { marginBottom: 8 },
-              },
-                meta.note || ('宿主注册未确认：' + meta.registryState + '。以下是本地文件清单。'))
-            : null,
-          detail
-            ? h('div', { className: 'rt-pane' },
+          active
+            ? (detail ? h('div', { className: 'rt-pane' },
                 h('div', { className: 'rt-kv' }, h('b', null, '描述'), h('span', null, detail.description || '—')),
                 h('div', { className: 'rt-kv' }, h('b', null, '何时使用'), h('span', null, detail.whenToUse || '—')),
                 h('div', { className: 'rt-kv' }, h('b', null, '来源'), h('span', null, (detail.provider || '—') + ' / ' + (detail.source || '—'))),
@@ -22411,37 +22576,84 @@ setExternal(result)
                     h('button', { className: 'rt-btn', type: 'button', 'aria-expanded': relatedSkill === active, onClick: () => setRelatedSkill(relatedSkill === active ? null : active) }, relatedSkill === active ? '收起相关知识' : '查看相关知识'),
                     relatedSkill === active ? h(UnifiedKnowledgeTab, { key: active, initialSource: 'bundled', initialCategory: category }) : null)
                 })(),
-                h('pre', { className: 'rt-md', style: { border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 6, maxHeight: '52vh' } }, detail.content || '（空）'))
-            : h('div', { className: 'rt-pane' },
-                h('div', { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary)', marginBottom: 8 } },
-                  meta.registryState === 'listed'
-                    ? '技能状态来自 DSH 技能服务；本地文件可读不等于已注册或可调用。'
-                    : '下面是本地文件清单；宿主注册状态见上方提示。'),
-                availSummary
-                  ? h('div', { style: { fontSize: 12, marginBottom: 8, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' } },
-                      h('span', { className: 'rt-avail rt-avail-available' }, '正文可读 ' + (availSummary.available || 0)),
-                      availSummary.broken > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
-                      availSummary.unknown > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
-                      h('span', { style: { color: 'var(--dsw-alias-label-secondary)' } },
-                        '（' + (meta.availability && meta.availability.cached ? '缓存于 ' : '检查于 ')
-                        + (meta.availability && meta.availability.checked_at ? fmt(meta.availability.checked_at) : '—') + '）'))
-                  : null,
-                meta.availability && (meta.availability.broken || []).length > 0
-                  ? h('div', { className: 'rt-hint' },
-                      h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '现在跑不起来的技能：'),
-                      meta.availability.broken.slice(0, 12).map((b) => h('div', { key: b.name },
-                        '· ' + b.name + (b.problems && b.problems.length ? ' — ' + b.problems[0] : ''))))
-                  : null,
-                (meta.byDir || []).slice(0, 6).map((d) => h('div', { key: d.key, className: 'rt-mono', style: { fontSize: 11, marginBottom: 2, overflowWrap: 'anywhere' } },
-                  d.n + ' 个 · ' + d.key)),
-                (meta.byDir || []).length > 6
-                  ? h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
-                      '…另有 ' + ((meta.byDir || []).length - 6) + ' 个目录（共 ' + items.length + ' 个技能）')
-                  : null,
-                h('div', { className: 'rt-empty' }, '左侧选择技能查看内容')))
+                h('pre', { className: 'rt-md', style: { border: '1px solid var(--dsw-alias-border-l1)', borderRadius: 6, maxHeight: '52vh' } }, detail.content || '（空）')) : h('div', { className: 'rt-pane' }, h('div', { className: 'rt-empty' }, err ? String(err) : '正在读取技能说明…')))
+            : h('div', { className: 'rt-pack-page' },
+          h('div', { className: 'rt-pack-head' },
+            h('div', null,
+              h('span', { className: 'rt-pack-eyebrow' }, 'SKILL SOURCES'),
+              h('h2', { className: 'rt-pack-heading' }, '扩展技能包'),
+              h('p', { className: 'rt-pack-sub' }, '管理 AboutSecurity 与 Yaklang 社区技能包；左侧可浏览当前全部技能目录。')),
+            h('button', { type: 'button', className: 'rt-btn', disabled: busy || externalRequest || communityRequest || Boolean(external && external.busy) || Boolean(community && community.busy),
+              onClick: () => { load(true); loadExternal(); loadCommunity() } }, busy ? '刷新中…' : '刷新')),
+          h('div', { className: 'rt-pack-grid' },
+            h('article', { className: 'rt-pack-card', 'aria-label': 'AboutSecurity 扩展技能库' },
+              h('header', { className: 'rt-pack-card-head' },
+                h('div', { className: 'rt-pack-ident' },
+                  h('div', { className: 'rt-pack-logo', 'aria-hidden': 'true' }, 'AS'),
+                  h('div', null, h('h3', null, 'AboutSecurity 扩展技能库'), h('span', { className: 'rt-pack-source' }, 'wgpsec/AboutSecurity'))),
+                h('span', { className: 'rt-pack-status ' + (external && external.installed ? 'is-ok' : external && external.busy ? 'is-busy' : 'is-muted') },
+                  external ? (external.busy ? (external.phase === 'updating' ? '更新中' : '安装中') : external.installed ? '已安装' : '未安装') : '读取中')),
+              h('div', { className: 'rt-pack-metrics' },
+                h('div', { className: 'rt-pack-metric' }, h('strong', null, external && external.installed ? String(external.skills || 0) : '—'), h('small', null, '可检索技能')),
+                h('div', { className: 'rt-pack-metric' }, h('strong', null, external && external.revision ? String(external.revision).slice(0, 12) : '—'), h('small', null, '当前 commit'))),
+              h('p', { className: 'rt-pack-desc' }, external && external.installed
+                ? '本机已安装 AboutSecurity 扩展技能库，可随技能目录一起检索。'
+                : '按需从 wgpsec/AboutSecurity 下载 skills/；宿主支持时自动注册，是否成功以「宿主已列出」标记为准。'),
+              h('div', { className: 'rt-pack-actions' },
+                external && !external.installed ? h('button', { className: 'rt-btn rt-btn-primary', disabled: externalRequest || external.busy, onClick: () => manageExternal(false) }, external && external.busy ? '安装中…' : '从上游安装') : null,
+                external && external.installed ? h('button', { className: 'rt-btn rt-btn-primary', disabled: externalRequest || external.busy, onClick: () => manageExternal(true) }, external && external.busy ? '更新中…' : '更新技能') : null,
+                external && external.installed ? h('button', { className: 'rt-btn' + (removeArmed ? ' rt-btn-danger' : ''), disabled: externalRequest || external.busy, title: removeArmed ? '再点一次：删除本机 AboutSecurity 检出（不影响随包技能）' : '卸载 AboutSecurity 检出（不删除随包红队技能）',
+                  onBlur: () => setRemoveArmed(false),
+                  onClick: () => { if (!removeArmed) { setRemoveArmed(true); return } removeExternal() } }, removeArmed ? '确认卸载' : '卸载') : null,
+                h('button', { className: 'rt-btn', disabled: externalRequest || external.busy, onClick: loadExternal }, '检查状态')),
+              h('p', { className: 'rt-pack-meta' }, '来源版本与许可证：' + sourceProvenanceText(external)
+                + (external && external.licenseStatus === 'not-declared' ? '。上游未声明许可证，使用或再分发前请先核实权利。' : '')),
+              externalError ? h('div', { className: 'rt-err', role: 'alert' }, externalError) : null),
+            h('article', { className: 'rt-pack-card', 'aria-label': 'Yaklang 社区技能包' },
+              h('header', { className: 'rt-pack-card-head' },
+                h('div', { className: 'rt-pack-ident' },
+                  h('div', { className: 'rt-pack-logo rt-pack-logo-alt', 'aria-hidden': 'true' }, 'YK'),
+                  h('div', null, h('h3', null, 'Yaklang 社区技能包'), h('span', { className: 'rt-pack-source' }, 'yaklang / community skills'))),
+                h('span', { className: 'rt-pack-status ' + (community && community.busy ? 'is-busy' : 'is-muted') },
+                  community && community.busy ? '处理中' : (community && community.packs || []).some((p) => p.installed) ? '已安装 ' + (community.packs || []).filter((p) => p.installed).length : '未安装')),
+              h('p', { className: 'rt-pack-desc' }, '第三方（yaklang）写给模型的技能指令。仅在点击安装或确认拉取后下载；检查更新只读取远端差异，不改动本地文件。'),
+              h('div', { className: 'rt-pack-list' },
+                (community && community.packs || []).map((pack) => h('div', { key: pack.id, className: 'rt-pack-row' },
+                  h('div', { className: 'rt-pack-row-main' },
+                    h('div', { className: 'rt-pack-row-title' },
+                      h('strong', null, pack.label),
+                      h('span', { className: 'rt-pack-chip ' + (pack.installed ? 'is-ok' : 'is-muted') }, pack.busy ? (pack.phase === 'updating' ? '更新中…' : '安装中…') : pack.installed ? pack.skills + ' 条可读' : '未安装')),
+                    h('span', { className: 'rt-pack-row-meta' }, pack.source + ' · ' + sourceProvenanceText(pack))),
+                  h('div', { className: 'rt-pack-row-actions' },
+                    pack.installed ? h('button', { className: 'rt-btn', disabled: communityRequest || pack.busy, onClick: () => previewCommunity(pack.id) }, '检查更新')
+                      : h('button', { className: 'rt-btn rt-btn-primary', disabled: communityRequest || pack.busy, onClick: () => manageCommunity(pack.id, false) }, '安装'),
+                    pack.installed && communityPreview && communityPreview.pack === pack.id
+                      ? h('button', { className: 'rt-btn rt-btn-primary', disabled: communityRequest || pack.busy, onClick: () => manageCommunity(pack.id, true) },
+                        communityPreview.upToDate ? '已是最新，仍要拉取' : '确认拉取') : null,
+                    pack.installed ? h('button', { className: 'rt-btn' + (communityRemoveArmed === pack.id ? ' rt-btn-danger' : ''), disabled: communityRequest || pack.busy,
+                      onBlur: () => setCommunityRemoveArmed(null),
+                      onClick: () => communityRemoveArmed === pack.id ? removeCommunity(pack.id) : setCommunityRemoveArmed(pack.id) }, communityRemoveArmed === pack.id ? '确认卸载' : '卸载') : null),
+                  pack.installed && communityPreview && communityPreview.pack === pack.id
+                    ? h('div', { className: 'rt-pack-preview' }, communityPreview.upToDate
+                        ? '与远端同一提交（' + String(communityPreview.currentRevision || '').slice(0, 8) + '），没有变化。'
+                        : '提交 ' + String(communityPreview.currentRevision || '—').slice(0, 8)
+                          + ' → ' + String(communityPreview.remoteRevision || '—').slice(0, 8)
+                          + '，会改 ' + communityPreview.changed + ' 个文件'
+                          + (communityPreview.changedFiles && communityPreview.changedFiles.length
+                              ? '：' + communityPreview.changedFiles.slice(0, 6).join('、') + (communityPreview.changedFiles.length > 6 ? ' …' : '') : '')) : null,
+                  pack.error ? h('div', { className: 'rt-err', role: 'alert' }, pack.error) : null)),
+                !community ? h('div', { className: 'rt-pack-loading' }, '正在读取社区技能状态…') : null),
+              communityError ? h('div', { className: 'rt-err', role: 'alert' }, communityError) : null,
+              h('div', { className: 'rt-pack-actions rt-pack-actions-foot' },
+                h('button', { className: 'rt-btn', disabled: communityRequest || Boolean(community && community.busy), onClick: loadCommunity }, '刷新状态')))), 
+          err ? (needRestart ? h('div', { className: 'rt-note' }, '该模块的宿主代码已更新，需重启一次当前宿主后生效') : h('div', { className: 'rt-err' }, err)) : null,
+          meta.registryState && meta.registryState !== 'listed'
+            ? h('div', { className: (meta.registryState === 'preset-scope-api-missing' || meta.registryState === 'panel-no-agent') ? 'rt-note' : 'rt-hint' },
+              meta.note || ('宿主注册未确认：' + meta.registryState + '。以下是本地文件清单。')) : null
+        )
+      )
       )
     }
-
     /* ---------------------------------------------------------- 漏洞战果 */
     const SEV_LABEL = { critical: '严重', high: '高危', medium: '中危', low: '低危', info: '信息' }
     const STATUS_LABEL = { candidate: '待验证', confirmed: '已确认', 'false-positive': '误报', exploited: '已利用', fixed: '已修复' }
@@ -28715,48 +28927,61 @@ return () => { dead = true; stopPolling() }
         setDetail(null)
         run({ op: 'knowledgeUnifiedGet', source: group.source, id: item.id }, r => setDetail(r.item))
       }
-      return h('div', { className: 'rt-card', style: { display: 'grid', gap: 8 } },
-        h('h4', null, '全库检索'),
-        h('p', null, '选择某个知识或技能来源，可留空逐页浏览；全部来源需输入关键词。每页展示最多 20 条。'),
-        h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-          h('input', { className: 'rt-input', placeholder: '输入关键词、产品或 CVE', value: query, disabled: busy, onChange: e => setQuery(e.target.value), onKeyDown: e => { if (e.key === 'Enter' && !busy) search() } }),
-          h('select', { className: 'rt-input', value: source, disabled: busy, onChange: e => { setSource(e.target.value); setCategory(''); search(e.target.value, '') } },
+      return h('div', { className: 'rt-uni-panel' },
+        h('header', { className: 'rt-uni-head' },
+          h('div', null,
+            h('span', { className: 'rt-kc-eyebrow' }, 'UNIFIED SEARCH'),
+            h('h3', null, '全库检索'),
+            h('p', null, '选择某个知识或技能来源，可留空逐页浏览；全部来源需输入关键词。每页展示最多 20 条。'))),
+        h('div', { className: 'rt-uni-controls' },
+          h('div', { className: 'rt-uni-search' },
+            h('span', { className: 'rt-kc-search-icon', 'aria-hidden': 'true' }, '⌕'),
+            h('input', { className: 'rt-input', placeholder: '输入关键词、产品或 CVE', value: query, disabled: busy, onChange: e => setQuery(e.target.value), onKeyDown: e => { if (e.key === 'Enter' && !busy) search() } })),
+          h('select', { className: 'rt-input', 'aria-label': '检索来源', value: source, disabled: busy, onChange: e => { setSource(e.target.value); setCategory(''); search(e.target.value, '') } },
             Object.entries(labels).map(([key, label]) => h('option', { key, value: key }, label))),
           source === 'bundled' ? h('select', { className: 'rt-input', 'aria-label': '内置知识分类', value: category, disabled: busy, onChange: e => { setCategory(e.target.value); search('bundled', e.target.value) } },
             h('option', { value: '' }, '全部分类'), categories.map(name => h('option', { key: name, value: name }, name))) : null,
           h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || (!query.trim() && !browsableSources.includes(source)), onClick: () => search() }, busy ? '读取中…' : '搜索')),
         error ? h('div', { className: 'rt-err', role: 'alert' }, error) : null,
-        !searched && !busy ? h('div', { className: 'rt-empty' }, (browsableSources.includes(source) ? '正在准备该来源，或点击搜索重新加载' : '输入关键词开始跨来源检索')) : null,
-        searched && query.trim() !== submittedQuery ? h('p', { className: 'rt-ops-subtle' }, '下方为上次检索结果；按搜索更新关键词。') : null,
-        groups.map(group => h('div', { key: group.source, style: { borderTop: '1px solid var(--rt-line)', paddingTop: 8 } },
-          h('h4', null, labels[group.source] + (group.available ? ' · ' + (group.total == null ? '展示 ' + group.items.length : group.total + ' 条') : ' · 不可用')),
-          group.error || group.note ? h('p', { className: 'rt-ops-subtle' }, group.error || group.note) : null,
-          group.available && !group.items.length ? h('p', null, '无匹配结果') : null,
-          group.items.map(item => h('div', { key: item.id, style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: '6px 0' } },
-            h('button', { className: 'rt-btn', disabled: busy, onClick: () => open(group, item) }, item.title),
-            h('span', { className: 'rt-ops-subtle' }, [item.category, item.description].filter(Boolean).join(' · ')))),
+        !searched && !busy ? h('div', { className: 'rt-uni-empty' }, (browsableSources.includes(source) ? '正在准备该来源，或点击搜索重新加载' : '输入关键词开始跨来源检索')) : null,
+        searched && query.trim() !== submittedQuery ? h('p', { className: 'rt-uni-hint' }, '下方为上次检索结果；按搜索更新关键词。') : null,
+        groups.length ? h('div', { className: 'rt-uni-groups' }, groups.map(group => h('section', { key: group.source, className: 'rt-uni-group' },
+          h('header', { className: 'rt-uni-group-head' },
+            h('h4', null, labels[group.source]),
+            h('span', { className: 'rt-uni-count' }, group.available ? (group.total == null ? '展示 ' + group.items.length + ' 条' : group.total + ' 条') : '不可用')),
+          group.error || group.note ? h('p', { className: 'rt-uni-note' }, group.error || group.note) : null,
+          group.available && !group.items.length ? h('div', { className: 'rt-uni-empty small' }, '无匹配结果') : null,
+          group.items.length ? h('div', { className: 'rt-uni-list' }, group.items.map(item => h('button', {
+            key: item.id, type: 'button', className: 'rt-uni-item', disabled: busy, onClick: () => open(group, item),
+          },
+            h('span', { className: 'rt-uni-item-title' }, item.title),
+            [item.category, item.description].filter(Boolean).length
+              ? h('span', { className: 'rt-uni-item-meta' }, [item.category, item.description].filter(Boolean).join(' · ')) : null))) : null,
           browsableSources.includes(group.source) && source === 'all' && group.hasMore
             ? h('button', { className: 'rt-btn', disabled: busy, onClick: () => {
                 setSource(group.source); setCategory(''); setQuery(submittedQuery)
                 search(group.source, '', 0, submittedQuery)
               } }, '查看该来源全部匹配') : null,
           browsableSources.includes(group.source) && source === group.source
-            ? h('div', { className: 'rt-toolbar' },
+            ? h('div', { className: 'rt-uni-pager' },
               h('button', { className: 'rt-btn', disabled: busy || !group.offset,
                 onClick: () => search(group.source, category, Math.max(0, (group.offset || 0) - 20), submittedQuery) }, '上一页'),
               h('span', null, '第 ' + (Math.floor((group.offset || 0) / 20) + 1) + ' 页'),
               h('button', { className: 'rt-btn', disabled: busy || !group.hasMore,
-                onClick: () => search(group.source, category, (group.offset || 0) + 20, submittedQuery) }, '下一页')) : null)),
-        detail ? h('div', { style: { borderTop: '1px solid var(--rt-line)', paddingTop: 8 } },
-          h('h4', null, detail.title),
-          h('p', null, '来源：' + labels[detail.origin]
+                onClick: () => search(group.source, category, (group.offset || 0) + 20, submittedQuery) }, '下一页')) : null))) : null,
+        detail ? h('aside', { className: 'rt-uni-detail' },
+          h('div', { className: 'rt-uni-detail-head' },
+            h('div', null, h('span', { className: 'rt-kc-eyebrow' }, 'DETAIL'), h('h4', null, detail.title)),
+            h('div', { className: 'rt-kc-editor-actions' },
+              h('button', { className: 'rt-btn', onClick: () => setDetail(null) }, '关闭详情'))),
+          h('p', { className: 'rt-uni-note' }, '来源：' + labels[detail.origin]
             + (detail.community_source ? ' · ' + detail.community_source : '')
             + (detail.truncated ? ' · 原文显示已截断' : '')),
           detail.origin === 'personal' ? h(PersonalKnowledgeProvenance, { item: detail }) : null,
           detail.source_url ? h('a', { href: detail.source_url, target: '_blank', rel: 'noopener noreferrer' }, '查看原始来源') : null,
-          h('button', { className: 'rt-btn', onClick: () => setDetail(null) }, '关闭详情'),
-          h('pre', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '60vh', overflow: 'auto' } }, detail.body || '无正文'),
-          detail.related?.length ? h('div', null, h('h4', null, '相关内置知识'), detail.related.map(item => h('button', { key: item.id, className: 'rt-btn', disabled: busy, onClick: () => open({ source: 'bundled' }, item) }, item.title))) : null) : null)
+          h('pre', { className: 'rt-uni-detail-body' }, detail.body || '无正文'),
+          detail.related?.length ? h('div', { className: 'rt-uni-related' }, h('h4', null, '相关内置知识'),
+            detail.related.map(item => h('button', { key: item.id, className: 'rt-btn', disabled: busy, onClick: () => open({ source: 'bundled' }, item) }, item.title))) : null) : null)
     }
 
     function knowledgeCredentialMessage(result) {
@@ -28971,66 +29196,102 @@ return () => { dead = true; stopPolling() }
       const readyImports = importBatch?.entries.filter(entry => entry.status === 'ready').length ?? 0
       const importSummary = importBatch?.done ? ['imported', 'skipped', 'cancelled', 'failed'].map((status, i) =>
         ['已导入', '跳过', '取消', '失败'][i] + ' ' + importBatch.entries.filter(entry => entry.status === status).length).join(' · ') : ''
-      return h('div', { className: 'rt-pane' },
-        h('div', { className: 'rt-card', style: { display: 'flex', gap: 8 } },
-          h('button', { className: 'rt-btn' + (view === 'personal' ? ' rt-btn-primary' : ''), onClick: () => setView('personal') }, '个人资料'),
-          embeddedLibrary ? null : h('button', { className: 'rt-btn' + (view === 'unified' ? ' rt-btn-primary' : ''), onClick: () => setView('unified') }, '全库检索'),
-          h('button', { className: 'rt-btn' + (view === 'semantic' ? ' rt-btn-primary' : ''), onClick: () => setView('semantic') }, '语义检索')),
-        view === 'semantic' ? h(SemanticKnowledgeTab) : view === 'unified' ? h(UnifiedKnowledgeTab) : h('div', { className: 'rt-card' },
-          h('h4', null, '知识库 · 个人资料'),
-          h('p', null, '本地保存技术笔记、文档和来源，不依赖 ARTEX 或当前靶标。'),
-          h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-            h('input', { className: 'rt-input', placeholder: '搜索标题、正文、标签、来源', value: query, onChange: e => { setQuery(e.target.value); setOffset(0) } }),
-            h('select', { className: 'rt-input', value: category, onChange: e => { setCategory(e.target.value); setOffset(0) } },
-              h('option', { value: '' }, '全部分类'), result.categories.map(c => h('option', { key: c, value: c }, c))),
-            h('label', null, h('input', { type: 'checkbox', checked: favorites, onChange: e => { setFavorites(e.target.checked); setOffset(0) } }), ' 仅收藏'),
-            h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: () => newNote() }, '新建笔记'),
-            h('button', { className: 'rt-btn', disabled: busy, onClick: () => newNote(true) }, '收录任务经验'),
-            h('button', { className: 'rt-btn', disabled: busy, onClick: exportBackup }, '导出备份'),
-            h('button', { className: 'rt-btn', disabled: busy, onClick: auditCredentials }, '检查敏感资料'),
-            h('label', { style: { display: 'grid', gap: 4 } }, '导入文件 / 备份',
-              h('input', { type: 'file', multiple: true, accept: '.md,.txt,.json', disabled: busy, onChange: e => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) importFiles(files) } }))),
-          importBatch ? h('section', { className: 'rt-card', 'aria-label': '个人资料导入' },
-            h('h4', null, importBatch.done ? '导入结果' : '导入预览'),
-            h('p', { role: 'status' }, importBatch.done ? importSummary : '待导入 ' + readyImports + ' 条。确认前不会写入；文本重复项在写入时检查。'),
-            h('ul', { style: { maxHeight: '16rem', overflow: 'auto', overflowWrap: 'anywhere' } },
-              importBatch.entries.map((entry, i) => h('li', { key: i },
-                h('strong', null, entry.label),
-                ' · ' + [entry.file !== entry.label ? entry.file : '', entry.revisions != null ? '历史 ' + entry.revisions + ' 版' : '',
-                  importLabels[entry.status], entry.message].filter(Boolean).join(' · '),
-                entry.id ? h('button', { className: 'rt-btn', disabled: busy, onClick: () => open(entry.id) }, '打开 #' + entry.id) : null))),
-            h('div', { className: 'rt-toolbar' },
-              importBatch.done || !readyImports ? null : h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: confirmImport }, busy ? '正在导入…' : '确认导入 ' + readyImports + ' 条'),
-              h('button', { className: 'rt-btn', disabled: busy, onClick: () => setImportBatch(null) }, importBatch.done || !readyImports ? '关闭' : '取消导入'))) : null,
-          credentialAudit ? h('div', { className: 'rt-card', role: 'status' },
-            h('p', null, '本地检查：' + credentialAudit.flagged_documents + ' 份疑似敏感文档 / ' + credentialAudit.documents + ' 份；' + credentialAudit.flagged_revisions + ' 个疑似敏感历史版本。'),
-            h('p', null, '仅显示条目编号，不显示匹配值；未发现不代表无凭据。'),
-            [...new Set([...credentialAudit.document_ids, ...credentialAudit.history_document_ids])].map(id => h('button', { key: id, className: 'rt-btn', disabled: busy, onClick: () => open(id) }, '检查文档 #' + id))) : null,
-          notice ? h('p', { role: 'status' }, notice) : null,
-          error ? h('div', { className: 'rt-err', role: 'alert' }, error) : null,
-          h('p', null, '共 ' + result.total + ' 条'),
-          result.items.length ? result.items.map(item => h('div', { key: item.id, style: { display: 'flex', gap: 8, alignItems: 'center', margin: '6px 0' } },
-            h('button', { className: 'rt-btn', disabled: busy, onClick: () => open(item.id) }, (item.favorite ? '★ ' : '') + item.title),
-            h('span', { className: 'rt-ops-subtle' }, [item.category, item.tags].filter(Boolean).join(' · ')))) : h('div', { className: 'rt-empty' }, '暂无知识条目'),
-          h('div', { style: { display: 'flex', gap: 8 } },
-            h('button', { className: 'rt-btn', disabled: offset === 0, onClick: () => setOffset(Math.max(0, offset - 50)) }, '上一页'),
-            h('button', { className: 'rt-btn', disabled: offset + 50 >= result.total, onClick: () => setOffset(offset + 50) }, '下一页'))),
-        view === 'personal' && draft ? h('div', { className: 'rt-card', style: { display: 'grid', gap: 8 } },
-          h('h4', null, draft.id ? '编辑知识' : '新建知识'),
-          field('title', '标题'), field('category', '分类'), field('tags', '标签（逗号分隔）'), field('source', '来源 / 链接'),
-          h('label', null, h('input', { type: 'checkbox', checked: !!draft.favorite, disabled: busy, onChange: e => change('favorite', e.target.checked) }), ' 收藏'),
-          h('label', { style: { display: 'grid', gap: 4 } }, '正文（支持 Markdown 原文）',
-            h('textarea', { className: 'rt-input', rows: 16, value: draft.body, disabled: busy, onChange: e => change('body', e.target.value), style: { width: '100%', boxSizing: 'border-box' } })),
-          h('div', { style: { display: 'flex', gap: 8 } },
-            h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || !draft.title.trim(), onClick: save }, '保存'),
-            h('button', { className: 'rt-btn', disabled: busy, onClick: () => setDraft(null) }, '关闭'),
-            draft.id ? h('button', { className: 'rt-btn', disabled: busy, onClick: remove }, '删除') : null),
-          draft.id ? h('div', null, h('h4', null, '历史版本（' + history.length + '）'),
-            history.map(old => h('button', { key: old.revision_id, className: 'rt-btn', disabled: busy, onClick: () => run(async () => setRevision((await request({ op: 'knowledgeHistoryGet', id: draft.id, revision_id: old.revision_id })).item)) }, old.title + ' · ' + old.saved_at)),
-            revision ? h('div', null, h('h4', null, revision.title), h(PersonalKnowledgeProvenance, { item: revision }),
-              h('pre', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '40vh', overflow: 'auto' } }, revision.body),
-              h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: restore }, '恢复该版本'),
-              h('button', { className: 'rt-btn', onClick: () => setRevision(null) }, '关闭历史')) : null) : null) : null)
+      return h('div', { className: 'rt-kc-page' },
+        h('header', { className: 'rt-kc-head' },
+          h('div', null,
+            h('span', { className: 'rt-kc-eyebrow' }, 'KNOWLEDGE'),
+            h('h2', { className: 'rt-kc-title' }, '知识库'),
+            h('p', { className: 'rt-kc-sub' }, '本地保存技术笔记、来源与任务经验，支持版本历史、备份导入和敏感资料检查。')),
+          h('div', { className: 'rt-kc-head-actions' },
+            h('div', { className: 'rt-kc-tabs', role: 'tablist', 'aria-label': '知识库视图' },
+              h('button', { type: 'button', role: 'tab', className: 'rt-kc-tab' + (view === 'personal' ? ' on' : ''), 'aria-selected': view === 'personal', onClick: () => setView('personal') }, '个人资料'),
+              embeddedLibrary ? null : h('button', { type: 'button', role: 'tab', className: 'rt-kc-tab' + (view === 'unified' ? ' on' : ''), 'aria-selected': view === 'unified', onClick: () => setView('unified') }, '全库检索'),
+              h('button', { type: 'button', role: 'tab', className: 'rt-kc-tab' + (view === 'semantic' ? ' on' : ''), 'aria-selected': view === 'semantic', onClick: () => setView('semantic') }, '语义检索')),
+            h('button', { className: 'rt-btn', disabled: busy, onClick: () => run(refresh) }, '刷新列表'))),
+        notice ? h('div', { className: 'rt-kc-notice', role: 'status' }, notice) : null,
+        error ? h('div', { className: 'rt-err rt-kc-alert', role: 'alert' }, error) : null,
+        view === 'semantic' ? h('div', { className: 'rt-kc-section' }, h(SemanticKnowledgeTab))
+          : view === 'unified' ? h('div', { className: 'rt-kc-section' }, h(UnifiedKnowledgeTab))
+          : h('div', { className: 'rt-kc-workspace' + (draft ? ' has-editor' : '') },
+            h('section', { className: 'rt-kc-list-panel' },
+              h('div', { className: 'rt-kc-toolbar' },
+                h('div', { className: 'rt-kc-search' },
+                  h('span', { className: 'rt-kc-search-icon', 'aria-hidden': 'true' }, '⌕'),
+                  h('input', { className: 'rt-input', placeholder: '搜索标题、正文、标签或来源', value: query, disabled: busy, onChange: e => { setQuery(e.target.value); setOffset(0) } })),
+                h('select', { className: 'rt-input rt-kc-category', value: category, disabled: busy, 'aria-label': '知识分类', onChange: e => { setCategory(e.target.value); setOffset(0) } },
+                  h('option', { value: '' }, '全部分类'), result.categories.map(c => h('option', { key: c, value: c }, c))),
+                h('label', { className: 'rt-kc-fav' }, h('input', { type: 'checkbox', checked: favorites, onChange: e => { setFavorites(e.target.checked); setOffset(0) } }), '仅收藏'),
+                h('div', { className: 'rt-spacer' }),
+                h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: () => newNote() }, '新建笔记'),
+                h('button', { className: 'rt-btn', disabled: busy, onClick: () => newNote(true) }, '收录经验'),
+                h('button', { className: 'rt-btn', disabled: busy, onClick: exportBackup }, '导出备份'),
+                h('button', { className: 'rt-btn', disabled: busy, onClick: auditCredentials }, '检查敏感资料'),
+                h('label', { className: 'rt-btn rt-kc-file' }, '导入文件',
+                  h('input', { type: 'file', multiple: true, accept: '.md,.txt,.json', disabled: busy, onChange: e => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) importFiles(files) } }))),
+              h('div', { className: 'rt-kc-summary' },
+                h('span', null, '共 ' + result.total + ' 条'),
+                h('span', null, '收藏 ' + result.items.filter(i => i.favorite).length + ' 条'),
+                h('span', null, '当前显示 ' + result.items.length + ' 条')),
+              credentialAudit ? h('div', { className: 'rt-kc-audit', role: 'status' },
+                h('div', null, h('strong', null, '敏感资料检查'), h('span', null, '疑似敏感文档 ' + credentialAudit.flagged_documents + ' / ' + credentialAudit.documents + ' 份；疑似敏感历史版本 ' + credentialAudit.flagged_revisions + ' 个。')),
+                h('p', null, '仅显示条目编号，不显示匹配值；未发现不代表无凭据。'),
+                [...new Set([...credentialAudit.document_ids, ...credentialAudit.history_document_ids])].map(id => h('button', { key: id, className: 'rt-btn', disabled: busy, onClick: () => open(id) }, '检查文档 #' + id))) : null,
+              importBatch ? h('section', { className: 'rt-kc-import', 'aria-label': '个人资料导入' },
+                h('div', { className: 'rt-kc-import-head' }, h('strong', null, importBatch.done ? '导入结果' : '导入预览'), importBatch.done ? h('span', null, importSummary) : h('span', null, '待导入 ' + readyImports + ' 条；确认前不会写入')),
+                h('ul', { className: 'rt-kc-import-list' },
+                  importBatch.entries.map((entry, i) => h('li', { key: i },
+                    h('strong', null, entry.label),
+                    ' · ' + [entry.file !== entry.label ? entry.file : '', entry.revisions != null ? '历史 ' + entry.revisions + ' 版' : '',
+                      importLabels[entry.status], entry.message].filter(Boolean).join(' · '),
+                    entry.id ? h('button', { className: 'rt-btn', disabled: busy, onClick: () => open(entry.id) }, '打开 #' + entry.id) : null))),
+                h('div', { className: 'rt-kc-import-actions' },
+                  importBatch.done || !readyImports ? null : h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: confirmImport }, busy ? '正在导入…' : '确认导入 ' + readyImports + ' 条'),
+                  h('button', { className: 'rt-btn', disabled: busy, onClick: () => setImportBatch(null) }, importBatch.done || !readyImports ? '关闭' : '取消导入'))) : null,
+              h('div', { className: 'rt-kc-list' },
+                result.items.length ? result.items.map(item => h('button', {
+                  key: item.id, type: 'button', className: 'rt-kc-card' + (draft && draft.id === item.id ? ' on' : ''), disabled: busy, onClick: () => open(item.id),
+                },
+                  h('div', { className: 'rt-kc-card-top' }, h('strong', null, item.title || '未命名'), item.favorite ? h('span', { className: 'rt-kc-star', title: '已收藏' }, '★') : null),
+                  h('div', { className: 'rt-kc-card-meta' }, [item.category, item.tags].filter(Boolean).join(' · ') || '未分类'),
+                  item.updated_at || item.saved_at ? h('time', { className: 'rt-kc-card-time' }, fmt(item.updated_at || item.saved_at)) : null))
+                : h('div', { className: 'rt-kc-empty' }, busy ? '正在读取…'
+                  : query || category || favorites ? '没有匹配的知识条目，试试调整搜索或筛选。'
+                    : '知识库还是空的：新建笔记、导入 Markdown，或从任务经验收录一条。')),
+              h('div', { className: 'rt-kc-pager' },
+                h('span', null, '第 ' + (Math.floor(offset / 50) + 1) + ' 页'),
+                h('div', { className: 'rt-spacer' }),
+                h('button', { className: 'rt-btn', disabled: offset === 0 || busy, onClick: () => setOffset(Math.max(0, offset - 50)) }, '上一页'),
+                h('button', { className: 'rt-btn', disabled: offset + 50 >= result.total || busy, onClick: () => setOffset(offset + 50) }, '下一页'))),
+            draft ? h('aside', { className: 'rt-kc-editor', 'aria-label': '知识编辑器' },
+              h('div', { className: 'rt-kc-editor-head' },
+                h('div', null,
+                  h('span', { className: 'rt-kc-eyebrow' }, draft.id ? 'EDIT NOTE' : 'NEW NOTE'),
+                  h('h3', null, draft.id ? '编辑知识' : '新建知识', draft.id ? h('span', { className: 'rt-kc-id' }, '#' + draft.id) : null)),
+                h('div', { className: 'rt-kc-editor-actions' },
+                  h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || !draft.title.trim(), onClick: save }, busy ? '保存中…' : '保存'),
+                  h('button', { className: 'rt-btn', disabled: busy, onClick: () => setDraft(null) }, '关闭'),
+                  draft.id ? h('button', { className: 'rt-btn rt-btn-danger', disabled: busy, onClick: remove }, '删除') : null)),
+              h('div', { className: 'rt-kc-form-grid' },
+                field('title', '标题'), field('category', '分类'), field('source', '来源 / 链接'), field('tags', '标签（逗号分隔）')),
+              h('label', { className: 'rt-kc-body-field' },
+                h('span', null, '正文（Markdown）'),
+                h('textarea', { className: 'rt-input', rows: 16, value: draft.body, disabled: busy, spellCheck: false, onChange: e => change('body', e.target.value) })),
+              h('div', { className: 'rt-kc-editor-foot' },
+                h('label', { className: 'rt-kc-fav' }, h('input', { type: 'checkbox', checked: !!draft.favorite, disabled: busy, onChange: e => change('favorite', e.target.checked) }), '收藏此条'),
+                h('span', null, draft.id ? '历史版本 ' + history.length + ' 个' : '保存后可查看历史版本')),
+              draft.id ? h('section', { className: 'rt-kc-history' },
+                h('div', { className: 'rt-kc-history-head' }, h('strong', null, '历史版本'), h('span', null, history.length + ' 个版本')),
+                history.length ? h('div', { className: 'rt-kc-history-list' },
+                  history.map(old => h('button', {
+                    key: old.revision_id, type: 'button', className: 'rt-kc-history-item' + (revision && revision.revision_id === old.revision_id ? ' on' : ''),
+                    disabled: busy, onClick: () => run(async () => setRevision((await request({ op: 'knowledgeHistoryGet', id: draft.id, revision_id: old.revision_id })).item)),
+                  }, h('span', null, old.title || '未命名'), h('time', null, fmt(old.saved_at))))) : h('div', { className: 'rt-kc-empty small' }, '还没有历史版本'),
+                revision ? h('div', null, h('h4', null, revision.title), h(PersonalKnowledgeProvenance, { item: revision }),
+                  h('pre', { className: 'rt-kc-preview' }, revision.body || '（空）'),
+                  h('div', { className: 'rt-kc-editor-actions' },
+                    h('button', { className: 'rt-btn', onClick: () => setRevision(null) }, '关闭预览'),
+                    h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: restore }, '恢复该版本'))) : null) : null)
+            : null))
     }
 
     /* Unified library keeps existing catalog and knowledge APIs independent. */
@@ -29048,28 +29309,30 @@ return () => { dead = true; stopPolling() }
         ? h('div', { key, 'data-library-view': key, hidden: view !== key,
             style: { display: view === key ? 'flex' : 'none', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 } }, child)
         : null
-      return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 } },
-        h('div', { className: 'rt-toolbar' },
-          h('strong', null, '技能与知识库'),
-          h('div', { className: 'rt-spacer' }),
-          views.map(([key, label]) => h('button', { key, type: 'button',
-            className: 'rt-btn' + (view === key ? ' rt-btn-primary' : ''),
-            'aria-pressed': view === key, onClick: () => select(key) }, label))),
-        page('search', h('div', { className: 'rt-pane' },
+      return h('div', { className: 'rt-library-shell' },
+        h('header', { className: 'rt-library-head' },
+          h('div', { className: 'rt-library-title' },
+            h('span', { className: 'rt-library-eyebrow' }, 'LIBRARY'),
+            h('h2', null, '技能与知识库')),
+          h('nav', { className: 'rt-library-tabs', role: 'tablist', 'aria-label': '技能与知识库视图' },
+            views.map(([key, label]) => h('button', { key, type: 'button', role: 'tab', 'aria-selected': view === key,
+              className: 'rt-library-tab' + (view === key ? ' on' : ''), onClick: () => select(key) }, label)))),
+        page('search', h('div', { className: 'rt-pane rt-library-page' },
           h('div', { className: 'rt-note', style: { marginBottom: 8 } },
             'Purge 内置知识随安装提供，默认直接展示；选择全部来源可同时检索个人资料、CVE 索引、内置技能、AboutSecurity 与 ARTEX。DSH 官方技能仍可在技能目录查看。'),
           h(UnifiedKnowledgeTab, { initialSource: 'bundled' }))),
-        page('skills', h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0 } },
-      h('div', { className: 'rt-toolbar' },
-        h('span', { className: 'rt-tag' }, '技能目录由宿主管理，正文与外挂分开展示'),
-        h('div', { className: 'rt-spacer' }),
-        h('button', { type: 'button', className: 'rt-btn' + (skillPane === 'catalog' ? ' rt-btn-primary' : ''),
-          'aria-pressed': skillPane === 'catalog', onClick: () => setSkillPane('catalog') }, '技能目录'),
-        h('button', { type: 'button', className: 'rt-btn' + (skillPane === 'packs' ? ' rt-btn-primary' : ''),
-          'aria-pressed': skillPane === 'packs', onClick: () => setSkillPane('packs') }, '外挂与社区包')),
-      skillPane === 'catalog'
-        ? h(SkillCatalogTab, { refreshKey })
-        : h(SkillsTab, { refreshKey }))),
+        page('skills', h('div', { className: 'rt-library-page rt-library-skills' },
+          h('div', { className: 'rt-library-subnav' },
+            h('div', { className: 'rt-library-subtabs', role: 'tablist', 'aria-label': '技能库内容' },
+              h('button', { type: 'button', role: 'tab', 'aria-selected': skillPane === 'catalog',
+                className: 'rt-library-subtab' + (skillPane === 'catalog' ? ' on' : ''), onClick: () => setSkillPane('catalog') }, '技能目录'),
+              h('button', { type: 'button', role: 'tab', 'aria-selected': skillPane === 'packs',
+                className: 'rt-library-subtab' + (skillPane === 'packs' ? ' on' : ''), onClick: () => setSkillPane('packs') }, '技能包管理')),
+            h('span', { className: 'rt-library-subnote' }, '技能目录由宿主管理；扩展与社区技能包在「技能包管理」中维护。')),
+          h('div', { className: 'rt-library-skillbody' },
+            skillPane === 'catalog'
+              ? h(SkillCatalogTab, { refreshKey })
+              : h(SkillsTab, { refreshKey })))),
         page('knowledge', h(KnowledgeCenterTab, { embeddedLibrary: true })))
     }
 

@@ -6,6 +6,8 @@ const root = new URL('../', import.meta.url)
 const client = readFileSync(new URL('lib/redteam/client.js', root), 'utf8')
 const workspace = readFileSync(new URL('lib/redteam/workspace-skin.css', root), 'utf8')
 const responsive = readFileSync(new URL('lib/redteam/responsive-dock.css', root), 'utf8')
+const overviewCss = readFileSync(new URL('lib/redteam/overview-workbench.css', root), 'utf8')
+const polishCss = readFileSync(new URL('lib/redteam/polish.css', root), 'utf8')
 
 test('full-window layout is not overwritten by legacy embedded-dock grid rules', () => {
   assert.doesNotMatch(workspace, /\.rt-full\{grid-template-columns:/)
@@ -21,4 +23,13 @@ test('screenshot zoom and token dialog expose keyboard-safe modal behavior', () 
   assert.match(client, /role: 'dialog', 'aria-modal': 'true'/)
   assert.match(client, /document\.addEventListener\('keydown', onKey, true\)/)
   assert.match(client, /target\.closest\('\[role="dialog"\],\[aria-modal="true"\]/)
+})
+
+test('overview and library pages style the actual embedded panel DOM', () => {
+  assert.doesNotMatch(overviewCss, /\.rt-dock\.rt-studio,\.rt-full\.rt-studio/)
+  assert.match(overviewCss, /\:is\(\.rt-dock,\.rt-full\) \.rt-ov-scroll/)
+  assert.match(polishCss, /\.rt-pack-grid/)
+  assert.match(polishCss, /\.rt-kc-workspace\.has-editor/)
+  assert.match(client, /className: 'rt-pack-page'/)
+  assert.match(client, /className: 'rt-kc-page'/)
 })
