@@ -88,7 +88,7 @@ test("foreign junction is not followed, removed or silently marked healthy", win
   assert.equal(fs.readFileSync(f.entry, "utf8"), source);
 });
 
-test("dangling known junction removed, unsupported entry never rewritten", windows, t => {
+test("missing runtime leaves the legacy junction and entry untouched", windows, t => {
   const f = fixture(t);
   fs.symlinkSync(f.runtime, f.link, "junction");
   fs.renameSync(f.runtime, f.runtime + "-old");
@@ -96,8 +96,72 @@ test("dangling known junction removed, unsupported entry never rewritten", windo
   const result = migrateWindowsRuntime(f.exe);
   assert.equal(result.ok, false);
   assert.equal(result.symlink.reason, "missing_runtime");
-  assert.equal(fs.lstatSync(f.link, { throwIfNoEntry: false }), undefined);
+  assert.equal(fs.lstatSync(f.link).isSymbolicLink(), true);
   assert.equal(fs.readFileSync(f.entry, "utf8"), "unknown");
+});
+
+
+test("unknown second entry does not modify the first entry or legacy junction", windows, t => {
+  const f = fixture(t);
+  const second = f.entry.replace("resources" + path.sep + "app" + path.sep, "resources" + path.sep + "app.asar.unpacked" + path.sep);
+  fs.mkdirSync(path.dirname(second), { recursive: true });
+  fs.writeFileSync(second, "unknown");
+  fs.symlinkSync(f.runtime, f.link, "junction");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = migrateWindowsRuntime(f.exe);
+    assert.equal(result.ok, false);
+    assert.equal(result.skipped, undefined);
+    assert.equal(result.symlink.reason, "unknown_layout");
+    assert.equal(fs.lstatSync(f.link).isSymbolicLink(), true);
+    assert.equal(fs.readFileSync(f.entry, "utf8"), source);
+    assert.equal(fs.existsSync(f.entry + ".dsh-purge.bak"), false);
+  }
+});
+
+test("unknown Windows launcher leaves the old entry and junction untouched", windows, t => {
+  const f = fixture(t);
+  fs.symlinkSync(f.runtime, f.link, "junction");
+  fs.writeFileSync(path.join(f.runtime, "cli/bin/dsh.cmd"), "@echo unsupported");
+  const result = migrateWindowsRuntime(f.exe);
+  assert.equal(result.ok, false);
+  assert.equal(result.symlink.reason, "unknown_shim");
+  assert.equal(fs.lstatSync(f.link).isSymbolicLink(), true);
+  assert.equal(fs.readFileSync(f.entry, "utf8"), source);
+});
+
+
+test("launcher replacement failure rolls back earlier entry and keeps junction", windows, t => {
+  const f = fixture(t);
+  const shim = path.join(f.runtime, "cli/bin/dsh.cmd");
+  fs.symlinkSync(f.runtime, f.link, "junction");
+  const rename = fs.renameSync;
+  t.mock.method(fs, "renameSync", (from, to) => {
+    if (to === shim) throw Object.assign(new Error("simulated launcher lock"), { code: "EACCES" });
+    return rename(from, to);
+  });
+  const result = migrateWindowsRuntime(f.exe);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.rollback, { complete: true, unresolved: [] });
+  assert.equal(fs.lstatSync(f.link).isSymbolicLink(), true);
+  assert.equal(fs.readFileSync(f.entry, "utf8"), source);
+  assert.equal(fs.readFileSync(shim, "utf8"), cmd);
+});
+
+test("failure to unlink legacy junction rolls back both file changes", windows, t => {
+  const f = fixture(t);
+  const shim = path.join(f.runtime, "cli/bin/dsh.cmd");
+  fs.symlinkSync(f.runtime, f.link, "junction");
+  const unlink = fs.unlinkSync;
+  t.mock.method(fs, "unlinkSync", file => {
+    if (file === f.link) throw Object.assign(new Error("simulated link lock"), { code: "EACCES" });
+    return unlink(file);
+  });
+  const result = migrateWindowsRuntime(f.exe);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.rollback, { complete: true, unresolved: [] });
+  assert.equal(fs.lstatSync(f.link).isSymbolicLink(), true);
+  assert.equal(fs.readFileSync(f.entry, "utf8"), source);
+  assert.equal(fs.readFileSync(shim, "utf8"), cmd);
 });
 
 // Windows builders with NSIS installed exercise the actual RMDir implementation.
