@@ -29,7 +29,9 @@ function skillNames() {
 const skills = {}
 for (const name of skillNames()) {
   const buf = readFileSync(join(dir, name))
-  skills[name] = createHash('sha256').update(buf).digest('hex')
+  // Windows checkouts may convert LF to CRLF; remote raw files and releases are LF.
+  const canonical = buf.toString('utf8').replace(/\r\n/g, '\n')
+  skills[name] = createHash('sha256').update(canonical, 'utf8').digest('hex')
 }
 
 /** 记录当前 commit，供客户端做「仓库更新了没有」的对比。取不到就是 null。 */

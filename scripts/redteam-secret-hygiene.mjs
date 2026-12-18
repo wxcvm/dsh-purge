@@ -7,9 +7,9 @@
  *   [--dir PATH]... [--file PATH]... [--extra-json PATH] [--apply]
  */
 import { DatabaseSync } from 'node:sqlite'
-import { existsSync, lstatSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, unlinkSync, openSync, fsyncSync, closeSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, unlinkSync, openSync, fsyncSync, closeSync, chmodSync, readSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, resolve, basename } from 'node:path'
+import { join, resolve, basename, dirname } from 'node:path'
 import { RedteamStore } from '../lib/redteam/store-core.js'
 import { collectVaultSecrets, normalizeSecretEntries, redactText, scanText } from '../lib/redteam/secret-hygiene.js'
 
@@ -48,9 +48,22 @@ function walkDbFiles(dir, out = []) {
     const full = join(dir, ent.name)
     if (ent.isSymbolicLink()) continue
     if (ent.isDirectory()) walkDbFiles(full, out)
-    else if (ent.name === 'assets.db') out.push(full)
+    else if (ent.isFile() && ent.name.startsWith('assets.db') && isSqliteFile(full)) out.push(full)
   }
   return out
+}
+
+function isSqliteFile(file) {
+  let fd
+  try {
+    fd = openSync(file, 'r')
+    const header = Buffer.alloc(16)
+    return readSync(fd, header, 0, 16, 0) === 16 && header.toString('latin1') === 'SQLite format 3\u0000'
+  } catch {
+    return false
+  } finally {
+    if (fd !== undefined) try { closeSync(fd) } catch { /* ignore */ }
+  }
 }
 
 function extractExtra(file) {
@@ -78,16 +91,28 @@ try {
 if (!entries.length) throw new Error('No known secrets available; add the credential or supply --extra-json first')
 
 const DB_SKIP = new Set(['credential.secret_value', 'webshell.pass_key'])
-const dbs = walkDbFiles(root).filter(file => file.includes(engagement))
+const BACKUP_SUFFIX = /-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(?:-\d+)?$/u
+
+/** Match only this engagement's own DB (including its timestamped backups), never a prefix/sibling. */
+function databaseBelongsTo(file, id) {
+  const name = basename(dirname(file))
+  if (name === id) return true
+  const suffix = name.match(BACKUP_SUFFIX)
+  return Boolean(suffix && name.slice(0, suffix.index) === id)
+}
+
+const dbs = walkDbFiles(root).filter(file => databaseBelongsTo(file, engagement))
 const findings = []
 
 function scanDb(file) {
   const ro = new DatabaseSync(file, { readOnly: true })
   try {
-    const tables = ro.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'asset_fts%' ORDER BY name").all()
+    /* Read the FTS index itself too: stale index tokens are still stored secrets. */
+    const tables = ro.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'asset_fts_%' AND name NOT LIKE 'poc_fts_%' ORDER BY name").all()
     for (const { name: table } of tables) {
       const cols = ro.prepare(`PRAGMA table_info("${table.replaceAll('"', '""')}")`).all()
-      const textCols = cols.filter(c => String(c.type || '').toUpperCase() === 'TEXT' && !DB_SKIP.has(`${table}.${c.name}`))
+      const fts = table === 'asset_fts' || table === 'poc_fts'
+      const textCols = cols.filter(c => (fts || String(c.type || '').toUpperCase() === 'TEXT') && !DB_SKIP.has(`${table}.${c.name}`))
       if (!textCols.length) continue
       let rows
       try { rows = ro.prepare(`SELECT rowid AS __rid, ${textCols.map(c => `"${c.name.replaceAll('"', '""')}"`).join(',')} FROM "${table.replaceAll('"', '""')}"`).all() } catch { continue }
@@ -100,6 +125,26 @@ function scanDb(file) {
   } finally { ro.close() }
 }
 
+function rebuildAssetFts(db) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='asset_fts'").get()) return
+  const assets = db.prepare('SELECT id, ip FROM asset').all()
+  const names = db.prepare('SELECT name FROM asset_name WHERE asset_id = ?')
+  const ports = db.prepare('SELECT banner, title, url FROM port WHERE asset_id = ?')
+  const services = db.prepare('SELECT s.name, s.product, s.version FROM service s JOIN port p ON p.id = s.port_id WHERE p.asset_id = ?')
+  const fps = db.prepare('SELECT category, vendor, product, version FROM fingerprint WHERE asset_id = ?')
+  const insert = db.prepare('INSERT INTO asset_fts(asset_id, ip, names, banners, titles, fingerprints) VALUES(?,?,?,?,?,?)')
+  db.exec('DELETE FROM asset_fts')
+  for (const a of assets) {
+    const portRows = ports.all(a.id)
+    insert.run(String(a.id), a.ip,
+      names.all(a.id).map((r) => r.name).join(' '),
+      portRows.map((r) => r.banner).filter(Boolean).join(' '),
+      portRows.map((r) => r.title).filter(Boolean).join(' ') + ' ' + portRows.map((r) => r.url).filter(Boolean).join(' ') + ' '
+        + services.all(a.id).map((r) => [r.name, r.product, r.version].filter(Boolean).join(' ')).join(' '),
+      fps.all(a.id).map((r) => [r.category, r.vendor, r.product, r.version].filter(Boolean).join(' ')).join(' '))
+  }
+}
+
 function applyDb(file) {
   const db = new DatabaseSync(file)
   let changed = 0
@@ -107,7 +152,7 @@ function applyDb(file) {
     db.exec('PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON')
     db.exec('BEGIN IMMEDIATE')
     try {
-      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'asset_fts%' ORDER BY name").all()
+      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'asset_fts%' AND name NOT LIKE 'poc_fts%' ORDER BY name").all()
       for (const { name: table } of tables) {
         const cols = db.prepare(`PRAGMA table_info("${table.replaceAll('"', '""')}")`).all()
         const textCols = cols.filter(c => String(c.type || '').toUpperCase() === 'TEXT' && !DB_SKIP.has(`${table}.${c.name}`))
@@ -122,6 +167,9 @@ function applyDb(file) {
           changed += result.count
         }
       }
+      /* FTS has no triggers here; rebuild from scrubbed source rows so old tokens
+         cannot survive in the search index or FTS shadow tables. */
+      rebuildAssetFts(db)
       db.exec('COMMIT')
     } catch (error) { try { db.exec('ROLLBACK') } catch {} throw error }
     db.exec('VACUUM')
@@ -150,6 +198,7 @@ function applyFile(file) {
   if (!result.count) return 0
   const tmp = file + '.hygiene-' + process.pid + '.tmp'
   writeFileSync(tmp, result.text, 'utf8')
+  try { chmodSync(tmp, st.mode & 0o777) } catch { /* best effort where POSIX modes are unavailable */ }
   const fd = openSync(tmp, 'r+'); fsyncSync(fd); closeSync(fd)
   renameSync(tmp, file)
   return result.count

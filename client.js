@@ -686,7 +686,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "52a9f0d014d68e43";
+		const CLIENT_BUILD_ID = "9821aec86f059124";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -11454,6 +11454,8 @@ const productTheme = createProductTheme();
 .rt-shot{display:flex;flex-direction:column;gap:3px;max-width:220px}
 .rt-shot-thumb{border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:#0b1020;
   object-fit:contain;display:block;width:auto;max-width:216px}
+.rt-shot-open{display:block;padding:0;border:0;background:transparent;border-radius:5px;cursor:zoom-in;max-width:216px}
+.rt-shot-open:focus-visible,.rt-shot-zoom-close:focus-visible{outline:2px solid var(--rt-accent,#6dafff);outline-offset:2px}
 .rt-shot-loading{display:flex;align-items:center;justify-content:center;width:150px;font-size:11px;
   color:var(--dsw-alias-label-secondary)}
 .rt-shot-cap{display:flex;align-items:center;gap:5px;font-size:10.5px;overflow-wrap:anywhere}
@@ -11461,6 +11463,7 @@ const productTheme = createProductTheme();
 .rt-shot-zoom{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:10px;cursor:zoom-out;padding:18px}
 .rt-shot-zoom img{max-width:96vw;max-height:86vh;border-radius:6px;box-shadow:0 18px 48px rgba(0,0,0,.5)}
+.rt-shot-zoom-close{position:absolute;top:16px;right:20px;min-width:36px;min-height:36px;border:1px solid #ffffff66;border-radius:999px;background:#0c1422cc;color:#fff;font-size:18px;line-height:1;cursor:pointer}
 .rt-shot-zoom-cap{color:#e5e7eb;font-size:12px;text-align:center;max-width:90vw;overflow-wrap:anywhere}
 body[data-ds-dark-theme] .rt-dock,body[data-ds-dark-theme] .rt-full,
 .dshp-dock[data-theme="dusk"] .rt-dock,.dshp-dock[data-theme="dusk"] .rt-full{
@@ -12172,7 +12175,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   --rt-success:var(--ui-success);--rt-success-bg:var(--ui-success-bg);--rt-warning:var(--ui-warning);--rt-warning-bg:var(--ui-warning-bg);--rt-danger:var(--ui-danger);--rt-danger-bg:var(--ui-danger-bg);
 }
 .rt-dock *,.rt-full *{box-sizing:border-box}
-.dshp-dock-body .rt-dock.rt-embedded,.rt-full{grid-template-columns:216px minmax(0,1fr);grid-template-rows:64px auto minmax(0,1fr) auto;background:var(--rt-bg-base);border:0}
+.dshp-dock-body .rt-dock.rt-embedded{grid-template-columns:216px minmax(0,1fr);grid-template-rows:64px auto minmax(0,1fr) auto;background:var(--rt-bg-base);border:0}
 .rt-embedded>.rt-chrome>.rt-nav,.rt-full>.rt-chrome>.rt-nav{grid-column:1;grid-row:1/-1;gap:0;padding:26px 14px 16px;background:var(--rt-rail);border-right:1px solid var(--rt-border);color:var(--rt-muted);overflow:auto}
 .rt-embedded .rt-nav::before,.rt-full .rt-nav::before,.rt-nav .rt-tab-group::before{display:none!important;content:none!important}
 .rt-workspace-brand{display:flex;align-items:center;gap:10px;padding:0 3px 27px;font-size:var(--ui-text-body);font-weight:600;letter-spacing:normal;color:var(--rt-ink)}
@@ -12201,13 +12204,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 .rt-embedded>.rt-subnav,.rt-full>.rt-subnav{padding:9px 26px;background:var(--rt-bg-base);border:0;border-bottom:1px solid var(--rt-border);gap:8px}
 .rt-subnav .rt-tab{padding:7px 12px;border-radius:6px;background:transparent;color:var(--rt-muted);border:0;font-size:var(--ui-text-helper)}
 .rt-subnav .rt-tab.on{background:var(--rt-accent-soft);color:var(--rt-accent)}
-.rt-embedded>.rt-body,.rt-full>.rt-body{grid-column:2;grid-row:3;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--rt-bg-base);overflow:hidden}
+.rt-embedded>.rt-body{grid-column:2;grid-row:3;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--rt-bg-base);overflow:hidden}
 .rt-page-content{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--rt-bg-base)}
 .rt-page-content>.rt-main,.rt-page-content>.rt-r2{flex:1;min-height:0;min-width:0}
 .rt-workspace-pagehead{padding:26px 28px 12px;flex:none;background:var(--rt-bg-base)}
 .rt-workspace-pagehead h1{margin:0;font-size:var(--ui-text-title);line-height:var(--ui-leading-title);letter-spacing:normal;font-weight:600;color:var(--rt-ink)}
 .rt-workspace-pagehead p{margin:7px 0 0;font-size:var(--ui-text-helper);color:var(--rt-muted);line-height:1.7}
-.rt-embedded>.rt-foot,.rt-full>.rt-foot{grid-column:2;grid-row:4;padding:10px 26px;border-top:1px solid var(--rt-border);background:var(--rt-bg-base);color:var(--rt-muted);font-size:var(--ui-text-helper);min-height:36px;line-height:1.5}
+.rt-embedded>.rt-foot{grid-column:2;grid-row:4;padding:10px 26px;border-top:1px solid var(--rt-border);background:var(--rt-bg-base);color:var(--rt-muted);font-size:var(--ui-text-helper);min-height:36px;line-height:1.5}
 .rt-btn{min-height:34px;border-radius:7px;background:var(--rt-bg-surface);color:var(--rt-ink);border-color:var(--rt-border);font-size:var(--ui-text-control);padding:7px 12px;font-weight:450}
 .rt-btn:hover{border-color:var(--rt-border-strong);background:var(--rt-bg-raised);color:var(--rt-ink)}
 .rt-btn-primary{background:var(--rt-primary);border-color:var(--rt-primary);color:#fff}.rt-btn-primary:hover{background:var(--rt-accent-strong);border-color:var(--rt-accent-strong);color:#fff}
@@ -12245,15 +12248,6 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   .rt-breadcrumb{gap:8px;font-size:var(--ui-text-helper);max-width:60%}.rt-breadcrumb>span:first-child,.rt-breadcrumb>i:first-of-type{display:none}
   .rt-breadcrumb-project{max-width:100px}.rt-workspace-pagehead{padding:20px 16px 8px}.rt-workspace-pagehead h1{font-size:22px}
   .rt-pane,.rt-toolbar,.rt-r2-scroll,.rt-rep-list{padding:14px 16px}
-}
-@media(max-width:720px){
-  .rt-full{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto}
-  .rt-full>.rt-chrome>.rt-nav{grid-column:1;grid-row:1;display:block;padding:9px 12px;overflow:auto;border-right:0;border-bottom:1px solid var(--rt-border)}
-  .rt-full .rt-workspace-brand,.rt-full .rt-nav-section,.rt-full .rt-nav-bottom{display:none}
-  .rt-full .rt-project-card{width:168px;max-width:100%;margin:0 0 8px;padding:5px 8px}.rt-full .rt-project-info small,.rt-full .rt-project-avatar{display:none}
-  .rt-full .rt-nav-groups{flex-direction:row;min-width:max-content}.rt-full .rt-nav .rt-tab-group{padding:7px 10px;min-height:35px;flex:0 0 auto;font-size:var(--ui-text-helper)}
-  .rt-full .rt-nav .rt-tab-group[data-group=resources]{margin-top:0}.rt-full .rt-nav .rt-tab-group[data-group=resources]::after{display:none}.rt-full .rt-nav-symbol{display:none}
-  .rt-full>.rt-chrome>.rt-cmd{grid-column:1;grid-row:2;padding:10px 12px;min-height:50px}.rt-full>.rt-subnav{grid-column:1;grid-row:3;padding:7px 12px}.rt-full>.rt-body{grid-column:1;grid-row:4}.rt-full>.rt-foot{grid-column:1;grid-row:5}
 }
 @media(prefers-reduced-motion:reduce){.rt-dock *,.rt-full *{scroll-behavior:auto!important;transition:none!important}}
 
@@ -19249,38 +19243,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   .rt-dock.rt-embedded .rt-body :where(.rt-r2-table, .rt-skills-table, .rt-settings-table) { min-width: 0; }
 }
 
-/* ── 全面浏览：按窗口宽度分档（原来是 760/560，中间档位直接跳过） ─────── */
-@media (max-width: 1180px) {
-  .rt-full { grid-template-columns: 148px minmax(0, 1fr); }
-  .rt-full .rt-nav .rt-tab-group { padding: 9px 10px; gap: 8px; }
-  .rt-full .rt-nav::before { padding: 0 10px 12px; }
-}
-
-@media (max-width: 960px) {
-  .rt-full {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  }
-  .rt-full > .rt-chrome > .rt-nav {
-    grid-column: 1;
-    grid-row: 1;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    padding: 8px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--rt-border);
-  }
-  .rt-full .rt-nav::before { display: none; content: none; }
-  .rt-full .rt-nav .rt-tab-group { flex: 1 0 auto; min-height: 34px; justify-content: center; padding: 7px 10px; }
-  .rt-full .rt-nav .rt-tab-group::before { display: none; }
-  .rt-full > .rt-chrome > .rt-cmd { grid-column: 1; grid-row: 2; padding: 10px 14px; }
-  .rt-full .rt-cmd::before { display: none; content: none; }
-  .rt-full > .rt-subnav { grid-column: 1; grid-row: 3; padding: 7px 14px; }
-  .rt-full > .rt-body { grid-column: 1; grid-row: 4; }
-  .rt-full > .rt-foot { grid-column: 1; grid-row: 5; padding: 7px 14px; }
-}
+/* Full-window layout is owned by lib/redteam/client.js (3-row desktop,
+   4-row <=990px). Legacy two-column overrides here broke the real DOM. */
 
 
 /* Glass is a material layer; layout, semantic colours and interactions stay
@@ -20374,13 +20338,29 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
         overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.56);padding:16px'
         overlay.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Purge 远程访问" style="width:min(420px,100%);padding:22px;border-radius:14px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#222);box-shadow:0 20px 70px #0005;font:14px system-ui"><h3 style="margin:0 0 8px;font-size:17px">Purge 远程访问验证</h3><p style="margin:0 0 14px;line-height:1.6">请输入在 DSH 服务端通过 DSH_PURGE_BRIDGE_TOKEN 设置的访问令牌。令牌仅保留在此页面的内存中。</p><input type="password" aria-label="远程访问令牌" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #8888;border-radius:8px;background:transparent;color:inherit"><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button type="button" data-action="cancel" style="padding:8px 14px">取消</button><button type="button" data-action="submit" style="padding:8px 14px">连接</button></div></div>'
         const input = overlay.querySelector('input')
-        const close = (value) => { overlay.remove(); resolve(value) }
+        const previousFocus = document.activeElement
+        let closed = false
+        const onKey = (event) => {
+          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close('') }
+          else if (event.key === 'Enter' && event.target === input) { event.preventDefault(); event.stopPropagation(); close(input.value.trim()) }
+          else if (event.key === 'Tab') {
+            const focusable = [input, overlay.querySelector('[data-action="cancel"]'), overlay.querySelector('[data-action="submit"]')]
+            const index = focusable.indexOf(document.activeElement)
+            event.preventDefault()
+            focusable[(index + (event.shiftKey ? focusable.length - 1 : 1)) % focusable.length].focus()
+          }
+        }
+        const close = (value) => {
+          if (closed) return
+          closed = true
+          document.removeEventListener('keydown', onKey, true)
+          overlay.remove()
+          try { if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus() } catch { /* detached */ }
+          resolve(value)
+        }
         overlay.querySelector('[data-action="cancel"]').onclick = () => close('')
         overlay.querySelector('[data-action="submit"]').onclick = () => close(input.value.trim())
-        overlay.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape') close('')
-          if (event.key === 'Enter') close(input.value.trim())
-        })
+        document.addEventListener('keydown', onKey, true)
         document.body.appendChild(overlay)
         input.focus()
       }).finally(() => { bridgeTokenDialog = null })
@@ -20510,17 +20490,36 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
     const SHOT_KIND = { screenshot: '现场截图', card: '记录生成的证据摘录' }
     const ShotImage = ({ eng, shot, height }) => {
       const [zoom, setZoom] = React.useState(false)
+      const triggerRef = React.useRef(null)
+      const closeRef = React.useRef(null)
       const src = shotSrc(eng, shot.id)
       if (src === null) { loadShot(eng, shot.id); }
       const card = shot.kind === 'card'
+      const label = shot.label || shot.target || ('证据 ' + shot.id)
+      React.useEffect(() => {
+        if (!zoom) return undefined
+        const onKey = (event) => {
+          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setZoom(false) }
+        }
+        document.addEventListener('keydown', onKey, true)
+        const focusTimer = window.setTimeout(() => { try { closeRef.current?.focus() } catch { /* detached */ } }, 0)
+        return () => {
+          window.clearTimeout(focusTimer)
+          document.removeEventListener('keydown', onKey, true)
+          try { triggerRef.current?.focus() } catch { /* detached */ }
+        }
+      }, [zoom])
       return h('div', { className: 'rt-shot' },
         src === null
           ? h('div', { className: 'rt-shot-thumb rt-shot-loading', style: { height: (height || 96) + 'px' } }, '载入中…')
-          : h('img', {
-              className: 'rt-shot-thumb', src: src, alt: shot.label || ('证据 ' + shot.id),
-              style: { height: (height || 96) + 'px', cursor: 'zoom-in' },
+          : h('button', {
+              type: 'button', ref: triggerRef, className: 'rt-shot-open',
+              'aria-label': '放大证据：' + label,
               onClick: () => setZoom(true),
-            }),
+            }, h('img', {
+              className: 'rt-shot-thumb', src: src, alt: label,
+              style: { height: (height || 96) + 'px' },
+            })),
         h('div', { className: 'rt-shot-cap' },
           h('span', { className: 'rt-tag ' + (card ? 'rt-tag-warn' : 'rt-tag-live'), title: card
             ? '由当日记录生成的证据摘录，不是现场截图 —— 报告里同样会标注'
@@ -20528,12 +20527,16 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
           h('span', { className: 'rt-shot-label', title: shot.label || shot.note || '' },
             shot.label || shot.target || ('#' + shot.id))),
         zoom
-          ? h('div', { className: 'rt-shot-zoom', onClick: () => setZoom(false) },
-              h('img', { src: src, alt: shot.label || '' }),
+          ? h('div', { className: 'rt-shot-zoom', role: 'dialog', 'aria-modal': 'true',
+              'aria-label': '证据截图放大：' + label, onClick: () => setZoom(false) },
+              h('button', { type: 'button', ref: closeRef, className: 'rt-shot-zoom-close',
+                'aria-label': '关闭证据截图',
+                onClick: (event) => { event.stopPropagation(); setZoom(false) } }, '×'),
+              h('img', { src: src, alt: label }),
               h('div', { className: 'rt-shot-zoom-cap' }, (shot.label || shot.target || '')
                 + (card ? '　·　由当日记录生成（非现场截图）' : '')
                 + (shot.captured_at ? '　·　' + fmt(shot.captured_at) : '')
-                + '　·　点击任意处关闭'))
+                + '　·　按 Esc 或点击任意处关闭'))
           : null)
     }
     const ShotStrip = ({ eng, shots, total, title }) => {
@@ -33171,7 +33174,13 @@ if (statusRefresh.current === tick) statusRefresh.current = null
       }
       React.useEffect(() => {
         if (!full) return undefined
-        const onKey = (e) => { if (e.key === 'Escape') exitFull() }
+        const onKey = (e) => {
+          if (e.key !== 'Escape' || e.defaultPrevented) return
+          const target = e.target
+          if (target && typeof target.closest === 'function'
+              && target.closest('[role="dialog"],[aria-modal="true"],.rt-shot-zoom,.rt-session-map-expanded,.rt-modal,.rt-modal-box')) return
+          exitFull()
+        }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
       }, [full])
@@ -33253,7 +33262,7 @@ if (statusRefresh.current === tick) statusRefresh.current = null
       else body = h('div', { className: 'rt-empty' }, '未知页签')
 
       const shellProps = full
-        ? { className: 'rt-full', style: { display: 'flex' } }
+        ? { className: 'rt-full', 'data-theme': 'dusk', style: { display: 'flex' } }
         : embedded
           ? { className: 'rt-dock rt-embedded', 'data-open': '1', style: { width: '100%', display: 'flex' } }
           : {
@@ -33358,7 +33367,11 @@ if (statusRefresh.current === tick) statusRefresh.current = null
               }, h(RtNavIcon, { tab: t[0] }), h('span', { className: 'rt-tab-label' }, t[1]),
                 unread ? h('span', { className: 'rt-tab-dot', 'aria-hidden': 'true' }) : null)
             })))),
-        h('div', { className: 'rt-body', key: 'body-' + st.tab }, h(RtBoundary, { key: st.tab }, body)),
+        /* Remount tab content when the engagement changes: stale report /
+           credential arrays and in-flight old responses must never appear
+           under the newly selected target. */
+        h('div', { className: 'rt-body', key: 'body-' + st.tab + ':' + (eng || '') },
+          h(RtBoundary, { key: st.tab + ':' + (eng || '') }, body)),
         h('div', { className: 'rt-foot' },
           stats ? h(React.Fragment, null,
             h('span', null, 'C 段 ' + (stats.segments || 0)),
@@ -35124,14 +35137,22 @@ const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
 			const st = useDock();
 			const [hide, setHide] = useState(hasInlinePurgeEntry);
 			useEffect(() => {
-				const sync = () => setHide(hasInlinePurgeEntry());
+				let dead = false;
+				let timer = 0;
+				const sync = () => { if (!dead) setHide(hasInlinePurgeEntry()); };
+				const schedule = () => {
+					if (dead || timer) return;
+					timer = setTimeout(() => { timer = 0; sync(); }, 120);
+				};
 				sync();
 				const obs = typeof MutationObserver !== "undefined"
-					? new MutationObserver(sync)
+					? new MutationObserver(schedule)
 					: null;
 				if (obs && document.body) obs.observe(document.body, { childList: true, subtree: true });
-				const iv = setInterval(sync, 800);
+				const iv = setInterval(schedule, 800);
 				return () => {
+					dead = true;
+					if (timer) clearTimeout(timer);
 					if (obs) obs.disconnect();
 					clearInterval(iv);
 				};
@@ -35156,6 +35177,7 @@ const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
 			useEffect(() => {
 				let dead = false;
 				let warnedMiss = false;
+				let timer = 0;
 				const ensure = () => {
 					if (dead || typeof document === "undefined") return;
 					/* 多路挂点兜底:语义化 data-* 优先,class 子串模糊匹配兜底(不绑定具体 CSS Module 哈希) */
@@ -35182,14 +35204,19 @@ const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
 					placeHeroChip(row, el);
 					setHost((prev) => (prev === el ? prev : el));
 				};
+				const schedule = () => {
+					if (dead || timer) return;
+					timer = setTimeout(() => { timer = 0; ensure(); }, 120);
+				};
 				ensure();
 				const obs = typeof MutationObserver !== "undefined"
-					? new MutationObserver(() => ensure())
+					? new MutationObserver(schedule)
 					: null;
 				if (obs) obs.observe(document.body, { childList: true, subtree: true });
-				const iv = setInterval(ensure, 1000);
+				const iv = setInterval(schedule, 1000);
 				return () => {
 					dead = true;
+					if (timer) clearTimeout(timer);
 					if (obs) obs.disconnect();
 					clearInterval(iv);
 				};

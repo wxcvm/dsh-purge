@@ -101,7 +101,7 @@ const forbidden = [
   [/\.(pem|key|p12|pfx|keystore|jks)$/i, 'private key / keystore'],
   [/(^|\/)(id_rsa|id_dsa|id_ecdsa|id_ed25519)$/, 'ssh private key'],
   [/(^|\/)(credentials|credentials\.[^/]*|service-account[^/]*)\.json$/, 'credential json'],
-  [/\.(bak|asar|tgz|log|db|sqlite|zip|7z)$/i, 'artifact or secret carrier'],
+  [/\.(asar|tgz|log|db|sqlite|zip|7z)$|\.bak(?:$|[.-])/i, 'artifact or secret carrier'],
 ];
 for (const file of files) {
   for (const [pattern, label] of forbidden) {

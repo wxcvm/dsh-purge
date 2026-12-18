@@ -14,7 +14,7 @@
  * 只覆盖同名文件，不删除目标里的额外文件（不 purge），也不处理 node_modules。
  * 同步完成后必须重启 DSH：client.js 是启动时加载的。
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -73,6 +73,7 @@ function main() {
     const to = join(dest, rel)
     const exists = existsSync(to)
     const same = exists && statSync(to).size === statSync(from).size
+      && readFileSync(from).equals(readFileSync(to))
     if (!same) { changed += 1; drift.push(rel) }
     if (values.check || same) continue
     mkdirSync(dirname(to), { recursive: true })
