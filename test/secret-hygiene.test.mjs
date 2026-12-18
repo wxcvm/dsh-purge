@@ -37,6 +37,24 @@ test('auto-provisions one stable key without overriding explicit configuration',
   assert.equal(readFileSync(join(brokenHome, AUTO_KEY_FILE_NAME), 'utf8'), 'not-a-key\n')
 })
 
+test('standard <home>/redteam root self-provisions even when the host omits DSH_HOME', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'dshp-root-home-'))
+  const prior = process.env.DSH_HOME
+  delete process.env.DSH_HOME
+  const store = new RedteamStore(join(home, 'redteam'))
+  t.after(() => {
+    store.close()
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    if (prior === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = prior
+  })
+  const id = store.openEngagement('hostless-env').id
+  store.addCredential(id, { host: 'example.test', secret_value: 'hostless-secret-123' })
+  assert.equal(existsSync(join(home, AUTO_KEY_FILE_NAME)), true)
+  assert.match(store.db(id).prepare('SELECT secret_value FROM credential').get().secret_value, /^dshp:vault:v1:/)
+  assert.equal(store.listCredentials(id, { reveal: true })[0].secret_value, 'hostless-secret-123')
+})
+
 test('store self-provisions and redacts known secrets from notes, refs, steps and cleanup', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'dshp-hygiene-'))
   const store = new RedteamStore(root, { secretKey: KEY })
