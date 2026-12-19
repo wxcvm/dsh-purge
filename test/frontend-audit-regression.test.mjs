@@ -33,3 +33,16 @@ test('overview and library pages style the actual embedded panel DOM', () => {
   assert.match(client, /className: 'rt-pack-page'/)
   assert.match(client, /className: 'rt-kc-page'/)
 })
+
+test('intel refresh and scroll performance regressions stay fixed', () => {
+  const ui = readFileSync(new URL('lib/redteam/ui.js', root), 'utf8')
+  const shell = readFileSync(new URL('client.js', root), 'utf8')
+  assert.match(ui, /resolveTool\('nuclei'/)
+  assert.match(ui, /'-update-template-dir'/)
+  assert.match(ui, /const templateRefreshes = new Map\(\)/)
+  assert.match(client, /entry\.action === 'fresh' \? '已是最新'/)
+  assert.match(client, /const requestSeq = React\.useRef\(0\)/)
+  assert.match(polishCss, /\.rt-dock\.rt-embedded > \.rt-body\s*\{[^}]*overflow: hidden !important/)
+  assert.match(polishCss, /@container rt \(max-width: 720px\)[\s\S]*?\.rt-library-skillbody > \.rt-skills-workspace \{ overflow: auto !important; \}/)
+  assert.match(shell, /\.dshp-dock-body \.rt-dock\.rt-embedded \*\{backdrop-filter:none!important/)
+})

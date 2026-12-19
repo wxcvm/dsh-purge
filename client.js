@@ -686,7 +686,7 @@ const productTheme = createProductTheme();
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance } = require("dsh-purge-prompt-enhance-client");
 
-		const CLIENT_BUILD_ID = "12079e8e6ff92f3e";
+		const CLIENT_BUILD_ID = "9ad90f962045e158";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -2054,6 +2054,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .dshp-dock-body .rt-card,.dshp-dock-body .rt-sess,.dshp-dock-body .rt-hit,.dshp-dock-body .rt-cred,.dshp-dock-body .rt-evi,.dshp-dock-body .rt-kb,.dshp-dock-body .rt-rep,.dshp-dock-body .rt-flow-node,.dshp-dock-body .rt-hcol{background:var(--dshp-paper)!important;border-color:var(--dshp-line)!important;color:var(--dshp-ink)!important;box-shadow:inset 0 1px 0 var(--dshp-hi)!important;backdrop-filter:var(--dshp-glass);-webkit-backdrop-filter:var(--dshp-glass)}
 .dshp-dock-body .rt-pane,.dshp-dock-body .rt-side,.dshp-dock-body .rt-list,.dshp-dock-body .rt-table,.dshp-dock-body .rt-toolbar,.dshp-dock-body .rt-embedded>.rt-head,.dshp-dock-body .rt-tabs,.dshp-dock-body .rt-foot,.dshp-dock-body .rt-livebar,.dshp-dock-body .rt-concl{background:transparent!important;box-shadow:none!important}
 .dshp-dock-body .rt-btn,.dshp-dock-body .rt-input,.dshp-dock-body .rt-eng-select,.dshp-dock-body textarea.rt-input,.dshp-dock-body .rt-textarea,.dshp-dock-body .rt-code,.dshp-dock-body .rt-evi-body{background:var(--rt-well)!important;color:var(--dshp-ink)!important;border-color:var(--dshp-line)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+/* Embedded workbench: solid surfaces only. Per-card/per-control backdrop blur repaints the whole
+   scroll surface on every wheel frame; keep glass solely for the small outer floating dock. */
+.dshp-dock-body .rt-dock.rt-embedded,
+.dshp-dock-body .rt-dock.rt-embedded *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .dshp-dock-body .rt-btn-primary{background:var(--dsw-alias-brand-primary,#3f6b52)!important;border-color:var(--dsw-alias-brand-primary,#3f6b52)!important;color:#fff!important}
 .dshp-dock[data-theme="white"] .dshp-dock-body .rt-eng-select option,.dshp-dock[data-theme="white"] .dshp-dock-body .rt-input option{background:#fff;color:#16140f}
 .dshp-dock[data-theme="dusk"] .dshp-dock-body .rt-eng-select option,.dshp-dock[data-theme="dusk"] .dshp-dock-body .rt-input option{background:#1b1d22;color:#f4f1ea}
@@ -7158,8 +7162,9 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				let timer = 0;
 				const sync = () => {
 					const next = readThemeMode();
+					const nextTheme = resolveTheme(next);
 					setMode(next);
-					setTheme(resolveTheme(next));
+					setTheme(nextTheme);
 				};
 				const onStorage = (event) => {
 					if (event.key === PURGE_THEME_KEY || event.key === null) {
@@ -7178,7 +7183,7 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				}) : null;
 				// 上游主题模块的外部变更（其它半侧/其它组件调用 productTheme.set）也同步过来。
 				const offShared = typeof productTheme !== "undefined" ? productTheme.subscribe(sync) : null;
-				const options = { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] };
+				const options = { attributes: true, attributeFilter: ["data-ds-dark-theme", "class"] };
 				if (document.body) observer?.observe(document.body, options);
 				if (document.documentElement) observer?.observe(document.documentElement, options);
 				sync();
@@ -20358,7 +20363,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 }
 .rt-library-tab:hover { color: var(--ui-text); background: var(--ui-hover); }
 .rt-library-tab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 3px rgb(15 35 60 / .12); }
-.rt-library-page { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 16px 22px 24px; background: var(--ui-canvas); }
+.rt-library-page { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 16px 22px 24px; background: var(--ui-canvas); }
 [data-library-view="skills"].rt-library-page { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .rt-library-subnav {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: none;
@@ -20373,11 +20378,11 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 .rt-library-subtab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 2px rgb(15 35 60 / .1); }
 .rt-library-subnote { color: var(--ui-muted); font-size: 11.5px; }
 .rt-library-skillbody { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-.rt-library-skillbody > .rt-skills-workspace { flex: 1; min-height: 0; padding: 16px 22px 20px !important; overflow: auto; }
+.rt-library-skillbody > .rt-skills-workspace { flex: 1; min-height: 0; padding: 16px 22px 20px !important; overflow: hidden; }
 .rt-library-skillbody > .rt-split { flex: 1; min-height: 0; border: 0; }
 
 /* ---------- Skill pack management ---------- */
-.rt-pack-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 18px 22px 24px; overflow: auto; background: var(--ui-canvas); }
+.rt-pack-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 18px 22px 24px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; background: var(--ui-canvas); }
 .rt-pack-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .rt-pack-heading, .rt-kc-title { margin: 3px 0 4px; font-size: 20px; font-weight: 650; line-height: 1.25; color: var(--ui-text); }
 .rt-pack-sub, .rt-kc-sub { margin: 0; max-width: 74ch; font-size: 12.5px; line-height: 1.65; color: var(--ui-muted); }
@@ -20450,7 +20455,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 .rt-uni-detail-body { margin: 0; padding: 12px; max-height: 55vh; overflow: auto; border: 1px solid var(--ui-line); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font: 12px/1.65 var(--ui-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .rt-uni-related { display: flex; flex-direction: column; gap: 6px; }
 .rt-uni-related h4 { margin: 0; font-size: 12px; color: var(--ui-text); }
-.rt-kc-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; flex: 1; overflow: auto; padding: 18px 22px 24px; background: var(--ui-canvas); }
+.rt-kc-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 18px 22px 24px; background: var(--ui-canvas); }
 .rt-kc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .rt-kc-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rt-kc-tabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
@@ -20536,7 +20541,7 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
   display: flex; align-items: center; gap: 12px; flex: none;
   margin: 0; padding: 18px 24px 0; background: transparent;
 }
-:is(.rt-dock, .rt-full) .rt-ov-scroll { padding: 16px 24px 24px; }
+:is(.rt-dock, .rt-full) .rt-ov-scroll { padding: 16px 24px 24px; overscroll-behavior: contain; scrollbar-gutter: stable; }
 :is(.rt-dock, .rt-full) .rt-ov-rail { flex-direction: column; align-items: stretch; }
 :is(.rt-dock, .rt-full) .rt-ov-rail-head { width: 100%; }
 :is(.rt-dock, .rt-full) .rt-ov-stages { width: 100%; }
@@ -20562,6 +20567,27 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
 :is(.rt-dock, .rt-full) .rt-ov-entry-reach { margin-left: auto; color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(.rt-dock, .rt-full) .rt-ov-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 :is(.rt-dock, .rt-full) .rt-ov-empty { padding: 14px; text-align: center; color: var(--ui-muted); font-size: 12px; }
+
+/* ---------- One scroll owner per workbench view ---------- */
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body,
+.dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body > .rt-dock.rt-embedded > .rt-body,
+.rt-dock.rt-embedded > .rt-body {
+  overflow: hidden !important; overscroll-behavior: auto;
+}
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body > .rt-main.rt-ov,
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-ov-scroll),
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-pane),
+.rt-dock.rt-embedded > .rt-body > .rt-main.rt-ov,
+.rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-ov-scroll),
+.rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-pane) {
+  overflow: hidden !important; overscroll-behavior: auto;
+}
+@container rt (max-width: 720px) {
+  .rt-library-skillbody > .rt-skills-workspace { overflow: auto !important; }
+}
+@container workspace (max-width: 720px) {
+  .rt-library-skillbody > .rt-skills-workspace { overflow: auto !important; }
+}
 
 /* __DSH_PRODUCT_SKIN_END__ */
 `    /* ---------------------------------------------------------- 桥接与状态 */
@@ -21733,6 +21759,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
               },
             }),
             h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, it.ip),
+            it.cdn_role === 'edge' ? h('span', { className: 'rt-tag', title: 'CDN 边缘节点' + (it.cdn_provider ? '（' + it.cdn_provider + '）' : '') + '：不进待测队列，扫描默认跳过' }, 'CDN') : null,
+            it.cdn_role === 'origin' ? h('span', { className: 'rt-tag', title: '已确权源站' + (it.cdn_provider ? '（' + it.cdn_provider + '）' : '') }, '源站') : null,
             /* 发现时间挂在 IP 下面一行：IP 列宽度有限，不另开列（列宽一改整表要跟着调） */
             h('span', {
               style: { fontSize: 10.5, color: 'var(--dsw-alias-label-secondary)', whiteSpace: 'nowrap' },
@@ -21794,6 +21822,11 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
                 d.test_surface || (portRows.length ? '未记录（开放端口见下）' : '无开放端口'),
                 d.scope ? h('span', { className: 'rt-scope rt-scope-' + (d.scope === 'internal' ? 'internal' : 'external'), style: { marginLeft: 8 } },
                   d.scope === 'internal' ? '内网资产' : '外网资产') : null)),
+              d.cdn_role ? h('div', { className: 'rt-kv' }, h('b', null, 'CDN'), h('span', null,
+                d.cdn_role === 'edge' ? '边缘节点' : '已确权源站',
+                d.cdn_provider ? ' · ' + d.cdn_provider : '',
+                d.cdn_evidence ? ' · ' + d.cdn_evidence : '',
+                d.cdn_role === 'edge' ? '（不进待测队列，扫描默认跳过）' : '')) : null,
               h('span', Object.assign({ className: 'rt-more' },
                 clickable(() => setShowAll(all ? null : it.id), { label: all ? '收起资产详情' : '展开资产详情', expanded: all })),
                 all ? '收起全部 ▲' : '展开全部（端口 · 指纹 · 采集溯源 · 测试记录）▼'),
@@ -22198,7 +22231,8 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
             h('div', { className: 'rt-skills-list' },
               groups.filter((group) => group.rows.length).map((group) => h('section', { key: group.key },
                 h('h3', { className: 'rt-skills-group' }, group.title, h('span', null, group.rows.length)), group.rows.map(renderSkill))),
-              !filtered.length ? h('div', { className: 'rt-skills-no-results' }, busy ? '正在读取目录…' : items.length ? '没有匹配的技能，试试调整搜索或筛选。' : '当前目录没有技能。') : null)),
+              !filtered.length ? h('div', { className: 'rt-skills-no-results' }, busy ? '正在读取目录…' : err ? '目录读取失败，尚未取得技能列表。'
+                : items.length ? '没有匹配的技能，试试调整搜索或筛选。' : '当前目录没有技能。') : null)),
           h('section', { className: 'rt-skills-detail', 'aria-label': '技能详情' },
             h('div', { className: 'rt-skills-detail-toolbar' },
               h('div', null, h('span', { className: 'rt-skills-kicker' }, detail ? '技能详情' : active ? '正在查看' : '目录概览'),
@@ -26130,6 +26164,7 @@ setExternal(result)
       const [policy, setPolicy] = React.useState({ enabled: false, autoConnect: false, timeoutMs: 10000, enginePath: '' })
       const editorRef = React.useRef(null)
       const polling = React.useRef(false)
+      const pollSignature = React.useRef('')
       const [password, setPassword] = React.useState('')
       const [passwordChanged, setPasswordChanged] = React.useState(false)
       const [yaml, setYaml] = React.useState('')
@@ -26159,7 +26194,7 @@ setExternal(result)
         editorDirty.current = !!scroll && !profile
         setSelectedId(profile?.id || '')
         setDraft(makeDraft(profile || {})); setImportedNode(null); setPassword(''); setPasswordChanged(false); setDeleteId(null); setMessage(null)
-        if (scroll) editorRef.current?.scrollIntoView?.({ block: 'start' })
+        if (scroll) editorRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
       }
       const accept = (r, preferredId, forceEditor = false) => {
         applyPool(r); setPollError(false)
@@ -26196,7 +26231,10 @@ setExternal(result)
       const applyPool = (snapshot) => {
         setPool(snapshot)
         const ids = new Set((snapshot && snapshot.profiles || []).map((profile) => profile.id))
-        setSelectedIds((previous) => previous.filter((id) => ids.has(id)))
+        setSelectedIds((previous) => {
+          const next = previous.filter((id) => ids.has(id))
+          return next.length === previous.length ? previous : next
+        })
       }
       const toggleSelected = (id, checked) => setSelectedIds((previous) => {
         const next = previous.filter((value) => value !== id)
@@ -26243,6 +26281,13 @@ setExternal(result)
             if (ticket === sequence.current) {
               if (r?.ok) {
                 const batchSnapshot = batchTesting.current
+                const signature = JSON.stringify(r)
+                const unchanged = signature === pollSignature.current
+                pollSignature.current = signature
+                if (!batchSnapshot && !policyDirty.current && unchanged) {
+                  setPollError(false)
+                  return
+                }
                 applyPool(r); setPollError(false)
                 if (batchTesting.current && r.batchTest && r.batchTest.status !== 'running') {
                   batchTesting.current = false
@@ -26565,30 +26610,37 @@ setExternal(result)
       const [status, setStatus] = React.useState(null)
       const [busy, setBusy] = React.useState('')
       const [message, setMessage] = React.useState(null)
+      const requestSeq = React.useRef(0)
       const run = async (force) => {
+        const seq = ++requestSeq.current
         setBusy(force ? 'force' : 'window')
         setMessage(null)
         try {
           const result = await api({ op: 'intelRefresh', force: force === true })
+          if (seq !== requestSeq.current) return
           if (!result || result.ok === false) throw new Error((result && result.error) || '刷新失败')
           setStatus(result)
           const actions = result.actions || {}
           const templates = actions.templates || {}
           const kev = actions.kev || {}
           const label = (entry) => entry.action === 'refreshed' ? '已刷新'
+            : entry.action === 'fresh' ? '已是最新'
             : entry.action === 'skipped' ? '已跳过（' + (entry.reason || '') + '）'
-            : entry.action === 'failed' ? '失败（' + (entry.reason || '') + '）' : '未变'
-          setMessage({ ok: '模板库：' + label(templates) + '｜KEV 公告：' + label(kev) })
+            : entry.action === 'failed' ? '失败（' + (entry.reason || '') + '）' : '完成'
+          const text = '模板库：' + label(templates) + '｜KEV 公告：' + label(kev)
+          setMessage(templates.action === 'failed' || kev.action === 'failed' ? { error: text } : { ok: text })
         } catch (error) {
-          setMessage({ error: String((error && error.message) || error) })
+          if (seq === requestSeq.current) setMessage({ error: String((error && error.message) || error) })
         } finally {
-          setBusy('')
+          if (seq === requestSeq.current) setBusy('')
         }
       }
       React.useEffect(() => {
+        const seq = ++requestSeq.current
         api({ op: 'intelStatus' }).then((result) => {
-          if (result && result.ok !== false) setStatus(result)
+          if (seq === requestSeq.current && result && result.ok !== false) setStatus(result)
         }, () => {})
+        return () => { requestSeq.current++ }
       }, [])
       const templates = (status && status.templates) || {}
       const kev = (status && status.kev) || {}
@@ -28456,6 +28508,14 @@ setExternal(result)
       const [sessions, setSessions] = React.useState(null)
       const [agents, setAgents] = React.useState(null)
       const [attention, setAttention] = React.useState(null)
+      const attentionSig = React.useRef('')
+      const updateAttention = (value) => {
+        const next = value && value.ok !== false ? value : null
+        const sig = JSON.stringify(next)
+        if (sig === attentionSig.current) return
+        attentionSig.current = sig
+        setAttention(next)
+      }
       const [err, setErr] = React.useState(null)
       const [loading, setLoading] = React.useState(false)
       const [scoreView, setScoreView] = React.useState('current')
@@ -28474,7 +28534,7 @@ setExternal(result)
           if (!c || c.ok === false) { setErr((c && c.error) || '读取战况失败'); return }
           setChain(c); setScores(sc && sc.ok !== false ? sc : null)
           setSessions(se && se.ok !== false ? se : null); setAgents(ag && ag.ok !== false ? ag : null)
-          setAttention(at && at.ok !== false ? at : null)
+          updateAttention(at)
         }, (e) => { setLoading(false); setErr(String((e && e.message) || e)) })
       }
       React.useEffect(load, [eng, refreshKey])
@@ -28485,7 +28545,7 @@ if (!eng) return undefined
 let dead = false
 const stopPolling = createVisibilityPoll(() => {
 api({ op: 'attention', engagement: eng }).then((at) => {
-if (!dead && at && at.ok !== false) setAttention(at)
+if (!dead && at && at.ok !== false) updateAttention(at)
 }, () => { /* 单次失败不干扰页面 */ })
 }, 8000)
 return () => { dead = true; stopPolling() }
@@ -29059,18 +29119,22 @@ return () => { dead = true; stopPolling() }
       const [favorites, setFavorites] = React.useState(false)
       const [offset, setOffset] = React.useState(0)
       const [result, setResult] = React.useState({ items: [], total: 0, categories: [] })
+      const [loading, setLoading] = React.useState(true)
       const [draft, setDraft] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const [error, setError] = React.useState('')
       const seq = React.useRef(0)
       const refresh = async () => {
         const id = ++seq.current
+        setLoading(true); setError('')
         try {
           const r = await api({ op: 'knowledgeList', query, category, favorite: favorites, offset })
           if (id !== seq.current) return
           if (!r || !r.ok) throw Error(r?.error || '读取失败')
           setResult(r)
+          setError('')
         } catch (e) { if (id === seq.current) setError(String(e.message || e)) }
+        finally { if (id === seq.current) setLoading(false) }
       }
       React.useEffect(() => { refresh(); return () => { seq.current++ } }, [query, category, favorites, offset])
       const change = (key, value) => setDraft(d => ({ ...d, [key]: value }))
@@ -29207,7 +29271,7 @@ return () => { dead = true; stopPolling() }
               h('button', { type: 'button', role: 'tab', className: 'rt-kc-tab' + (view === 'personal' ? ' on' : ''), 'aria-selected': view === 'personal', onClick: () => setView('personal') }, '个人资料'),
               embeddedLibrary ? null : h('button', { type: 'button', role: 'tab', className: 'rt-kc-tab' + (view === 'unified' ? ' on' : ''), 'aria-selected': view === 'unified', onClick: () => setView('unified') }, '全库检索'),
               h('button', { type: 'button', role: 'tab', className: 'rt-kc-tab' + (view === 'semantic' ? ' on' : ''), 'aria-selected': view === 'semantic', onClick: () => setView('semantic') }, '语义检索')),
-            h('button', { className: 'rt-btn', disabled: busy, onClick: () => run(refresh) }, '刷新列表'))),
+            view === 'personal' ? h('button', { className: 'rt-btn', disabled: busy || loading, onClick: () => run(refresh) }, loading ? '读取中…' : '刷新列表') : null)),
         notice ? h('div', { className: 'rt-kc-notice', role: 'status' }, notice) : null,
         error ? h('div', { className: 'rt-err rt-kc-alert', role: 'alert' }, error) : null,
         view === 'semantic' ? h('div', { className: 'rt-kc-section' }, h(SemanticKnowledgeTab))
@@ -29254,7 +29318,7 @@ return () => { dead = true; stopPolling() }
                   h('div', { className: 'rt-kc-card-top' }, h('strong', null, item.title || '未命名'), item.favorite ? h('span', { className: 'rt-kc-star', title: '已收藏' }, '★') : null),
                   h('div', { className: 'rt-kc-card-meta' }, [item.category, item.tags].filter(Boolean).join(' · ') || '未分类'),
                   item.updated_at || item.saved_at ? h('time', { className: 'rt-kc-card-time' }, fmt(item.updated_at || item.saved_at)) : null))
-                : h('div', { className: 'rt-kc-empty' }, busy ? '正在读取…'
+                : h('div', { className: 'rt-kc-empty' }, loading || busy ? '正在读取…'
                   : query || category || favorites ? '没有匹配的知识条目，试试调整搜索或筛选。'
                     : '知识库还是空的：新建笔记、导入 Markdown，或从任务经验收录一条。')),
               h('div', { className: 'rt-kc-pager' },
@@ -29881,6 +29945,9 @@ return createVisibilityPoll(load, 5000)
         const chips = []
         chips.push(h('span', { key: 'sc', className: 'rt-scope rt-scope-' + (a.scope === 'internal' ? 'internal' : 'external') },
           a.scope === 'internal' ? '内网' : '外网'))
+        if (a.cdn_role === 'edge') chips.push(h('span', { key: 'cdn', className: 'rt-tag', style: { color: '#f59e0b', borderColor: '#f59e0b55' },
+          title: 'CDN 边缘节点' + (a.cdn_provider ? '（' + a.cdn_provider + '）' : '') + '：不进待测队列，扫描默认跳过' },
+          'CDN 边缘' + (a.cdn_provider ? ' · ' + a.cdn_provider : '')))
         if (a.segment_cidr) chips.push(h('span', { key: 'seg', className: 'rt-tag' }, a.segment_cidr))
         if (a.open_ports) chips.push(h('span', { key: 'p', className: 'rt-tag rt-tag-active' }, '开放 ' + a.open_ports + ' 端口'))
         if (a.vulns) chips.push(h('span', { key: 'v', className: 'rt-tag rt-tag-live' }, '已确认漏洞 ' + a.vulns))
@@ -29914,6 +29981,7 @@ return createVisibilityPoll(load, 5000)
         concl('已测', stats.tested, ''),
         concl('放弃', (stats.abandoned || 0) + (stats.blocked || 0), ''),
         concl('无攻击面', stats.no_surface, ''),
+        stats.cdn_edge ? concl('CDN 边缘', stats.cdn_edge, '') : null,
         h('div', { className: 'rt-spacer' }),
         at ? h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
           '更新于 ' + at.toLocaleTimeString('zh-CN', { hour12: false })) : null,
@@ -33150,6 +33218,8 @@ if (statusRefresh.current === tick) statusRefresh.current = null
         setSeen(loadUnread(engagement))
         let alive = true
         let inFlight = false
+        let lastSectionsSig = ''
+        let lastReportsSig = ''
         const tick = async () => {
           if (inFlight || document.visibilityState === 'hidden') return
           inFlight = true
@@ -33158,11 +33228,21 @@ if (statusRefresh.current === tick) statusRefresh.current = null
             const result = await api({ op: 'consoleDigest', engagement, includeAttention: true })
             if (!alive) return
             const current = result?.ok === true && result.engagement === engagement
-            if (current && result.sections) setSnapshot({ engagement, sections: result.sections })
+            if (current && result.sections) {
+              const sectionsSig = JSON.stringify(result.sections)
+              if (sectionsSig !== lastSectionsSig) {
+                lastSectionsSig = sectionsSig
+                setSnapshot({ engagement, sections: result.sections })
+              }
+            }
             // A digest fetched before a manual receipt must not restore the old count.
             if (receiptRevision.current === revision) {
               const total = current && validCount(result.pendingAgentReports) ? result.pendingAgentReports : null
-              setReports({ engagement, total })
+              const reportsSig = engagement + ':' + total
+              if (reportsSig !== lastReportsSig) {
+                lastReportsSig = reportsSig
+                setReports({ engagement, total })
+              }
             }
           } catch {
             if (alive && receiptRevision.current === revision) setReports({ engagement, total: null })
