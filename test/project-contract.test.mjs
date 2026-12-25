@@ -5,6 +5,7 @@ import { checkProjectContract } from '../scripts/check-project-contract.mjs'
 
 const root = new URL('../', import.meta.url)
 const read = (rel) => readFileSync(new URL(rel, root), 'utf8')
+const currentVersion = JSON.parse(read('package.json')).version
 
 test('repository satisfies the cross-file project contract', () => {
   const result = checkProjectContract()
@@ -25,7 +26,7 @@ test('contract rejects a runtime declaration that still accepts old Node release
 
 test('contract rejects drifted README version, host badge and Node requirement', () => {
   for (const [name, mutate, expected] of [
-    ['README.en.md', (text) => text.replace('1.1.92-wxcvm.77', '1.1.92-wxcvm.73'), 'current version'],
+    ['README.en.md', (text) => text.replace(currentVersion, '1.1.92-wxcvm.73'), 'current version'],
     ['README.ja.md', (text) => text.replace('>=24.9.0', '>=18'), 'required Node.js'],
     ['README.md', (text) => text.replace('^0.3.0-rc.4 || ^0.4.0-0', '>=0.2.3-alpha.3'), 'host range'],
   ]) {

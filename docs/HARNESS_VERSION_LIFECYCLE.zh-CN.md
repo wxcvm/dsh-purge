@@ -20,7 +20,8 @@
 | 回退工作区 | 0.4 用 `sessionIds` 与 `environments/mainDirectory` 解析；仅在旧 rc.4 无新 API 时回退 `workspace.path`，多义时不猜。 |
 | 红队预设 | 移除 `list-agents` 子路径、workflow worker-thread/ptc、tool-workflow、tool-ralph 五条退役行；旧副本定点清理并保留用户自定义行。 |
 | 补丁体检（0.4 alpha.1，开语法） | 95 条：8 已命中、66 待打、19 不适用、2 按既有策略跳过、0 缺文件、0 语法错误、0 非幂等。 |
-| 单测與自检 | `npm test` 3379 项：3346 通过、0 失败、33 跳过；`npm run verify` 通过；`npm run check:self` 29 通过、3 项宿主未定位跳过。 |
+| 单测与自检 | `npm test` 3389 项：3355 通过、0 失败、34 跳过；`npm run verify` 通过；`npm run check:self` 29 通过、4 项宿主未定位跳过。 |
+| 托管 CI | PR #721 的 12 项检查全部通过（Windows/Ubuntu、rc.4/rc.5/alpha.1、实际打包安装、UI/API）。 |
 | 真实桌面 / Provider | 本轮未切换生产 profile；需重新安装/加载候选包并重启后再验收，不能由夹具测试替代。 |
 
 ## 本次适配记录（0.2.3-alpha.3 → 0.3.0-alpha.1）

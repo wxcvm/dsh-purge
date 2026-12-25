@@ -1,3 +1,18 @@
+# 1.1.92-wxcvm.78
+
+## 中文
+
+本版适配 Harness **0.4.0-alpha.1**，同时保留当前 0.3 稳定通道，并包含 #720 的 Windows 目录式升级 / Runtime Junction 修复。
+
+- 宿主声明：`^0.3.0-rc.4 || ^0.4.0-0`；验收样本 `0.3.0-rc.4` / `0.3.0-rc.5` / `0.4.0-alpha.1`，主目标 alpha.1。
+- 自动重试迁移到 `agent/request-finish`：成功请求绝不重试，宿主 `retryPolicy`（含拒绝）始终优先。
+- 回退会话按 0.4 工作区环境解析；仅在旧 rc.4 缺少新 API 时回退 `workspace.path`，多义时不猜。
+- 红队预设移除 0.4 退役的 list-agents 子路径、workflow worker-thread/ptc、tool-workflow、tool-ralph 五条行；旧副本定点自愈并保留用户自定义内容。
+- 子代理模型选择改用官方 `modelSelection` 键；移除 0.4 schema 不存在的 `backgroundMode` 死键。
+- 夹具与 CI 默认 alpha.1，矩阵覆盖三个验收版本；修复 Windows CRLF 下 `build-pe-armor --check` 误报。
+- 验证：本地全量单测 3389 项（3355 通过 / 0 失败 / 34 跳过）、`npm run verify`、`check:self`、patchDoctor 与打包冒烟通过；PR #721 的 12 项托管 CI 全绿。
+- 未在本机生产 profile 重启验收；安装本版本并重启后，再单独记录真实 Desktop/Provider 结果。
+
 # 1.1.92-wxcvm.77
 
 - 自检 `host-target-declaration` 改为按 semver 区间判定（`engines.dsh` 现在是区间，旧的字符串包含判据会误报）；本版起 `npm run check:self` 27/27。
