@@ -39,6 +39,29 @@ _一次演练只开一个靶标；子智能体并发上限默认 3，派活前�
 - 原始 HTTP 请求/响应**不会**放进任务上下文；需要时用 `redteam_http_evidence_query(id=...)` 取具体证据。
 - 仅支持带 ID 的任务目标。其它任务仍按 `first_tool` 指引调用对应工具；本工具不执行扫描、不改变状态或分数。
 
+### `redteam_ideate`
+【只读谋士】把目标事实转成排序过的可验证攻击假设，并给出 PoC 失败变异与升级链。不访问目标、不写库、不执行 payload；只在 `<redteamRoot>/idea-models.json`（或 `REDTEAM_IDEA_MODELS_JSON` / `REDTEAM_IDEA_MODELS_FILE`）配置了外部模型时向这些端点发 POST（仅脱敏摘要，不含凭据明文）。
+
+参数：
+- `engagement` — 可选，当前靶标
+- `topic` — `asset #N`、`vuln #N` 或自由文本（URL/路径/技术栈）；缺省为全靶标汇总
+- `mode` — `auto`（默认，ideas+chains，带 failure 时含 mutations）/ `ideas` / `mutate` / `chain`
+- `failure` — PoC 失败的原始回显/状态/拦截信息（≤2000 字符），用于选变异族
+- `technique_id` — 可选，限定手法卡/变异族（如 `web.jwt-weak`）
+- `limit` — ideas 条数 1..12，默认 6；mutate 变体至少 6 条
+- `use_external` — 默认 true；false 只用本地知识库与外脑结果无关
+- `stage` — 可选 `recon/assess/vuln-scan/exploit/internal`
+
+返回要点：
+- `ideas[]`：每条含 `idea_id/title/lens/technique_id/statement/entry/precondition/test_steps/payloads/expected_evidence/failure_signal/alternative/kill_criteria/source/confidence/impact/cost/score/score_breakdown/prior_experience/references`
+- `suppressed[]`：与已有 proposed/confirmed 假设重复或同手法已被 refuted 的候选及原因
+- `mutations`：`family/failure_kind/variants[{mutation_id,axis,title,payload,why,expected_signal}]`
+- `chains[]`：`chain_id/title/goal/requires/missing/ready/steps[]`
+- `priority`：`next_test/second/why/stop_if`
+- `meta.external`：`status/models_used/errors`；外部失败不影响本地结果
+
+选定 idea 后用 `redteam_plan(op=hypothesis, technique_id=…, lens=…, kill_criteria=…, alternative=…)` 落库，再派活并用一手证据验证；`hypothesis_update` 会自动写 `idea-outcome` 经验供下次加权。
+
 ### `redteam_task_block`
 当前演练的**持久阻塞任务记录**，与 `redteam_next_action` 共享 SQLite。只有确认了真实阻塞原因才写入；不会自动执行测试或记分。
 

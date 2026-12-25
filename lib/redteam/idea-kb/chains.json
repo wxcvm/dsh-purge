@@ -1,0 +1,170 @@
+[
+  {
+    "id": "chain.confirmed-to-access",
+    "title": "已确认漏洞 → 实际权限/访问",
+    "goal": "把 confirmed 转成可利用的登录/命令回显并记入 access_record，而不是停在“确认了漏洞”",
+    "requires": ["confirmed"],
+    "steps": [
+      {"action": "读 redteam_task_context(vuln #N) 核对已确认漏洞的请求、参数、前置条件与复现步骤", "produces": "exploit_plan", "expected_evidence": "漏洞原始请求/响应与版本条件", "suggested_tool": "redteam_task_context → redteam_vuln_query"},
+      {"action": "按漏洞类型选择利用方式：SQLi 取数据/文件、上传取执行、越权读管理数据、反序列化取回连", "produces": "exploit_attempt", "expected_evidence": "目标侧一手回显或自控回连", "suggested_tool": "redteam_ideate(mode=\"mutate\") 或 subagent redteamRole: exploit"},
+      {"action": "成功后立即登记 access/credential/webshell 并核对实际权限与得分档位", "produces": "access_record", "expected_evidence": "登录/命令回显与库记录 ID", "suggested_tool": "redteam_access_add / redteam_credential_add / redteam_score_suggest"}
+    ],
+    "references": [
+      {"title": "OWASP WSTG", "url": "https://owasp.org/www-project-web-security-testing-guide/"}
+    ]
+  },
+  {
+    "id": "chain.credential-reuse",
+    "title": "凭据记录 → 多服务复用与凭据扩张",
+    "goal": "用已有凭据尝试同主机其它协议、同族资产与相邻服务，扩大账号权限并发现新凭据",
+    "requires": ["credential_record"],
+    "steps": [
+      {"action": "redteam_credential_list 查看来源/用户/备注，区分已验证与未验证凭据", "produces": "credential_inventory", "expected_evidence": "凭据 ID、来源与验证状态", "suggested_tool": "redteam_credential_list"},
+      {"action": "对同主机 SSH/RDP/SMB/DB/管理面板各做单次登录验证；成功后读配置、用户列表或会话记录", "produces": "access_record", "expected_evidence": "登录成功回显与账号实际权限", "suggested_tool": "subagent redteamRole: exploit（凭据复用）"},
+      {"action": "从已登录服务的配置、数据库、环境变量中提取新凭据/密钥并登记，禁止明文写入报告", "produces": "credential_record", "expected_evidence": "含来源引用的新凭据或哈希（加密落库）", "suggested_tool": "redteam_credential_add"}
+    ],
+    "references": [
+      {"title": "MITRE ATT&CK Valid Accounts", "url": "https://attack.mitre.org/techniques/T1078/"}
+    ]
+  },
+  {
+    "id": "chain.access-privesc",
+    "title": "已有访问 → 提权到管理面",
+    "goal": "从低权账号/受限会话升级到管理员或系统权限，拿到高价值数据或服务器权限",
+    "requires": ["access_record"],
+    "steps": [
+      {"action": "确认当前访问的权限边界：能读/写哪些对象、菜单是否隐藏管理员功能、会话角色字段", "produces": "privilege_map", "expected_evidence": "当前角色、可用接口与拒绝边界", "suggested_tool": "redteam_access_list → redteam_session_check"},
+      {"action": "按权限图选路径：批量赋值改 role、JWT 声明篡改、功能级越权、管理 API、上传配置或数据库账号提权", "produces": "privesc_attempt", "expected_evidence": "回读 role/admin 生效或管理接口返回数据", "suggested_tool": "redteam_ideate(mode=\"ideas\") → subagent redteamRole: internal/exploit"},
+      {"action": "取得更高权限后立即核对真实证据（不是前端显示）并记分", "produces": "access_record", "expected_evidence": "管理员接口响应或目标侧命令回显", "suggested_tool": "redteam_access_add / redteam_score_suggest"}
+    ],
+    "references": [
+      {"title": "PortSwigger Access control", "url": "https://portswigger.net/web-security/access-control"}
+    ]
+  },
+  {
+    "id": "chain.shell-to-credentials",
+    "title": "已控主机 → 配置/凭据收集 → 更深权限",
+    "goal": "从 shell 读配置、环境变量、历史记录与密钥文件，形成新凭据与横向路径",
+    "requires": ["shell_record"],
+    "steps": [
+      {"action": "枚举：id、系统版本、家目录、env、配置文件、历史命令、SSH 密钥、云凭据文件", "produces": "host_inventory", "expected_evidence": "一手命令回显与文件路径", "suggested_tool": "subagent redteamRole: internal（redteam_task_context 取任务卡）"},
+      {"action": "提取数据库连接串/Redis 密码/云 AK/SSH 私钥/浏览器会话等可用凭据并加密登记", "produces": "credential_record", "expected_evidence": "凭据来源文件路径与内容引用", "suggested_tool": "redteam_credential_add"},
+      {"action": "用新凭据继续横向或走云控制面，按得分档位记录成果", "produces": "access_record", "expected_evidence": "新主机/云 API 成功回显", "suggested_tool": "redteam_ideate(mode=\"chain\")"}
+    ],
+    "references": [
+      {"title": "MITRE ATT&CK Unsecured Credentials", "url": "https://attack.mitre.org/techniques/T1552/"}
+    ]
+  },
+  {
+    "id": "chain.shell-to-internal",
+    "title": "已控主机 → 建隧道 → 内网资产发现",
+    "goal": "把服务器权限变成目标侧隧道并进入内网，发现域控/数据库/运维入口等比互联网更高的价值",
+    "requires": ["shell_record"],
+    "steps": [
+      {"action": "核对网卡、路由、ARP 与可达网段（ip a/route/arp、ipconfig/route print）", "produces": "internal_map", "expected_evidence": "路由表与内网存活主机回显", "suggested_tool": "subagent redteamRole: internal"},
+      {"action": "用 iox/chisel/frp 或 SSH 反向隧道建立目标侧入口并实测能访问内网", "produces": "tunnel_record", "expected_evidence": "隧道连通回显与目标侧入口说明", "suggested_tool": "redteam_tunnel_add → redteam_session_check"},
+      {"action": "经隧道做内网存活与端口/指纹枚举，优先 22/3389/445/数据库/运维平台", "produces": "internal_asset", "expected_evidence": "新发现内网资产与端口信息", "suggested_tool": "redteam_asset_add → redteam_ideate(topic=\"<内网资产>\")"}
+    ],
+    "references": [
+      {"title": "MITRE ATT&CK Remote Services", "url": "https://attack.mitre.org/techniques/T1021/"}
+    ]
+  },
+  {
+    "id": "chain.injection-to-data",
+    "title": "候选注入 → 数据证据 → 文件/命令执行",
+    "goal": "把候选 SQLi/SSTI/命令注入核验为可读数据或可执行命令的证据，并逐级扩大影响",
+    "requires": ["candidates"],
+    "steps": [
+      {"action": "从候选队列选有证据的高严重度注入类漏洞，核对原始请求与参数位置", "produces": "verified_test", "expected_evidence": "响应差异或错误回显", "suggested_tool": "redteam_task_context(vuln #N)"},
+      {"action": "先用最小 payload 证明可读数据（select version()/当前库），失败则用 redteam_ideate(mode=\"mutate\", failure=...) 换编码/上下文/传参位置", "produces": "confirmed_vuln", "expected_evidence": "数据库版本/表名/一行脱敏数据的原始回显", "suggested_tool": "redteam_ideate(mode=\"mutate\")"},
+      {"action": "确认后评估文件读写/命令执行路径：INTO OUTFILE、模板函数、扩展、或只取数据证据收口", "produces": "access_record", "expected_evidence": "写入文件可访问或命令回显；或敏感数据行数统计", "suggested_tool": "subagent redteamRole: exploit"}
+    ],
+    "references": [
+      {"title": "OWASP WSTG Testing for SQL Injection", "url": "https://owasp.org/www-project-web-security-testing-guide/"}
+    ]
+  },
+  {
+    "id": "chain.ssrf-cloud",
+    "title": "SSRF → 内网服务/云元数据 → 云控制面",
+    "goal": "把 SSRF 从“能回连”升级到读元数据临时凭据或访问内网管理服务，并用只读云 API 验证权限",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "先确认 SSRF 真实可达：自控监听端收到目标出口请求", "produces": "ssrf_proof", "expected_evidence": "回连日志含源 IP、时间与 UA", "suggested_tool": "redteam_ideate(mode=\"mutate\", technique_id=\"web.ssrf-metadata\")"},
+      {"action": "探测云元数据（169.254.169.254 / 100.100.100.200 / metadata.tencentyun.com），IMDSv2 先取 token", "produces": "cloud_credentials", "expected_evidence": "角色名与临时密钥的元数据回显", "suggested_tool": "subagent redteamRole: exploit"},
+      {"action": "仅用只读云 API（STS get-caller-identity、列桶）核对临时凭据权限与范围", "produces": "cloud_access", "expected_evidence": "云 API 返回账号 ARN/角色与资源列表", "suggested_tool": "redteam_access_add"}
+    ],
+    "references": [
+      {"title": "AWS EC2 Instance Metadata Service", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-service.html"}
+    ]
+  },
+  {
+    "id": "chain.info-leak-login",
+    "title": "信息泄露/源码暴露 → 凭据 → 登录",
+    "goal": "把泄露的配置、日志、源码、JS 或对象存储内容转化为可用凭据，再验证登录与实际权限",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "枚举公开泄露面：.git、.env、备份文件、swagger、JS chunk、公开对象存储桶", "produces": "leak_inventory", "expected_evidence": "泄露文件 URL 与少量脱敏内容", "suggested_tool": "redteam_ideate(mode=\"ideas\") → subagent redteamRole: recon"},
+      {"action": "从泄露物提取数据库/云/API/后台凭据，加密登记并标注来源", "produces": "credential_record", "expected_evidence": "凭据来源文件与回显", "suggested_tool": "redteam_credential_add"},
+      {"action": "用该凭据首次登录/调用验证，成功后核对权限与可访问数据", "produces": "access_record", "expected_evidence": "登录/调用成功回显", "suggested_tool": "redteam_cred_exec / redteam_session_check"}
+    ],
+    "references": [
+      {"title": "OWASP WSTG", "url": "https://owasp.org/www-project-web-security-testing-guide/"}
+    ]
+  },
+  {
+    "id": "chain.bucket-to-impact",
+    "title": "对象存储匿名访问 → 数据/凭据/投毒",
+    "goal": "从可匿名读写的桶升级到泄露凭据或投毒关键前端资源，并证明影响",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "匿名列举桶与策略（?list-type=2、?policy），抽样读取证明可读；可写时仅上传随机证明文件并删除", "produces": "storage_acl_proof", "expected_evidence": "对象列表/内容/写入回读", "suggested_tool": "redteam_ideate(mode=\"mutate\", technique_id=\"cloud.oss-bucket\")"},
+      {"action": "检索桶内配置/备份/管理员文件，提取数据库或云凭据；区分业务公开资源与敏感对象", "produces": "credential_record", "expected_evidence": "凭据来源对象 Key 与回读", "suggested_tool": "redteam_credential_add"},
+      {"action": "若可写前端资源：在授权测试窗口内验证是否可覆盖公开 JS 并在页面生效，记录影响与回滚", "produces": "cloud_access", "expected_evidence": "公开页面加载了被替换资源", "suggested_tool": "subagent redteamRole: exploit"}
+    ],
+    "references": [
+      {"title": "OWASP WSTG", "url": "https://owasp.org/www-project-web-security-testing-guide/"}
+    ]
+  },
+  {
+    "id": "chain.xss-to-session",
+    "title": "XSS/存储型注入 → 会话/管理面",
+    "goal": "把跨站脚本从弹窗升级到真实会话窃取或管理操作，需要自控回连与受害者访问条件",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "按输出上下文选择 SVG/属性/JS 上下文最小 payload，先用自控回调证明可执行", "produces": "xss_proof", "expected_evidence": "回连日志含目标页面上下文或 Cookie", "suggested_tool": "redteam_ideate(mode=\"mutate\", technique_id=\"web.xss-context\")"},
+      {"action": "验证注入点是否被管理员/其他用户浏览（存储型、留言、头像、导出 HTML），只在授权窗口内测试", "produces": "xss_context", "expected_evidence": "受害者访问日志或后台触发请求", "suggested_tool": "subagent redteamRole: exploit"},
+      {"action": "用最小 Cookie/CSRF 操作证明会话或管理面影响，不批量收集其他真实用户数据", "produces": "access_record", "expected_evidence": "以受害者会话成功访问或管理操作回显", "suggested_tool": "redteam_access_add"}
+    ],
+    "references": [
+      {"title": "PortSwigger XSS", "url": "https://portswigger.net/web-security/cross-site-scripting"}
+    ]
+  },
+  {
+    "id": "chain.cloudcred-controlplane",
+    "title": "云凭据（AK/SK/临时 token）→ 控制面枚举",
+    "goal": "用已有云凭据确认身份与权限边界，寻找可接管的对象存储/计算/密钥管理资源",
+    "requires": ["credential_record"],
+    "steps": [
+      {"action": "先调用 STS/账号信息接口确认身份（AccountId/ARN/权限），不要直接批量操作", "produces": "cloud_identity", "expected_evidence": "get-caller-identity 等只读返回", "suggested_tool": "subagent redteamRole: cloud"},
+      {"action": "枚举该凭据可读的资源：对象存储、快照、Secrets Manager、RAM/用户列表；只读优先", "produces": "cloud_inventory", "expected_evidence": "资源清单与权限范围", "suggested_tool": "redteam_ideate(topic=\"<云凭据记录>\")"},
+      {"action": "寻找可控资源（可写桶、可创建用户/角色、可读密钥）并验证影响，登记 access", "produces": "cloud_access", "expected_evidence": "API 成功回执或数据样本", "suggested_tool": "redteam_access_add"}
+    ],
+    "references": [
+      {"title": "MITRE ATT&CK Cloud Accounts", "url": "https://attack.mitre.org/techniques/T1078/004/"}
+    ]
+  },
+  {
+    "id": "chain.cicd-supply-chain",
+    "title": "CI/CD 暴露 → 凭据/生产构建 → 供应链",
+    "goal": "从公开仓库或 Jenkins/GitLab/GitHub Actions 配置进入构建系统，拿到生产凭据或控制构建产物",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "检查公开仓库 workflow、Dockerfile、git 历史与 CI 实例匿名/低权可达性", "produces": "cicd_inventory", "expected_evidence": "CI 配置与日志可读性、分支保护状态", "suggested_tool": "redteam_ideate(mode=\"ideas\", technique_id=\"cloud.cicd-secrets\")"},
+      {"action": "分析可被低权用户影响的触发条件（无保护分支、pull_request_target、自托管 runner、环境变量回显）", "produces": "cicd_attack_path", "expected_evidence": "触发条件与可读 secrets 的路径说明", "suggested_tool": "subagent redteamRole: recon"},
+      {"action": "仅在自建测试仓库或授权测试项目验证一次凭据回显，拿到云/制品库凭据后转云控制面", "produces": "credential_record", "expected_evidence": "脱敏凭据来源与回显", "suggested_tool": "redteam_credential_add"}
+    ],
+    "references": [
+      {"title": "GitHub Actions security hardening", "url": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions"}
+    ]
+  }
+]

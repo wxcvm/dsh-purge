@@ -4,13 +4,14 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DDL, RedteamStore } from '../lib/redteam/store-core.js'
+import { DDL, RedteamStore, migrate } from '../lib/redteam/store-core.js'
 import { nextTaskCard, planUntestedAssetTasks, unblockedTaskWindow } from '../lib/redteam/score-triage.js'
 
 const methods = {
   db(id) { return this.databases[id] },
   recordTaskBlock: RedteamStore.prototype.recordTaskBlock,
   blockedTaskKeys: RedteamStore.prototype.blockedTaskKeys,
+  hardBlockedTaskKeys: RedteamStore.prototype.hardBlockedTaskKeys,
   listTaskBlocks: RedteamStore.prototype.listTaskBlocks,
   clearTaskBlock: RedteamStore.prototype.clearTaskBlock,
 }
@@ -90,6 +91,60 @@ test('a task block requires an explicit task key and real reason; invalid pagina
     assert.throws(() => store.listTaskBlocks('lab', { offset: -1 }), /offset/)
     assert.throws(() => store.listTaskBlocks('lab', { limit: 0 }), /limit/)
     assert.deepEqual(store.blockedTaskKeys('lab'), [])
+  } finally {
+    db.close()
+  }
+})
+
+test('blocker kinds persist; only hard kinds are listed by hardBlockedTaskKeys', () => {
+  const db = new DatabaseSync(':memory:')
+  const store = { ...methods, databases: { lab: db } }
+  try {
+    db.exec(DDL)
+    const hard = store.recordTaskBlock('lab', '打洞:asset #81', '主机失联', { blocker_kind: 'host_unreachable', unlock_condition: '对端恢复后重测存活' })
+    assert.equal(hard.blocker_kind, 'host_unreachable')
+    assert.equal(hard.unlock_condition, '对端恢复后重测存活')
+    const soft = store.recordTaskBlock('lab', '漏洞发现:asset #8', '试了几次没打中', { blocker_kind: 'exploit_failed' })
+    assert.equal(soft.blocker_kind, 'exploit_failed')
+    const legacy = store.recordTaskBlock('lab', 'fuzz:vuln #4', 'legacy reason')
+    assert.equal(legacy.blocker_kind, null)
+    assert.equal(legacy.unlock_condition, null)
+    assert.equal(store.blockedTaskKeys('lab').length, 3)
+    assert.deepEqual(store.hardBlockedTaskKeys('lab'), ['打洞:asset #81'])
+    const page = store.listTaskBlocks('lab')
+    assert.equal(page.total, 3)
+    assert.equal(page.items.find((x) => x.task_key === '打洞:asset #81').unlock_condition, '对端恢复后重测存活')
+    // Re-registering a legacy soft block as hard rewrites kind and unlock condition on the same key.
+    store.recordTaskBlock('lab', 'fuzz:vuln #4', '确认失联', { blocker_kind: 'host_unreachable', unlock_condition: '恢复后先测连通' })
+    assert.equal(store.hardBlockedTaskKeys('lab').length, 2)
+    const row = store.listTaskBlocks('lab').items.find((x) => x.task_key === 'fuzz:vuln #4')
+    assert.equal(row.blocker_kind, 'host_unreachable')
+    assert.equal(row.unlock_condition, '恢复后先测连通')
+  } finally {
+    db.close()
+  }
+})
+
+test('legacy task_block table gains blocker_kind/unlock_condition via idempotent migrate', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    db.exec(DDL)
+    db.exec('DROP TABLE task_block')
+    db.exec('CREATE TABLE task_block (task_key TEXT PRIMARY KEY, reason TEXT NOT NULL, blocked_at TEXT NOT NULL)')
+    db.prepare('INSERT INTO task_block(task_key, reason, blocked_at) VALUES (?,?,?)')
+      .run('漏洞发现:asset #8', '旧阻塞', '2026-12-01T00:00:00.000Z')
+    migrate(db)
+    migrate(db)
+    const cols = db.prepare('PRAGMA table_info(task_block)').all().map((r) => r.name)
+    assert.ok(cols.includes('blocker_kind'))
+    assert.ok(cols.includes('unlock_condition'))
+    const row = db.prepare('SELECT * FROM task_block WHERE task_key = ?').get('漏洞发现:asset #8')
+    assert.equal(row.reason, '旧阻塞')
+    assert.equal(row.blocker_kind, null)
+    assert.equal(row.unlock_condition, null)
+    const store = { ...methods, databases: { lab: db } }
+    assert.deepEqual(store.blockedTaskKeys('lab'), ['漏洞发现:asset #8'])
+    assert.deepEqual(store.hardBlockedTaskKeys('lab'), [])
   } finally {
     db.close()
   }

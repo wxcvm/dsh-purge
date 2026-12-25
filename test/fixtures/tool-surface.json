@@ -54,6 +54,7 @@
   "redteam_host",
   "redteam_http_evidence_add",
   "redteam_http_evidence_query",
+  "redteam_ideate",
   "redteam_ingest",
   "redteam_internal_campaign",
   "redteam_jailbreak_forge",
