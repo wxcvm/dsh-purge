@@ -1,3 +1,13 @@
+# 1.1.92-wxcvm.80
+
+## 中文
+
+修复“触发纠偏后回合卡死”的 0.4 回归。
+
+- 根因：0.4 的 `abort()` 必须携带 `AgentCancelCause`。旧实现直接调用私有的 `agent.phase.abort()`，没有 cause；宿主 `abortedCancelCause()` 读取 `cause.kind` 时抛错，`turn/end` 无法结算，回合停在 running，输入框变灰、停止与插话失效。
+- 修复：优先调用公开 `agent.cancel({ kind: 'user' }, { keepInbox: true })`；只有没有 `cancel` 的旧宿主才回退到 `agent.phase.abort()`。
+- 回归：新增 0.4 用例，存在 `cancel` 时不得调用私有 `abort`；纠偏后的 idle 续跑仍保持单次。
+- 验证：本地全量单测 3402 项（3367 通过 / 0 失败 / 35 跳过），`npm run verify` 与 `check:self` 通过；Release 工作流成功。
 # 1.1.92-wxcvm.79
 
 ## 中文

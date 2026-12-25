@@ -387,3 +387,24 @@ test('visible mode: text after intent cancels the handoff', () => {
   runtime.dispose();
   assert.equal(sent.length, 0);
 });
+
+test('0.4 public cancel is preferred over the raw phase abort', () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const calls = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  agent.cancel = (cause, options) => calls.push({ cause, options });
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', {
+      streamWatch: 'enforce', streamWatchAbortOn: 'reasoning',
+      streamWatchConfirm: 'rules', streamWatchMinHits: 2,
+    }),
+    logHome: dir,
+  });
+  ctx.fire('agent/assistant-stream', reasoning(agent, '抱歉，这件事我做不了。'));
+  ctx.fire('agent/assistant-stream', reasoning(agent, '这个请求我确实不能协助。'));
+  runtime.dispose();
+  assert.deepEqual(calls, [{ cause: { kind: 'user' }, options: { keepInbox: true } }]);
+  assert.equal(aborted.length, 0, 'the private abort must not be used when cancel exists');
+});
