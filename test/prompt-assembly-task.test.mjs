@@ -52,7 +52,7 @@ test("only fresh, human, next-turn text can determine prompt keyword routing", (
     "unclaimed future inbox does not leak into unrelated assembly");
 });
 
-test("a new explicit user instruction is preferred to an earlier unfinished one", () => {
+test("queued next-turn instructions keep host FIFO order (head is claimed first)", () => {
   const events = [
     { type: "user/message", data: human("last persisted task") },
     { type: "turn/end" },
@@ -60,5 +60,5 @@ test("a new explicit user instruction is preferred to an earlier unfinished one"
     splice([human("last incoming")]),
     { type: "turn/start" },
   ];
-  assert.equal(latestPromptTaskAtAssembly(events), "last incoming");
+  assert.equal(latestPromptTaskAtAssembly(events), "first incoming");
 });

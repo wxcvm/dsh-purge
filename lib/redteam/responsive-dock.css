@@ -55,35 +55,5 @@
   .rt-dock.rt-embedded .rt-body :where(.rt-r2-table, .rt-skills-table, .rt-settings-table) { min-width: 0; }
 }
 
-/* ── 全面浏览：按窗口宽度分档（原来是 760/560，中间档位直接跳过） ─────── */
-@media (max-width: 1180px) {
-  .rt-full { grid-template-columns: 148px minmax(0, 1fr); }
-  .rt-full .rt-nav .rt-tab-group { padding: 9px 10px; gap: 8px; }
-  .rt-full .rt-nav::before { padding: 0 10px 12px; }
-}
-
-@media (max-width: 960px) {
-  .rt-full {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  }
-  .rt-full > .rt-chrome > .rt-nav {
-    grid-column: 1;
-    grid-row: 1;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    padding: 8px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--rt-border);
-  }
-  .rt-full .rt-nav::before { display: none; content: none; }
-  .rt-full .rt-nav .rt-tab-group { flex: 1 0 auto; min-height: 34px; justify-content: center; padding: 7px 10px; }
-  .rt-full .rt-nav .rt-tab-group::before { display: none; }
-  .rt-full > .rt-chrome > .rt-cmd { grid-column: 1; grid-row: 2; padding: 10px 14px; }
-  .rt-full .rt-cmd::before { display: none; content: none; }
-  .rt-full > .rt-subnav { grid-column: 1; grid-row: 3; padding: 7px 14px; }
-  .rt-full > .rt-body { grid-column: 1; grid-row: 4; }
-  .rt-full > .rt-foot { grid-column: 1; grid-row: 5; padding: 7px 14px; }
-}
+/* Full-window layout is owned by lib/redteam/client.js (3-row desktop,
+   4-row <=990px). Legacy two-column overrides here broke the real DOM. */

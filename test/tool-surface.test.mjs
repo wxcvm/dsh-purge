@@ -291,7 +291,7 @@ test('reviewed tool names match source declarations and actual registrations', a
     item: { kind: 'task', target: 'fixture-host', location: 'synthetic task', detail: 'dispatch fixture' } })
   assert.equal(dispatchedAdd.ok, true)
   const dispatchedUpdate = dispatch(redteam, { op: 'updateCleanup', engagement,
-    item: { id: dispatchedAdd.id, status: 'done' } })
+    item: { id: dispatchedAdd.id, status: 'done', resolution: 'synthetic fixture removed', evidence_ref: 'fixture://verified' } })
   assert.equal(dispatchedUpdate.ok, true)
   assert.equal(dispatchedUpdate.status, 'done')
   const all = JSON.parse(await cleanupTool.execute({ op: 'list', engagement, status: 'all' }, {}))

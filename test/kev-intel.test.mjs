@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { KEV_FEED, kevStatus, lookupKev, refreshKev } from '../lib/redteam/kev-intel.js'
+import { KEV_FEED, KEV_MIRROR_FEED, kevStatus, lookupKev, refreshKev } from '../lib/redteam/kev-intel.js'
 import { handleKevCatalog } from '../lib/redteam/ui.js'
 
 const now = Date.parse('2026-11-22T12:00:00.000Z')
@@ -95,6 +95,22 @@ test('HTTP failures and invalid feed leave the previously good cache untouched',
   assert.equal(invalid.ok, false)
   assert.equal(readFileSync(path, 'utf8'), before)
   assert.equal(lookupKev(root, 'CVE-2021-44228', now + 3000).known_exploited, true)
+})
+
+test('a non-JSON upstream body falls back to the official GitHub mirror', async t => {
+  const root = fixture(t)
+  const calls = []
+  const refresh = await refreshKev(root, { now, fetchFn: async (url) => {
+    calls.push(url)
+    if (url === KEV_FEED) return new Response('data: { "data": "proxy stream" }', { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    return response(sample)
+  } })
+  assert.deepEqual(calls, [KEV_FEED, KEV_MIRROR_FEED])
+  assert.equal(refresh.ok, true)
+  assert.equal(refresh.count, 2)
+  assert.equal(refresh.source, KEV_MIRROR_FEED)
+  assert.equal(kevStatus(root, now).source, KEV_MIRROR_FEED)
+  assert.equal(lookupKev(root, 'CVE-2021-44228', now).known_exploited, true)
 })
 
 test('advisory card reads without fetching, honors freshness and coalesces duplicate refreshes', async t => {

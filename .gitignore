@@ -67,6 +67,7 @@ Summer-RC-*.md
 .env
 .env.*
 !.env.example
+.redteam-vault.key
 .npmrc
 .pypirc
 .netrc
