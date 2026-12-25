@@ -33,23 +33,23 @@ function disposable(t) {
   return { home, profile, file };
 }
 
-test('0.3.0-alpha.1 is an inclusive SemVer floor; every 0.3.x release is supported', () => {
-  for (const v of ['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0', '0.3.1']) {
+test('0.3.0-rc.4 is the inclusive floor for the 0.3 and 0.4 lines', () => {
+  for (const v of ['0.3.0-rc.4', '0.3.0-rc.5', '0.3.0', '0.3.1', '0.4.0-alpha.1', '0.4.0', '0.4.9']) {
     assert.equal(requireSupportedHost(v).status, 'supported');
   }
-  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.0']) {
+  for (const v of ['0.2.1-rc.5', '0.2.1', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.2.3', '0.3.0-alpha.0', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_RETIRED' });
   }
-  for (const v of ['0.4.0-alpha.1', '0.4.0', '0.5.0-alpha.1']) {
+  for (const v of ['0.5.0-alpha.1', '0.5.0', '1.0.0']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_UNVERIFIED' });
   }
   for (const v of [null, '', 'alpha3', 'development', '0.3.0-alpha.01']) {
     assert.throws(() => requireSupportedHost(v), { code: 'DSH_HOST_UNKNOWN' });
   }
-  assert.equal(classifyHostSupport('0.3.0-alpha.1', { engines: { dsh: '=0.2.3-alpha.3' } }).status, 'unverified');
+  assert.equal(classifyHostSupport('0.3.0-rc.4', { engines: { dsh: '=0.2.3-alpha.3' } }).status, 'unverified');
   assert.equal(classifyHostSupport('0.2.3-alpha.3', { engines: { dsh: '=0.2.3-alpha.3' } }).status, 'retired');
   assert.equal(classifyHostSupport('0.2.3-alpha.4', { engines: { dsh: '=0.2.3-alpha.4' } }).status, 'retired');
-  assert.throws(() => requireSupportedHost('0.2.3-alpha.3', { engines: { dsh: '=0.2.3-alpha.3 || =0.3.0-alpha.1' } }), { code: 'DSH_HOST_RETIRED' });
+  assert.throws(() => requireSupportedHost('0.2.3-alpha.3', { engines: { dsh: '=0.2.3-alpha.3 || =0.3.0-rc.4' } }), { code: 'DSH_HOST_RETIRED' });
 });
 
 test('read exact candidate engines from GitHub, including a base64 content response', async () => {

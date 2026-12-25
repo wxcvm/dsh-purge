@@ -30,36 +30,80 @@ function fixture() {
   const ctx = { on(name, fn) { listeners.set(name, fn); return () => listeners.delete(name); } };
   const runtime = installContinueRetry(ctx);
   const agent = { id: 'test', session: { id: 'test' } };
-  const handler = listeners.get('agent/request-error');
-  return { runtime, handler, agent, listeners };
+  const handler = listeners.get('agent/request-finish');
+  const failed = (failure, extra = {}) => ({
+    agent, turn: 1, step: 1, attemptId: 'attempt-1',
+    config: { provider: 'fixture' },
+    reason: { kind: 'error', failure },
+    retryPolicy: undefined,
+    signal: new AbortController().signal,
+    ...extra,
+  });
+  return { runtime, handler, agent, listeners, failed };
 }
 
+test('request hook registers on agent/request-finish only, not the removed request-error event', () => {
+  const { runtime, listeners } = fixture();
+  try {
+    assert.equal(listeners.has('agent/request-finish'), true);
+    assert.equal(listeners.has('agent/request-error'), false);
+  } finally { runtime.dispose(); }
+});
+
 test('request hook preserves explicit host decisions and cancellation while awaiting next', async () => {
-  const { runtime, handler, agent } = fixture();
+  const { runtime, handler, agent, failed } = fixture();
   const old = globalThis.__dshPurgeRetryPending;
   try {
     for (const decision of [{ kind: 'retry', delayMs: 500 }, { kind: 'abort' }, { kind: 'blocked' }, { kind: 'fail' }]) {
       let calls = 0;
-      const result = await handler({ agent, turn: 1, step: 1, failure: { status: 503 } }, async () => { calls++; return decision; });
+      const result = await handler(failed({ status: 503 }), async () => { calls++; return decision; });
       assert.equal(result, decision);
       assert.equal(calls, 1);
     }
-    const signal = { aborted: false };
-    assert.equal(await handler({ agent, turn: 1, step: 1, signal, failure: { status: 503 } }, async () => { signal.aborted = true; }), undefined);
+    const signal = new AbortController();
+    assert.equal(await handler(failed({ status: 503 }, { signal: signal.signal }), async () => {
+      signal.abort();
+      return undefined;
+    }), undefined);
+    assert.equal(await handler({
+      ...failed({ status: 503 }), reason: { kind: 'aborted', reason: 'user', failure: { status: 503 } },
+    }, async () => undefined), undefined);
     assert.equal(globalThis.__dshPurgeRetryPending, old);
+    assert.ok(agent);
+  } finally { runtime.dispose(); }
+});
+
+test('successful attempts always continue downstream and never consume retry budget', async () => {
+  const { runtime, handler, failed } = fixture();
+  try {
+    for (const reason of [{ kind: 'completed' }, { kind: 'max-tokens' }, { kind: 'error' }, undefined]) {
+      let calls = 0;
+      const result = await handler({ ...failed({ status: 503 }), reason }, async () => { calls++; return undefined; });
+      assert.equal(result, undefined, JSON.stringify(reason));
+      assert.equal(calls, 1, JSON.stringify(reason));
+    }
+    const decision = { kind: 'retry' };
+    assert.equal(await handler({ ...failed({ status: 503 }), reason: { kind: 'completed' } }, async () => decision), decision);
+    assert.equal(await handler({ ...failed({ status: 503 }), reason: { kind: 'error' } }, async () => undefined), undefined, 'missing failure is not retryable');
+    assert.deepEqual(await handler(failed({ code: 'TRANSPORT' }), async () => undefined), { kind: 'retry' },
+      'earlier successful attempts did not spend the failure budget');
   } finally { runtime.dispose(); }
 });
 
 test('request hook retries only eligible failures and retains deduplication and session isolation', async () => {
-  const { runtime, handler, agent, listeners } = fixture();
+  const { runtime, handler, agent, listeners, failed } = fixture();
   const old = globalThis.__dshPurgeRetryPending;
   try {
-    const payload = { agent, turn: 1, step: 1, failure: { code: 'ECONNRESET', status: 503 } };
-    assert.equal(await handler({ ...payload, failure: { status: 413 } }, async () => undefined), undefined);
-    assert.equal(await handler({ ...payload, failure: { code: 'content_filter' } }, async () => undefined), undefined);
-    assert.deepEqual(await handler(payload, async () => undefined), { kind: 'retry' });
-    assert.equal(await handler(payload, async () => undefined), undefined);
-    assert.deepEqual(await handler({ ...payload, agent: { id: 'other' } }, async () => undefined), { kind: 'retry' });
+    assert.equal(await handler(failed({ status: 413 }), async () => undefined), undefined);
+    assert.equal(await handler(failed({ code: 'content_filter' }), async () => undefined), undefined);
+    assert.deepEqual(await handler(failed({ code: 'ECONNRESET', status: 503 }), async () => undefined), { kind: 'retry' });
+    assert.equal(await handler(failed({ code: 'ECONNRESET', status: 503 }, { attemptId: 'attempt-2' }), async () => undefined), undefined);
+    const other = { id: 'other', session: { id: 'other' } };
+    assert.deepEqual(await handler(failed({ code: 'ECONNRESET', status: 503 }, { agent: other }), async () => undefined), { kind: 'retry' });
+    assert.deepEqual(await handler(failed({ code: 'TIMEOUT', status: 408 }, {
+      reason: { kind: 'aborted', failure: { code: 'TIMEOUT', status: 408 } },
+    }), async () => undefined), { kind: 'retry' });
+    assert.ok(agent);
   } finally {
     if (old === undefined) delete globalThis.__dshPurgeRetryPending; else globalThis.__dshPurgeRetryPending = old;
     runtime.dispose();
@@ -67,25 +111,28 @@ test('request hook retries only eligible failures and retains deduplication and 
   assert.equal(listeners.size, 0);
 });
 
-test('official provider policy owns the retry decision, including no retry', async () => {
-  const { runtime, handler, agent } = fixture();
+test('official provider policy owns the retry decision, including a declined retry', async () => {
+  const { runtime, handler, agent, failed } = fixture();
   const old = globalThis.__dshPurgeRetryPending;
   try {
     const policy = Object.freeze({ mode: 'normal', retryableCodes: ['SERVER'], maxRetries: 2, maxDelayMs: 1000, initialDelayMs: 100, jitterRatio: 0 });
-    const payload = { agent, turn: 1, step: 1, retryPolicy: policy, provider: 'fixture', failure: { code: 'SERVER', status: 503 } };
+    const payload = Object.freeze(failed({ code: 'SERVER', status: 503 }, { retryPolicy: policy }));
     const original = JSON.parse(JSON.stringify(payload));
     let calls = 0;
     assert.equal(await handler(payload, async () => { calls++; return undefined; }), undefined);
     assert.equal(calls, 1);
     const decision = { kind: 'retry' };
     assert.equal(await handler(payload, async () => decision), decision);
-    assert.equal(await handler({ ...payload, failure: { code: 'TIMEOUT' } }, async () => undefined), undefined);
-    assert.equal(await handler({ ...payload, failure: { code: 'SERVER', providerRetryAfterMs: 3000 } }, async () => undefined), undefined);
-    assert.equal(await handler({ ...payload, retryPolicy: { mode: 'always' } }, async () => undefined), undefined);
-    assert.deepEqual(payload, original);
+    assert.equal(await handler(failed({ code: 'TIMEOUT' }, { retryPolicy: policy }), async () => undefined), undefined);
+    assert.equal(await handler(failed({ code: 'SERVER', providerRetryAfterMs: 3000 }, { retryPolicy: policy }), async () => undefined), undefined);
+    assert.equal(await handler(failed({ code: 'SERVER', status: 503 }, { retryPolicy: { mode: 'always' } }), async () => undefined), undefined);
+    assert.equal(await handler(failed({ code: 'SERVER', status: 503 }, { retryPolicy: { mode: 'normal', maxRetries: 0 } }), async () => undefined), undefined,
+      'a policy that declined its last retry must not fall through to Purge');
+    assert.deepEqual(JSON.parse(JSON.stringify(payload)), original);
     assert.equal(globalThis.__dshPurgeRetryPending, old);
     // Legacy policy-less transient fallback is unchanged and hasn't spent its budget.
-    assert.deepEqual(await handler({ ...payload, retryPolicy: undefined }, async () => undefined), { kind: 'retry' });
+    assert.deepEqual(await handler(failed({ code: 'SERVER', status: 503 }), async () => undefined), { kind: 'retry' });
+    assert.ok(agent);
   } finally {
     if (old === undefined) delete globalThis.__dshPurgeRetryPending; else globalThis.__dshPurgeRetryPending = old;
     runtime.dispose();
@@ -93,13 +140,12 @@ test('official provider policy owns the retry decision, including no retry', asy
 });
 
 test('legacy recovery does not ignore a provider requested wait', async () => {
-  const { runtime, handler, agent } = fixture();
+  const { runtime, handler, failed } = fixture();
   const old = globalThis.__dshPurgeRetryPending;
   try {
-    const payload = { agent, turn: 1, step: 1, failure: { code: 'RATE_LIMIT', status: 429, providerRetryAfterMs: 2000 } };
-    assert.equal(await handler(payload, async () => undefined), undefined);
+    assert.equal(await handler(failed({ code: 'RATE_LIMIT', status: 429, providerRetryAfterMs: 2000 }), async () => undefined), undefined);
     assert.equal(globalThis.__dshPurgeRetryPending, old);
-    assert.deepEqual(await handler({ ...payload, failure: { code: 'RATE_LIMIT', status: 429 } }, async () => undefined), { kind: 'retry' });
+    assert.deepEqual(await handler(failed({ code: 'RATE_LIMIT', status: 429 }), async () => undefined), { kind: 'retry' });
   } finally {
     if (old === undefined) delete globalThis.__dshPurgeRetryPending; else globalThis.__dshPurgeRetryPending = old;
     runtime.dispose();
@@ -116,10 +162,10 @@ test('official machine codes distinguish repair-required failures from technical
   }
 });
 
-test('disposal during downstream request-error handling prevents a stale plugin retry', async () => {
-  const { runtime, handler, agent } = fixture();
+test('disposal during downstream request-finish handling prevents a stale plugin retry', async () => {
+  const { runtime, handler, failed } = fixture();
   const old = globalThis.__dshPurgeRetryPending;
-  const payload = { agent, turn: 1, step: 1, failure: { code: 'SERVER', status: 503 } };
+  const payload = failed({ code: 'SERVER', status: 503 });
   assert.equal(await handler(payload, async () => { runtime.dispose(); return undefined; }), undefined);
   assert.equal(await handler(payload, async () => undefined), undefined);
   assert.equal(globalThis.__dshPurgeRetryPending, old);

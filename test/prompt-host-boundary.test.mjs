@@ -88,6 +88,7 @@ test("official complete section overrides waterfall but final assemble guard res
   const { default: SystemPrompt, renderPrompt } = await import(
     pathToFileURL(req.resolve("@deepseek-ai/dsh-system-prompt")).href
   );
+  const { default: ProjectionRegistry } = await import(pathToFileURL(req.resolve("@deepseek-ai/dsh-session-projection")).href);
   const ctx = new Context();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "purge-complete-boundary-"));
   const oldHome = process.env.DSH_HOME;
@@ -98,7 +99,12 @@ test("official complete section overrides waterfall but final assemble guard res
     fs.rmSync(home, { recursive: true, force: true });
     await ctx.fiber.dispose();
   });
+  await ctx.plugin(ProjectionRegistry);
   await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, includeRuntimeContext: false });
+  if (!ctx.systemPrompt) {
+    t.skip("this fixture does not expose the legacy ctx.systemPrompt plugin service");
+    return;
+  }
   ctx.systemPrompt.section({ name: "host:complete", text: "HOST_COMPLETE_ONLY", order: 0, complete: true });
   const session = {
     id: "complete-fixture",

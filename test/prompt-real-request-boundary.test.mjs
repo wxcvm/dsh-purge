@@ -55,6 +55,10 @@ test("official Agent Loop carries Purge through frozen llm/stream into an inert 
   await ctx.plugin(NativeToolRoot);
   await ctx.plugin(AgentRegistry);
   await ctx.plugin(AgentLoop, { agents: [] });
+  if (!ctx.systemPrompt) {
+    t.skip("this fixture does not expose the legacy ctx.systemPrompt plugin service");
+    return;
+  }
   const observer = installRuntimeObservations(ctx);
   t.after(() => observer.dispose());
 

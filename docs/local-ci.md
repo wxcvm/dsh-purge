@@ -4,7 +4,7 @@
 
 `compatibility.yml` runs the release gate on disposable GitHub-hosted Windows and Ubuntu runners for pull requests, pushes to `master`, and manual dispatches. Both jobs pin Node `24.22.3` and install the application from `package-lock.json` with `npm ci --ignore-scripts --omit=optional`; CI never executes dependency lifecycle scripts.
 
-The `api-contracts` job covers package contents, self-checks, the host fixture, packed installation, generated client parity, syntax, preset parity, Windows build/rollback/ACL checks and the unit/API suite. The `alpha-contracts` matrix exercises the declared verified host samples (`0.3.0-alpha.1` and `0.3.0-rc.2`) on both operating systems. Local compatibility is not accepted as a substitute for a green CI result on the exact commit being released.
+The `api-contracts` job covers package contents, self-checks, the host fixture, packed installation, generated client parity, syntax, preset parity, Windows build/rollback/ACL checks and the unit/API suite. The `alpha-contracts` matrix exercises the declared reviewed host samples (`0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`) on both operating systems; the default fixture is the primary target, `0.4.0-alpha.1`. Local compatibility is not accepted as a substitute for a green CI result on the exact commit being released.
 
 ## Optional local runner workflows
 
