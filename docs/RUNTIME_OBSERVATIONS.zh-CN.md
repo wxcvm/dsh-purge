@@ -60,7 +60,7 @@ review.verdict 可为 not-refused/refused/unknown。误拒统计只使用已人�
 
 ## 官方宿主夹具回归
 
-CI 只安装官方 npm 模块作为夹具，不启动宿主或请求模型：`api-contracts` 使用脚本默认的最新验收夹具，`alpha-contracts` 显式覆盖 `0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2`。本地可用 `node scripts/prepare-host-fixture.mjs 0.3.0-alpha.1`（或 rc.1 / rc.2）选定验收样本；rc.5、Alpha2 等未声明版本会被夹具脚本拒绝。对脚本打印的目录运行 `npm install --prefix <fixture> --registry=https://registry.npmjs.org/ --ignore-scripts --legacy-peer-deps --prefer-online --omit=optional` 后，将 `DSH_COMPAT_HOST_ROOT` 设为该目录，再运行 `node --test test/runtime-observations-host.test.mjs`。夹具安装或测试通过不表示桌面或 Provider 已验收。
+CI 只安装官方 npm 模块作为夹具，不启动宿主或请求模型：`api-contracts` 使用脚本默认的 `0.4.0-alpha.1` 夹具，`alpha-contracts` 显式覆盖 `0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`。本地可用 `node scripts/prepare-host-fixture.mjs 0.4.0-alpha.1`（或 rc.4 / rc.5）选定验收样本；更早的 0.3 预览版与 0.5 及以后会被夹具脚本拒绝。对脚本打印的目录运行 `npm install --prefix <fixture> --registry=https://registry.npmjs.org/ --ignore-scripts --legacy-peer-deps --prefer-online --omit=optional` 后，将 `DSH_COMPAT_HOST_ROOT` 设为该目录，再运行 `node --test test/runtime-observations-host.test.mjs`。夹具安装或测试通过不表示桌面或 Provider 已验收。
 
 ## 可复现真实采集
 

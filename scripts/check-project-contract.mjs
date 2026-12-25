@@ -15,7 +15,7 @@ import semver from 'semver'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const READMES = ['README.md', 'README.en.md', 'README.ja.md']
 const MIN_NODE = '24.9.0'
-const HOST_RANGE = '>=0.3.0-alpha.1 <0.4.0-0'
+const HOST_RANGE = '^0.3.0-rc.4 || ^0.4.0-0'
 
 function json(value) { return JSON.stringify(value) }
 
@@ -51,7 +51,7 @@ export function checkProjectContract({ root = ROOT, overrides = {} } = {}) {
     if (!Array.isArray(manifest.dshTargets) || !manifest.dshTargets.includes(manifest.dshTarget)) {
       fail('dshTarget must be one of dshTargets')
     }
-    for (const old of ['0.2.3-alpha.3', '0.2.3-alpha.4', '0.4.0-0']) {
+    for (const old of ['0.2.3-alpha.3', '0.2.3-alpha.4', '0.3.0-rc.2', '0.3.0-rc.3', '0.5.0-0']) {
       if (semver.satisfies(old, hostRange)) fail(`engines.dsh ${hostRange} unexpectedly accepts ${old}`)
     }
   }
@@ -98,11 +98,16 @@ export function checkProjectContract({ root = ROOT, overrides = {} } = {}) {
   if (!versions.has('24.22.3')) fail('CI should exercise the reviewed Node 24.22.3 baseline')
 
   const compatibility = read('.github/workflows/compatibility.yml')
+  const compiledMatrix = ['0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1']
+    .every((host) => compatibility.includes(`'${host}'`))
   const offlineRunner = compatibility.split('\n').some((line) => /^\s*runs-on:/.test(line) && line.includes('self-hosted'))
   if (offlineRunner) fail('compatibility.yml release gate must stay on GitHub-hosted runners')
   if (compatibility.includes('fromJSON(github.event_name')) fail('compatibility.yml still conditionally routes jobs to self-hosted runners')
-  if (!compatibility.includes('check-host-fixture.mjs 0.3.0-rc.2')) {
-    fail('compatibility.yml api-contracts must verify the default fixture version (0.3.0-rc.2)')
+  if (!compatibility.includes('check-host-fixture.mjs 0.4.0-alpha.1')) {
+    fail('compatibility.yml api-contracts must verify the default fixture version (0.4.0-alpha.1)')
+  }
+  if (!compiledMatrix) {
+    fail('compatibility.yml must exercise the reviewed host samples 0.3.0-rc.4, 0.3.0-rc.5 and 0.4.0-alpha.1')
   }
 
   return {

@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 
 // Default to the newest reviewed sample; the matrix selects the other verified samples explicitly.
-const previewHost = '0.3.0-rc.2';
-const hostRange = '>=0.3.0-alpha.1 <0.4.0-0';
+const previewHost = '0.4.0-alpha.1';
+const hostRange = '^0.3.0-rc.4 || ^0.4.0-0';
 const supported = (v) => semver.satisfies(v, hostRange);
 const version = process.argv[2] || previewHost;
 if (!supported(version)) {
-  throw new Error('Unsupported host fixture: pass a 0.3.x host version (got ' + version + ').');
+  throw new Error('Unsupported host fixture: pass a supported 0.3.0-rc.4+ or 0.4.x host version (got ' + version + ').');
 }
 const toolRoot = 'registry';
 const root = fileURLToPath(new URL('../', import.meta.url));

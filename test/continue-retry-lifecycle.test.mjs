@@ -44,6 +44,12 @@ function agentOf(id, events = []) {
 const ended = (seq, turn, reason) => ({ seq, type: "turn/end", data: { turn, reason } });
 const interrupted = (seq, turn) => ended(seq, turn, { kind: "interrupted" });
 
+const failed = (agent, failure, extra = {}) => ({
+  agent, turn: 1, step: 1,
+  reason: { kind: "error", failure },
+  retryPolicy: undefined, signal: new AbortController().signal, ...extra,
+});
+
 test("an in-flight transient retry is invalidated by a newer session boundary", async () => {
   const events = [
     { seq: 2, type: "user/message", data: { role: "user", content: "new request" } },
@@ -56,9 +62,9 @@ test("an in-flight transient retry is invalidated by a newer session boundary", 
     const agent = agentOf("one");
     let release;
     try {
-      const pending = f.fire("agent/request-error", {
-        agent, turn: 1, step: 1, failure: { code: "TRANSPORT" },
-      }, () => new Promise(resolve => { release = resolve; }));
+      const pending = f.fire("agent/request-finish",
+        failed(agent, { code: "TRANSPORT" }),
+        () => new Promise(resolve => { release = resolve; }));
       f.fire("session/event", agent.session, event);
       release(undefined);
       assert.equal(await pending, undefined);
@@ -74,9 +80,9 @@ test("snapshot changes, Agent disposal, and replacement invalidate an awaited re
     const agent = agentOf("one");
     let release;
     try {
-      const pending = f.fire("agent/request-error", {
-        agent, turn: 1, step: 1, failure: { code: "TRANSPORT" },
-      }, () => new Promise(resolve => { release = resolve; }));
+      const pending = f.fire("agent/request-finish",
+        failed(agent, { code: "TRANSPORT" }),
+        () => new Promise(resolve => { release = resolve; }));
 
       if (change === "snapshot") {
         agent.session.events.push({ seq: 2, type: "turn/start", data: { turn: 2 } });
@@ -99,9 +105,9 @@ test("cancelling one session's awaited failure leaves another session's retry in
   const first = agentOf("one"), second = agentOf("two");
   const releases = [];
   try {
-    const invoke = agent => f.fire("agent/request-error", {
-      agent, turn: 1, step: 1, failure: { code: "TRANSPORT" },
-    }, () => new Promise(resolve => { releases.push(resolve); }));
+    const invoke = agent => f.fire("agent/request-finish",
+      failed(agent, { code: "TRANSPORT" }),
+      () => new Promise(resolve => { releases.push(resolve); }));
 
     const a = invoke(first);
     const b = invoke(second);

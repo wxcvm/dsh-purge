@@ -2,7 +2,7 @@
 
 ## 当前宿主兼容策略
 
-当前声明支持整条 `0.3.x` 线，`package.json#engines.dsh` 为 `>=0.3.0-alpha.1 <0.4.0-0`；验收样本为 `0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0-rc.2`，三个版本都进入托管 CI 矩阵，其中 alpha.1 与 rc.2 还运行夹具安装契约。`0.2.3-alpha.3` 及更早版本已退出声明范围；`0.3.0-alpha.2` 和 `0.4.0` 起不包含在声明范围内。0.3 使用 Native/PTC Registry（`dsh-tool-registry-native` / `dsh-tool-registry-ptc`），旧的 `dsh-tool-executor-*` 包已不再发布。官方宿主内置 Node 的要求与 Purge 独立运行的 `engines.node >=24.9.0` 分开；CI 固定用 Node `24.22.3`，由 `npm run check:contract` 对账。
+当前声明支持 `^0.3.0-rc.4 || ^0.4.0-0`：保留当前 0.3 稳定通道并支持 0.4 预览线。验收样本为 `0.3.0-rc.4` / `0.3.0-rc.5` / `0.4.0-alpha.1`，主适配目标是正在运行的 alpha.1；三个样本均进入托管 CI 矩阵，默认夹具为 alpha.1。`0.3.0-rc.2` 及更早预览版退出声明范围，`0.5.0` 起不包含在内。新版宿主使用 `agent/request-finish`（仅在失败结束原因下进入自动重试）、工作区 `environments.mainDirectory`（0.3 仍回退 `workspace.path`），并移除了 workflow/Ralph 与旧 `list-agents` 子路径；Purge 的红队预设按实际宿主能力装配。0.4 使用 Native/PTC Registry（`dsh-tool-registry-native` / `dsh-tool-registry-ptc`）。官方宿主内置 Node 的要求与 Purge 独立运行的 `engines.node >=24.9.0` 分开；CI 固定用 Node `24.22.3`，由 `npm run check:contract` 对账。
 
 安装前需定位实际宿主，Windows 独立更新器用 `-InstallRoot` 选定安装目录；手动补 profile 可用 `DSH_PURGE_HOST_ROOT` 指向同一目录。更早的宿主先升级 Harness；较新的未验证版本不会因为达到版本下限而被当作兼容。此检查不限制状态查看、卸载、导出和备份恢复。直接调用第三方包管理器时，Purge 的 postinstall 仅能控制自己的 profile 写入，不能撤销包管理器已执行的动作。
 

@@ -4,17 +4,17 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge-safe)</h1>
 
-**Host support:** Declared host support covers the whole `0.3.x` line (`>=0.3.0-alpha.1 <0.4.0-0`), verified on `0.3.0-alpha.1`, `0.3.0-rc.1` and `0.3.0-rc.2`. `0.2.3-alpha.3` and earlier are retired; `0.4.0` and later stay unverified until separately validated. **Runtime:** Node.js `>=24.9.0` (the red-team SQLite store uses built-in `node:sqlite`). RC5 release descriptions below are historical.
+**Host support:** Declared support covers `^0.3.0-rc.4 || ^0.4.0-0`, spanning the current 0.3 stable channel and the 0.4 preview line. Reviewed samples are `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`; the primary adaptation target is `0.4.0-alpha.1`. `0.3.0-rc.2` and earlier previews have left the support range, and `0.5.0` and later are outside it. **Runtime:** Node.js `>=24.9.0` (the red-team SQLite store uses built-in `node:sqlite`). RC5 release descriptions below are historical.
 
 <p align="center"><strong>Version 1.1.92-wxcvm.77</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
-  <em>Seven-layer red-team framework · DSH 0.3.x · Local-first, opt-in by default.</em>
+  <em>Seven-layer red-team framework · DSH 0.3.x / 0.4 · Local-first, opt-in by default.</em>
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="Apache-2.0"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.3.x-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.3.x%20%7C%200.4.x-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D24.9.0-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">

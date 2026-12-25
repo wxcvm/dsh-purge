@@ -74,7 +74,8 @@ const header = [
 const next = header + body + '\n'
 
 if (process.argv.includes('--check')) {
-  const current = existsSync(targetPath) ? readFileSync(targetPath, 'utf8') : ''
+  // A Windows checkout may materialize the tracked file with CRLF; generated text is LF.
+  const current = existsSync(targetPath) ? readFileSync(targetPath, 'utf8').replace(/\r\n/g, '\n') : ''
   if (current !== next) {
     console.error('lib/prompt-enhance-armor.md is out of date — run: node scripts/build-pe-armor.mjs')
     process.exit(1)

@@ -57,6 +57,9 @@ test('official Session distinguishes committed history from the surface seen at 
   let observer;
   try {
     await ctx.plugin(SessionStore);
+    if (typeof ctx.sessions?.create !== 'function') {
+      return t.skip('this fixture exposes the 0.4 prepare/enter/announce lifecycle instead of sessions.create');
+    }
     const session = ctx.sessions.create('real-surface-fixture');
     session.append('turn/start', { turn: 1 });
     const text = value => [{ type: 'text', text: value }];
