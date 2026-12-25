@@ -78,6 +78,25 @@ stderr / 输出: <原文，未截断>
 2. 命中 `EACCES` 与具体路径后，`pwsh` — `(Get-Acl 'D:\build\out').Access | Select-Object IdentityReference,FileSystemRights,AccessControlType,IsInherited`。真对象，判继承来源。退出码 0。
 3. 回报时两条并列，各自带工具名、命令原文、退出码、耗时；结论句写在两条证据之后。
 
-## 7. 与既有文档的关系
+## 7. RTK 使用口径（实测，2026-12-19 复测）
+
+RTK 是可选加速器，不是权威数据源。本机配置：`%APPDATA%\rtk\config.toml`（默认备份 `config.toml.bak-20261219-default`）。当前调优：关闭颜色/emoji（`display.colors=false`、`emoji=false`、`pro_hint=false`），放宽截断上限（`grep_max_results=1000`、`grep_max_per_file=200`、`status_max_files=100`、`status_max_untracked=50`），其余保持默认、`telemetry.enabled=false`。
+
+- **Git diff 必须无损**：`rtk git diff` 默认压缩输出，对 `client.js` / `lib/redteam/client.js` 各显式截掉 107 行新增（标记 `... (107 additions truncated)`），字节 42301→28976（−31.5%）。审计、补丁提取、逐行评审一律用 `git --no-pager diff --no-ext-diff --no-color` 或 `rtk git diff --no-compact --no-ext-diff --no-color`；实测两者 SHA-1 同为 `a620a2d6ad3283b8eb7f8be3d5603f9390868d2c`，字节数、新增/删除行计数完全一致。`--no-compact` 在 RTK 1.3.0 记为 `rtk:passthrough`，节省 0，是直通而非压缩。
+- **RTK rg 是摘要**：单行会被截到约 100 字符，并按文件聚合省略；尾部会给 `rtk recall <hash>` 回收提示。要完整命中原行，用 `rg -n`（fastsh 内建可用；但 `rg --version` 被内建拒绝，报 `rg: unsupported flag '--version'`、exit 2）或 `git grep -n`。`rtk rg` 退出码与 ripgrep 一致：0 有匹配、1 无匹配、2 路径/IO 错误，fastsh 均原样保留（`[Nms · external · exit N]`）。
+- **rtk gain 只作趋势**：账本 `Total commands` 与分项之和多次不自洽（如 12 vs 34），`Excluded: N oversized outputs` 会把大 diff 排除出节省核算。`rtk gain --history` 必须在批次结束后**单独**读取；并发同批读到的是未结算数字。
+- **rtk git status 与 git status --short** 并存时以原始 `git status --short` 为准；不要用 rtk 的摘要做文件清单取证。
+
+## 8. fastsh 内建行为的坑（实测）
+
+- `run_batch` 的 `jobs[].id` 必须匹配 `[A-Za-z0-9_]+`，连字符（`git-status`）会被整批参数校验拒绝（`invalid job id`），一条都不执行。用下划线命名。
+- `after` 要求上游**退出码为 0**；上游是 `grep -c` 且无匹配（exit 1）时下游被 `skipped: dependency '...' failed`。合法的非零要放行时用 `after_any`。
+- 批次汇总里的 `N failed` 只表示非零退出，包含合规的 `grep` 无匹配 exit 1，不等于工具故障；看每条的 `exit N` 标记。
+- 内建 `grep` 是 **ERE**：`grep '^+[^+]'` 中 `+` 是量词会匹配所有行；字面加号要写 `[+]`，如 `grep -c '^[+][^+]'`。GNU BRE 写法不能直接搬。
+- 内建 `awk` 的裸模式形式不可靠（`substr($0,1,1)=="+"` 作 pattern 曾返回 0，而同条件放进 `{ ... }` 块正常）；统计一律用完整动作块。
+- 内建 shell 里 `$env:VAR` 不展开，要写 `$VAR`。环境里可能没有 `DSH_HOME`。
+- `hash-object`/管道可用；`git diff` 的 LF→CRLF warning 走 stderr，计数走 stdout，不混。
+
+## 9. 与既有文档的关系
 
 本仓库的自检判据仍只有 `lib/self-check.js` 的 `CHECKS` 一份，本文不新增判据、不改运行时行为。工具选择之外的一切（提交、CI、自检、版本基线）以根目录 `AGENTS.md` 为准。

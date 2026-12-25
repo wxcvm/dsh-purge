@@ -367,3 +367,15 @@ $DSH_HOME/dsh-purge/prompt-enhance-history.jsonl 最近 200 条，超过即裁�
 ### 本次变更边界
 
 仅追加本设计勘误与拟议验收标准；没有更改技能正文、提示词、扫描器、调度器、授权检查、配置默认值、运行时行为或测试代码；未运行网络测试，未宣称验收通过。任何后续实现应单独记录文件差异、兼容性影响和实际测试结果。
+
+## 十一、扫描侧 CDN 守卫（2026-12-19 追加）
+
+上一版只改了「增强出来的任务书」；真正发流量的扫描器还不知道 CDN。这一版把判定落到资产与扫描入口：
+
+- **`lib/redteam/cdn-guard.js`**（新）：从响应头（`cf-ray` / `x-amz-cf-id` / `x-akamai-*` / `ali-swift-*` / `eagleid` / `x-cache-lookup` 等）、CNAME 后缀（Cloudflare / CloudFront / Akamai / Fastly / 阿里云 / 腾讯云 / 网宿 / 七牛 / 又拍 / Azure 等）、httpx JSON（`cdn_name` / `cdn_type` / `header` / `cname`）识别 CDN；`resolveCdnVerdict()` 给出扫描裁决：资产已标 `edge` 直接拒、已确权 `origin` 放行、否则对真实域名做一次 CNAME 查询（1.5s 超时，IP 字面量与 `.test/.example/.invalid/.localhost` 跳过）。
+- **资产字段**：`asset.cdn_role`（`edge` / `origin`）、`cdn_provider`、`cdn_evidence`；新库 DDL 自带，老库 `ensure` 迁移补列。`redteam_asset_add` 新增 `cdn_role` / `cdn_provider` / `cdn_evidence` 参数；`redteam_asset_query` 的紧凑输出带 `cdn_role` / `cdn_provider`；`redteam_asset_query` 支持按 `cdn_role` 过滤。
+- **自动标记**：`redteam_ingest` 的 httpx 解析与 `local-active-survey` 的 httpx 解析都用 `detectCdnHttpx()`，命中即把回包 IP 标为 `edge`。
+- **扫描守卫**：`runDiscoveryScan()` 在启动扫描器之前裁决，命中边缘节点且未传 `allowCdn` 时返回 `{ ok:false, status:'cdn-edge', cdn:{provider,evidence} }`，扫描器一次都不启动；`redteam_scan_run` 新增 `allow_cdn` 参数并把资产库判定（`store.cdnStatusForHost()`）传进去；`localActiveSurvey` 同样读取资产标记。成功运行的 manifest 记下 `cdn:{edge,provider,evidence,source,allow_cdn}`。
+- **队列与面板**：`activeTests()` 的待测队列与 `untested` 计数排除 `cdn_role=edge`；`testStats()` 单列 `cdn_edge`。作战台「正在测」卡片、资产列表行与详情显示「CDN 边缘 / CDN 源站」标记；资产列表支持 `cdn_role` 筛选。
+
+新增测试 `test/cdn-guard.test.mjs`（11 条）：识别（头 / CNAME / httpx）、裁决（CNAME / 资产标记 / IP 与保留 TLD 跳过 DNS）、扫描拒绝与 `allowCdn` 放行、httpx 入库标记、store 队列与统计、`redteam_scan_run` 返回 `cdn-edge`。

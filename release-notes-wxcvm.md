@@ -1,3 +1,17 @@
+# 1.1.92-wxcvm.79
+
+## 中文
+
+新增扫描侧 CDN 守卫与工具审计，避免把边缘节点误当成源站扫描。
+
+- 新模块 `lib/redteam/cdn-guard.js`：从响应头、CNAME 后缀与 httpx JSON 识别 CDN；`resolveCdnVerdict()` 对真实域名做 1.5s 超时的 CNAME 查询，IP 字面量与保留 TLD 直接跳过。
+- 资产新增 `cdn_role` / `cdn_provider` / `cdn_evidence`，老库自动补列；httpx 入库与本机主动测绘命中即标记边缘节点。
+- 扫描守卫：`runDiscoveryScan()` 在启动扫描器前裁决，边缘目标默认返回 `cdn-edge`、扫描器一次都不启动；`redteam_scan_run` 新增 `allow_cdn` 显式放行，成功运行的 manifest 保留 CDN 判定。
+- 待测队列、`untested` 计数与 `testStats()` 排除/单列 CDN 边缘；作战台资产行、详情和筛选显示 `cdn_role`。
+- 修复 0.4 `ReactLoopInbox.hasPending` getter 兼容：继续按钮与自动续跑现在读取 `nextTurn`/`nextStep` 队列，并忽略宿主 retry 占位，不再把空闲会话误判为忙。
+- 新增 `test/cdn-guard.test.mjs` 11 条；新增 `scripts/verify-tooling.mjs` 只读校验 RTK 配置与原始 diff 无损。
+- 文档补充扫描侧 CDN 守卫与 RTK / fastsh 使用口径。
+- 验证：本地全量单测 3401 项（3366 通过 / 0 失败 / 35 跳过），`npm run verify` 与打包安装冒烟通过。
 # 1.1.92-wxcvm.78
 
 ## 中文

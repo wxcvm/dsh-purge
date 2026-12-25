@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installContinueRetry, shouldAutoRetry, shouldAutoContinue } from '../lib/continue-retry.js';
+import { inboxBusy, installContinueRetry, shouldAutoRetry, shouldAutoContinue } from '../lib/continue-retry.js';
 
 test('request error classification recognizes HTTP statuses and provider aliases', () => {
   for (const status of [400, 401, 402, 403, 404, 405, 410, 413, 415, 422, 451]) {
@@ -169,4 +169,15 @@ test('disposal during downstream request-finish handling prevents a stale plugin
   assert.equal(await handler(payload, async () => { runtime.dispose(); return undefined; }), undefined);
   assert.equal(await handler(payload, async () => undefined), undefined);
   assert.equal(globalThis.__dshPurgeRetryPending, old);
+});
+
+test('0.4 inbox getter is honored and a retry-only placeholder is not busy', () => {
+  const user = { source: { kind: 'user' }, content: [{ type: 'text', text: '继续' }] };
+  const retry = { source: { kind: 'retry' }, content: [] };
+  assert.equal(inboxBusy({ inbox: { hasPending: true, nextTurn: [], nextStep: [] } }), false);
+  assert.equal(inboxBusy({ inbox: { hasPending: true, nextTurn: [user], nextStep: [] } }), true);
+  assert.equal(inboxBusy({ inbox: { hasPending: true, nextTurn: [retry], nextStep: [] } }), false);
+  assert.equal(inboxBusy({ inbox: { hasPending: false, nextTurn: [retry], nextStep: [] } }), false);
+  assert.equal(inboxBusy({ inbox: { hasPending: () => true } }), true);
+  assert.equal(inboxBusy({ inbox: { size: 2 } }), true);
 });
