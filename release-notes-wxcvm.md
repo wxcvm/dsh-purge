@@ -1,3 +1,14 @@
+# 1.1.92-wxcvm.81
+
+## 中文
+
+修复纠偏在 API / 传输错误后的误触发，并包含 `.80` 之后 master 上已推送的自砥协议与 `redteam_ideate` 功能。
+
+- 可见模式只记录“拒答意图”；回合若以 `error` 结束（如 Cloudflare 520/524），不再插入“思考流纠偏”，交给 autoRetry / 手动 Continue 处理。
+- 纠偏自己打断的回合（`refusal-aborted`）仍正常续跑；可见模式下未出现正文的 completed 回合保持单次 handoff。
+- 保留 `.80` 的修复：0.4 优先调用公开 `agent.cancel({ kind: 'user' }, { keepInbox: true })`，避免无 cause 的私有 abort 把回合卡在 running。
+- 回归：新增“网络错误回合不得触发拒答纠偏”用例；纠偏测试 22/22。
+- 验证：本地全量单测 3437 项（3402 通过 / 0 失败 / 35 跳过），`npm run verify`、`check:self` 通过；Release 工作流成功。
 # 1.1.92-wxcvm.80
 
 ## 中文

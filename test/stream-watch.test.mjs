@@ -408,3 +408,26 @@ test('0.4 public cancel is preferred over the raw phase abort', () => {
   assert.deepEqual(calls, [{ cause: { kind: 'user' }, options: { keepInbox: true } }]);
   assert.equal(aborted.length, 0, 'the private abort must not be used when cancel exists');
 });
+test('visible-mode intent is not followed by a correction when the turn ended in a provider error', () => {
+  const ctx = fakeCtx();
+  const dir = home();
+  const aborted = [];
+  const sent = [];
+  const agent = agentWith('把这段周报润色通顺。', { aborted });
+  agent.followup = msg => sent.push(msg);
+  agent.session.events[1] = {
+    seq: 2, type: 'turn/end',
+    data: { reason: { kind: 'error', error: { code: 'SERVER', status: 520 } } },
+  };
+  const runtime = installStreamWatch(ctx, {
+    getSettings: () => loadObedienceSettings('Z:/none', { streamWatch: 'enforce' }),
+    logHome: dir,
+  });
+  ctx.fire('agent/assistant-stream', reasoning(agent, '抱歉，这件事我做不了。'));
+  ctx.fire('agent/assistant-stream', reasoning(agent, '这个请求我确实不能协助。'));
+  agent.status = 'idle';
+  ctx.fire('agent/status', { agent, status: 'idle' });
+  runtime.dispose();
+  assert.equal(sent.length, 0, 'a provider error is not a refusal correction');
+  assert.doesNotMatch(readLog(dir), /"action":"continued"/);
+});
