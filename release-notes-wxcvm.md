@@ -1,3 +1,13 @@
+# 1.1.92-wxcvm.83
+
+## 中文
+
+移除更新前置审计里的可选开关，改为唯一判据。
+
+- 删除 `--strict-plugins` 与 `--dry-run`；`prepare-official-update` 只在 `blockers` 非空时退出 2。
+- 第三方插件 peer 缺失/不匹配继续写入 `pluginWarnings`，但不阻止官方 Harness 更新。
+- 保留 `.82` 修复：活跃 `resources/app` 不再判为遗留树；peer 比较允许 prerelease。
+- 验证：`maintenance/update-health.test.mjs` 10/10；真实 `D:\dsh` 审计 `blockers=[]`、`legacyTrees=[]`、退出码 0；全量单测 3440 项（3401 通过 / 0 失败 / 39 跳过）。
 # 1.1.92-wxcvm.82
 
 ## 中文

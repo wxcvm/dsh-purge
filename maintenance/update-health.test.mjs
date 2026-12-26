@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { auditUpdate } from './update-health.mjs';
@@ -187,4 +189,16 @@ test('alpha host versions satisfy stable plugin peer ranges', (t) => {
   const r = auditUpdate(f.options);
   assert.equal(r.plugins[0].status, 'ranges-match');
   assert.deepEqual(r.plugins[0].mismatches, []);
+});
+test('preflight exits 0 when only third-party plugin warnings remain', (t) => {
+  const f = fixture(t);
+  const script = fileURLToPath(new URL('../scripts/prepare-official-update.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [script,
+    '--install-root', f.options.installRoot,
+    '--profile-root', f.options.profileRoot,
+  ], { encoding: 'utf8', windowsHide: true });
+  assert.equal(run.status, 0, run.stderr);
+  const report = JSON.parse(run.stdout);
+  assert.deepEqual(report.blockers, []);
+  assert.ok(report.pluginWarnings.length > 0, 'fixture must carry a plugin warning');
 });

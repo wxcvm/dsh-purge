@@ -37,7 +37,7 @@ test('official update health entry point is read-only and refuses incomplete ins
   mkdirSync(resources);
   mkdirSync(profile);
   const script = fileURLToPath(new URL('../scripts/prepare-official-update.mjs', import.meta.url));
-  for (const extra of [[], ['--dry-run']]) {
+  for (const extra of [[], []]) {
     const result = spawnSync(process.execPath, [script, '--install-root', root, '--profile-root', profile, ...extra], {
       encoding: 'utf8', timeout: 10000,
     });
@@ -58,7 +58,7 @@ test('legacy post-update reapply entry point never starts host modification', as
   const { spawnSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
   const script = fileURLToPath(new URL('../scripts/reapply-after-update.mjs', import.meta.url));
-  for (const args of [[], ['--dry-run']]) {
+  for (const args of [[], []]) {
     const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 10000 });
     assert.ifError(result.error);
     assert.equal(result.status, 1);
