@@ -6,7 +6,7 @@
 
 **Host support:** Declared support covers `^0.3.0-rc.4 || ^0.4.0-0`, spanning the current 0.3 stable channel and the 0.4 preview line. Reviewed samples are `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`; the primary adaptation target is `0.4.0-alpha.1`. `0.3.0-rc.2` and earlier previews have left the support range, and `0.5.0` and later are outside it. **Runtime:** Node.js `>=24.9.0` (the red-team SQLite store uses built-in `node:sqlite`). RC5 release descriptions below are historical.
 
-<p align="center"><strong>Version 1.1.92-wxcvm.81</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.82</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>Seven-layer red-team framework · DSH 0.3.x / 0.4 · Local-first, opt-in by default.</em>

@@ -53,7 +53,9 @@ function inspectRuntime(resources) {
 }
 
 function inspectLegacyTrees(resources) {
-  return readdirSync(resources).sort().filter((name) => /^app(?:$|\.dshpurge-(?:prev|failed)(?:-|$))/iu.test(name)).map((name) => {
+  // `resources/app` is the live unpacked overlay, not a stale tree. Only the
+  // plugin's explicit prev/failed copies are leftovers that block a clean update.
+  return readdirSync(resources).sort().filter((name) => /^app\.dshpurge-(?:prev|failed)(?:-|$)/iu.test(name)).map((name) => {
     const entry = stat(join(resources, name));
     return { name, directoryLink: entry?.isSymbolicLink() === true,
       runtimeLink: entry?.isDirectory() === true && stat(join(resources, name, 'runtime'))?.isSymbolicLink() === true };
@@ -91,7 +93,7 @@ function inspectPlugins(profileRoot, archive, desktopVersion) {
       if (version(expected)) pins.push(record);
       else ranges.push(record);
       // In particular, a stable range must not silently admit an alpha peer.
-      if (!semver.satisfies(actual, expected)) mismatches.push(record);
+      if (!semver.satisfies(actual, expected, { includePrerelease: true })) mismatches.push(record);
     }
     const targets = [...new Set([manifest.dshTarget,
       ...(Array.isArray(manifest.dshTargets) ? manifest.dshTargets : [])].map(version).filter(Boolean))];

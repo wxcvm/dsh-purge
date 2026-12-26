@@ -1,3 +1,14 @@
+# 1.1.92-wxcvm.82
+
+## 中文
+
+修复 Harness 官方更新的前置审计假阻断，不修改、不删除任何 Harness 安装文件。
+
+- 当前 `resources/app` 是 Purge 的活跃解包层，不再被当成 `app.dshpurge-prev/failed` 遗留树；只有明确的 prev/failed 副本才会触发 `nonstandard-install-layout`。
+- 插件 peer 比较允许 prerelease：0.4 alpha 宿主不再把 `>=0.3.0-rc.4`、`^4.0.1` 等正常范围误报成 `peer-mismatch`。
+- `prepare-official-update` 默认只在致命 blockers（运行时缺失/版本不匹配/非标准布局）时退出 2；第三方插件 peer 只作为 warning，CI 可加 `--strict-plugins` 恢复严格退出。
+- 验证：`maintenance/update-health.test.mjs` 9/9；对真实 `D:\dsh` 审计 `blockers=[]`、`pluginWarnings=[]`、`legacyTrees=[]`、退出码 0；全量单测 3439 项（3404 通过 / 0 失败 / 35 跳过）。
+- 仍不自动运行安装器、不重启、不覆盖 `app.asar` 或 `resources/app`；更新交接继续交给官方安装器/已验证脚本。
 # 1.1.92-wxcvm.81
 
 ## 中文

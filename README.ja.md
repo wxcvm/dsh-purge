@@ -6,7 +6,7 @@
 
 **ホスト対応：** 対応宣言は `^0.3.0-rc.4 || ^0.4.0-0` で、現行の 0.3 安定系と 0.4 プレビュー系を含みます。検証対象は `0.3.0-rc.4` / `0.3.0-rc.5` / `0.4.0-alpha.1`、主な適応先は `0.4.0-alpha.1` です。`0.3.0-rc.2` 以前のプレビューは対応範囲外、`0.5.0` 以降は未検証です。**実行環境：** Node.js `>=24.9.0`（レッドチームの SQLite ストアは組み込みの `node:sqlite` を使用します）。以下の RC5 に関するリリース記述は過去の記録です。
 
-<p align="center"><strong>バージョン 1.1.92-wxcvm.81</strong> &middot; 上流 dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>バージョン 1.1.92-wxcvm.82</strong> &middot; 上流 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>7 層レッドチームフレームワーク · DSH 0.3.x / 0.4 · 既定はローカル優先・必要時のみ有効化。</em>

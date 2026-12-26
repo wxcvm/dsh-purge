@@ -137,7 +137,8 @@ test('alpha target checks its own runtime, exact target identity and published p
   let result = auditUpdate(args);
   assert.deepEqual(result.blockers, ['target-runtime-incompatible']);
   assert.equal(result.targetRuntime.nodeStatus, 'incompatible');
-  assert.equal(result.pluginWarnings[0].status, 'peer-mismatch');
+  assert.equal(result.plugins[0].status, 'ranges-match');
+  assert.deepEqual(result.pluginWarnings, []);
   writeRuntime(f.file, runtime, '24.22.3');
   f.file(f.pluginManifest, { ...manifest, peerDependencies: { [peerRange]: '^4.0.1 || =4.2.0-alpha.1' } });
   result = auditUpdate(args);
@@ -167,4 +168,23 @@ test('preview rejects mismatched embedded host versions and leaves an unreadable
   assert.deepEqual(r.blockers, ['target-host-version-mismatch']);
   assert.equal(r.pluginWarnings[0].status, 'unverified');
   assert.deepEqual(r.pluginWarnings[0].unchecked, [unknownPeer]);
+});
+
+test('the live resources/app overlay is not a legacy tree and does not block update preflight', (t) => {
+  const f = fixture(t);
+  mkdirSync(join(f.resources, 'app'), { recursive: true });
+  const r = auditUpdate(f.options);
+  assert.deepEqual(r.legacyTrees, []);
+  assert.deepEqual(r.blockers, []);
+});
+
+test('alpha host versions satisfy stable plugin peer ranges', (t) => {
+  const f = fixture(t, { installed: '0.4.0-alpha.1' });
+  writeFileSync(f.pluginManifest, JSON.stringify({
+    name: codex, version: '0.4.0',
+    peerDependencies: { '@deepseek-ai/dsh': '>=0.3.0-rc.4' },
+  }));
+  const r = auditUpdate(f.options);
+  assert.equal(r.plugins[0].status, 'ranges-match');
+  assert.deepEqual(r.plugins[0].mismatches, []);
 });

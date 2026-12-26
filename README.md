@@ -6,7 +6,7 @@
 
 **宿主支持：** 声明支持范围为 `^0.3.0-rc.4 || ^0.4.0-0`，覆盖当前 0.3 稳定通道与 0.4 预览线；验收样本为 `0.3.0-rc.4` / `0.3.0-rc.5` / `0.4.0-alpha.1`，主适配目标是 `0.4.0-alpha.1`。`0.3.0-rc.2` 及更早的预览版已退出支持范围，`0.5.0` 起不在声明范围内。**运行环境：** Node.js `>=24.9.0`（红队 SQLite 事实库使用内建 `node:sqlite`）。下文 RC5 相关发行记录仅供历史参考。
 
-<p align="center"><strong>Version 1.1.92-wxcvm.81</strong> · 基于上游 dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.82</strong> · 基于上游 dsh-purge-safe <strong>2.0.5</strong></p>
 
 <p align="center">
   <em>七层红队能力框架 · DSH 0.3.x / 0.4 · 默认本机、按需启用。</em>

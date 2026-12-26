@@ -9,7 +9,7 @@ try {
     'install-root': { type: 'string' }, 'profile-root': { type: 'string' },
     'target-archive': { type: 'string' }, 'target-install-root': { type: 'string' },
     'expect-version': { type: 'string' }, 'expect-target-version': { type: 'string' },
-    'dry-run': { type: 'boolean' },
+    'strict-plugins': { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   } });
   const result = auditUpdate({
     installRoot: values['install-root'] ?? 'D:/dsh',
@@ -18,7 +18,9 @@ try {
     expectedVersion: values['expect-version'], expectedTargetVersion: values['expect-target-version'],
   });
   console.log(JSON.stringify(result, null, 2));
-  if (result.blockers.length || result.pluginWarnings.length) process.exitCode = 2;
+  // Third-party peer warnings do not make the official Desktop update unsafe.
+  // Block only on layout/runtime/version blockers; CI can opt into strict plugins.
+  if (result.blockers.length || (values['strict-plugins'] && result.pluginWarnings.length)) process.exitCode = 2;
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
