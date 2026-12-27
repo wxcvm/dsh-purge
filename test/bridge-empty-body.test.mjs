@@ -73,7 +73,7 @@ test('没有 text() 的替身退回 json()，异常仍翻成人话', async () =>
   assert.deepEqual((await readBridgeReply(withJson)).data, { ok: true })
 })
 
-test('三处 fetch 共用同一组读取器，不再各写一份', () => {
+test('桥接读取器集中管理，不再各写一份', () => {
   const source = read(drill)
   assert.match(source, /const res = await fetch\('\/redteam\/api'/)
   assert.match(source, /return readBridgeReply\(res\)/, '桥接必须走共享读取器')
@@ -81,12 +81,6 @@ test('三处 fetch 共用同一组读取器，不再各写一份', () => {
   /* json() 只允许出现在 text === null 的替身分支里，不能当主路径。 */
   assert.ok(readerBody.indexOf("if (text === null)") < readerBody.indexOf('await res.json()'), 'json() 必须在判空之后且仅在替身分支')
   assert.match(readerBody, /const text = await readBridgeText\(res\)/, '桥接必须走共享读取器')
-  const sarif = source.slice(source.indexOf("'/dsh-purge/artex/report-preview'"), source.indexOf("'/dsh-purge/artex/report-preview'") + 900)
-  assert.match(sarif, /await readBridgeText\(response\)/)
-  assert.match(sarif, /emptyReplyHint\(response\.status\)/)
-  const status = source.slice(source.indexOf("fetch('/dsh-purge/artex', { method: 'GET' })"), source.indexOf("fetch('/dsh-purge/artex', { method: 'GET' })") + 700)
-  assert.match(status, /await readBridgeText\(res\)/)
-  assert.match(status, /emptyReplyHint\(res\.status\)/)
 })
 
 test('项目列表失败时给出可操作的原因，不只给浏览器原话', () => {

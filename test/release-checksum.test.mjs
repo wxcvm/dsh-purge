@@ -20,9 +20,8 @@ test('fork permits manual master dispatch or a version-matched release branch pi
   assert.doesNotMatch(workflow, /startsWith\(github\.event\.head_commit\.message/)
 })
 
-test('fork release archive and installed profile require the same ARTEX knowledge and environment modules', () => {
+test('fork release archive and installed profile require the same runtime and environment modules', () => {
   for (const file of [
-    'lib/artex-knowledge.js',
     'lib/redteam/tools.js',
     'lib/redteam/task-context.js',
     'lib/redteam/adapters/wsl.js',

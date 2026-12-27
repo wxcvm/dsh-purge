@@ -8,8 +8,9 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 test('unified library has one top-level entry and keeps legacy skills routing', () => {
   for (const path of ['lib/redteam/client.js', 'client.js']) {
     const source = read(path)
-    assert.match(source, /\['knowledge-center', '知识库'\], \['skills', '技能库'\]/)
-    assert.match(source, /\['artifacts', '凭据与文件'\]/, '资源中心必须有凭据与文件')
+    assert.match(source, /id: 'knowledge-center', title: '知识库'/)
+    assert.match(source, /id: 'skills', title: '技能库'/, '技能库是真实入口')
+    assert.match(source, /id: 'artifacts', title: '凭据与文件'/, '资源中心必须有凭据与文件')
     assert.match(source, /st\.tab === 'knowledge-center'[^\n]*st\.tab === 'skills'\) body = h\(LibraryTab,/, '知识库与技能库都要进 LibraryTab')
     assert.match(source, /initialView: st\.tab === 'skills' \? 'skills' : 'search'/)
     assert.match(source, /const activeTab = activeWorkbenchTab\(st\.tab\)/)

@@ -15,12 +15,11 @@ test('unified results preserve source identity and isolate absent or broken sour
       skills: () => [{ source: 'redteam', key: 'redteam:sqlite', name: 'sqlite', title: 'SQLite docs',
         sourceMeta: { repository: 'CallMeGuLab/dsh-purge-safe', revision: 'd0a9abda', version: 'v2.0.1', license: 'Apache-2.0', adoption: 'adapted' } }],
       readSkill: () => ({ content: 'reference', truncated: false }),
-      artexStatus: () => { throw Error('database unavailable') },
     }
     const call = (op, args) => unifiedKnowledgeRequest(root, { op, ...args }, options)
     const r = call('knowledgeUnifiedSearch', { query: 'sqlite' })
-    assert.equal(r.groups.length, 6)
-    assert.deepEqual(r.groups.map(g => g.source), ['bundled','personal','cve','redteam','aboutsecurity','artex'])
+    assert.equal(r.groups.length, 5)
+    assert.deepEqual(r.groups.map(g => g.source), ['bundled','personal','cve','redteam','aboutsecurity'])
     r.groups.shift() // existing source-specific assertions below
     assert.equal(r.groups[0].items[0].id, String(doc.id))
     assert.equal(r.groups[1].items[0].verified, false)
@@ -28,7 +27,6 @@ test('unified results preserve source identity and isolate absent or broken sour
     assert.equal(r.groups[2].items[0].source_meta.repository, 'CallMeGuLab/dsh-purge-safe')
     assert.equal(r.groups[2].items[0].source_meta.license, 'Apache-2.0')
     assert.equal(r.groups[3].available, false)
-    assert.match(r.groups[4].error, /database unavailable/)
     assert.equal(call('knowledgeUnifiedSearch', { query: 'sqlite', source: 'cve' }).groups.length, 1)
     assert.equal(call('knowledgeUnifiedGet', { source: 'personal', id: String(doc.id) }).item.body, 'local text')
     assert.match(call('knowledgeUnifiedGet', { source: 'cve', id: '0' }).item.body, /索引候选/)
@@ -39,58 +37,20 @@ test('unified results preserve source identity and isolate absent or broken sour
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('ARTEX uses the existing adapter, keeps unknown totals and opens by source ID', () => {
-  const root = mkdtempSync(join(tmpdir(), 'purge-unified-'))
-  try {
-    const opts = { artexStatus: () => ({ available: true }),
-      artexSearch: ({ query, limit }) => { assert.equal(query, 'doc'); assert.equal(limit, 20); return { items: [{ id: 7, title: 'doc', category: 'test' }], degraded: true } },
-      artexGet: ({ id }) => { assert.equal(id, 7); return { item: { id, title: 'doc', content: 'text' } } } }
-    const r = unifiedKnowledgeRequest(root, { op: 'knowledgeUnifiedSearch', source: 'artex', query: 'doc' }, opts)
-    assert.equal(r.groups[0].total, null)
-    assert.equal(r.groups[0].items[0].id, '7')
-    assert.equal(unifiedKnowledgeRequest(root, { op: 'knowledgeUnifiedGet', source: 'artex', id: '7' }, opts).item.body, 'text')
-  } finally { rmSync(root, { recursive: true, force: true }) }
-})
-
-test('unified search distinguishes missing, empty and unavailable ARTEX without searching unusable sources', () => {
-  const root = mkdtempSync(join(tmpdir(), 'purge-unified-status-'))
-  try {
-    const doc = knowledgeRequest(root, { op: 'knowledgeSave', title: 'Reference notes', body: 'local text' }).item
-    for (const [status, expected] of [
-      [{ ok: true, available: false, state: 'missing', note: '未找到 knowledge.db' }, { available: false, total: null, note: '未找到 knowledge.db' }],
-      [{ ok: true, available: true, state: 'empty', count: 0 }, { available: true, total: 0, note: 'ARTEX 知识库为空' }],
-      [{ ok: false, available: false, state: 'unavailable', error: '无法读取知识库' }, { available: false, total: null, error: '无法读取知识库' }],
-    ]) {
-      const opts = { sources: ['personal', 'artex'], artexStatus: () => status,
-        artexSearch: () => { throw Error('unexpected query') } }
-      const result = unifiedKnowledgeRequest(root, { op: 'knowledgeUnifiedSearch', query: 'reference' }, opts)
-      assert.equal(result.groups[0].items[0].id, String(doc.id))
-      const group = result.groups[1]
-      assert.equal(group.available, expected.available)
-      assert.equal(group.total, expected.total)
-      assert.deepEqual(group.items, [])
-      assert.equal(group.error, expected.error)
-      if (expected.note) assert.equal(group.note, expected.note)
-    }
-  } finally { rmSync(root, { recursive: true, force: true }) }
-})
-
 test('federated search reads the skill catalog once and reports bounded result coverage', () => {
   const root = mkdtempSync(join(tmpdir(), 'purge-unified-coverage-'))
   try {
     let reads = 0
-    const options = { sources: ['personal', 'redteam', 'aboutsecurity', 'artex'],
+    const options = { sources: ['personal', 'redteam', 'aboutsecurity'],
       skills: () => { reads++; return Array.from({ length: 25 }, (_, i) => ({
         source: 'redteam', key: 'redteam:' + i, title: 'reference ' + i,
       })).concat([{ source: 'aboutsecurity', key: 'aboutsecurity:a', title: 'reference A' }]) },
-      artexStatus: () => ({ available: true }),
-      artexSearch: () => ({ items: [{ id: 1, title: 'reference' }], degraded: true }),
     }
     for (let i = 0; i < 23; i++) knowledgeRequest(root, { op: 'knowledgeSave', title: 'reference ' + i, body: 'body' })
     const result = unifiedKnowledgeRequest(root, { op: 'knowledgeUnifiedSearch', query: 'reference' }, options)
     assert.equal(reads, 1)
     assert.deepEqual(result.groups.map(g => [g.total, g.returned, g.hasMore]), [
-      [23, 20, true], [25, 20, true], [1, 1, false], [null, 1, null],
+      [23, 20, true], [25, 20, true], [1, 1, false],
     ])
     assert.equal(result.groups[0].items.some(x => Object.hasOwn(x, 'body')), false)
     const personal2 = unifiedKnowledgeRequest(root, {

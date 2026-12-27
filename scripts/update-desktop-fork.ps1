@@ -65,7 +65,7 @@ if (Test-Path -LiteralPath $pluginManifest -PathType Leaf) {
 }
 # Share package payload validation across read-only and transactional install.
 function Assert-PluginPayload {
-  $required = @('client.js','lib\redteam\ui.js','lib\redteam\client.js','lib\redteam\tools.js','lib\redteam\task-context.js','lib\artex-knowledge.js','lib\redteam\adapters\wsl.js','lib\redteam\adapters\ssh-kali.js')
+  $required = @('client.js','lib\redteam\ui.js','lib\redteam\client.js','lib\redteam\tools.js','lib\redteam\task-context.js','lib\redteam\adapters\wsl.js','lib\redteam\adapters\ssh-kali.js')
   $package = Get-Content -LiteralPath $pluginManifest -Raw | ConvertFrom-Json
   if ((Test-Path -LiteralPath (Join-Path $plugin 'lib\redteam\vps-admin-config.js') -PathType Leaf) -or
       (Test-Path -LiteralPath (Join-Path $plugin 'lib\redteam\vps-admin-probe.js') -PathType Leaf)) {

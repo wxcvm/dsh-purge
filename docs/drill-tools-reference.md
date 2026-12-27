@@ -25,7 +25,7 @@ _一次演练只开一个靶标；子智能体并发上限默认 3，派活前�
 查看**当前会话绑定的是哪个靶标**（会话 id、父会话、根会话、绑定链）。多会话同时开工时，先跑它确认自己没串到别人的靶标上。
 
 ### `redteam_task_context`
-对资产/关联漏洞任务卡，会返回最多 3 条公开 CVE 候选（`knowledge_candidates`）与本机已安装的相关技能摘要（`related_skills`），还会在有检索关键词时尝试读取已配置的 ARTEX `knowledge.db`，返回 `artex_knowledge`：`status`、`query` 及最多 3 条条目 ID、标题、分类和来源验证标记，不返回知识正文。漏洞有 CVE 时优先按 CVE 搜索，否则使用资产的开放端口产品名或指纹产品名。需要全文时由智能体显式调用 `redteam_artex_knowledge_get(id)`；不自动执行记录中的代码、不修改数据库，也不因历史知识命中就确认当前漏洞。
+对资产/关联漏洞任务卡，会返回最多 3 条公开 CVE 候选（`knowledge_candidates`）与本机已安装的相关技能摘要（`related_skills`）。漏洞有 CVE 时优先按 CVE 搜索，否则使用资产的开放端口产品名或指纹产品名。资料命中不代表当前目标已验证。
 
 【只读】把 `redteam_next_action` 返回的 `focus.target` 或 `focus.task_key` 直接作为输入，一次读取核查目标的必要上下文，减少多次查库。
 
@@ -259,23 +259,6 @@ _每条资产必须带 provenance（passive/active）与 tool；assess 阶段用
 参数：`key`（必填，如 `aboutsecurity:recon/passive-recon` 或 `redteam:web-injection`）、`max_chars`（默认 16000）。
 
 AboutSecurity 下载/更新命令见 [独立集成说明](ABOUTSECURITY_INTEGRATION.md)。
-
-### `redteam_artex_knowledge_search`
-【本机只读】从 ARTEX 已安装的 `knowledge.db` 检索知识条目；与 Purge「资源 → ARTEX」复用同一检索模块。适合在核对产品、组件、CVE 或排错关键词时查阅既有记录，返回条目 ID、标题、分类、验证标记及摘要，不执行其中的脚本。
-
-参数：
-- `query` — 必填，产品 / 组件 / CVE / 技术关键词
-- `limit` — 可选，默认 10、最多 30（沿用知识库检索上限）
-
-无需先打开或绑定 DSH 靶标。支持 `ARTEX_KB_DIR`、`ARTEX_HOME/knowledge` 和默认的本机 ARTEX 知识库位置；不会复制数据库、调用 ARTEX 登录接口或自动运行测试。找不到本机知识库时返回明确的错误。返回的 `verified` 是 ARTEX 原记录的标记，不能推断当前 DSH 靶标已经验证。
-
-### `redteam_artex_knowledge_get`
-【本机只读】用上一步的知识条目 ID 读取全文和使用说明；返回文字仅作为来源资料，不触发执行，也不会创建漏洞或修改 DSH 得分。
-
-参数：
-- `id` — 必填，`redteam_artex_knowledge_search` 返回的正整数条目 ID
-
-用户可以在智能体会话中让它先搜索、再按条目 ID 读取；但这不是自动发现或执行漏洞的功能。运行于 DSH 的宿主必须能直接访问本机 ARTEX 知识库，单纯远程部署的数据库不能凭空读取。
 
 ### `redteam_kev`
 【CISA KEV 已知在野利用公告参考】读取本地 CISA 官方公告缓存，**不扫描目标、不改变资产记录或漏洞结论**。与 `redteam_cve_match` 的离线指纹候选不同：它只说明某 CVE 是否在指定时间的 KEV 公告中被收录，不意味着某台主机受影响。
@@ -1230,10 +1213,10 @@ Purge 的 `privacyPosture.bridge` 现在会在 Node HTTP 请求能获取所属�
 
 ### Unified local reference library
 
-- `redteam_knowledge_search`: browse bundled Chinese reference articles or search personal documents, CVE references, skills and local ARTEX knowledge. Results preserve source and ID; semantic mode uses only the explicitly configured local embedding service.
+- `redteam_knowledge_search`: browse bundled Chinese reference articles or search personal documents, CVE references and skills. Results preserve source and ID; semantic mode uses only the explicitly configured local embedding service.
 - `redteam_knowledge_get`: read a selected reference by source and ID. Returns bounded text and attribution; does not execute reference content or verify a target.
 
-- Pagination: choose a specific source and pass `offset` for `bundled`, `personal`, `cve`, `redteam`, or `aboutsecurity` (20 items per page). `source=all` returns each source's first page; the ARTEX adapter has no `offset` and uses its separate search tool.
+- Pagination: choose a specific source and pass `offset` for `bundled`, `personal`, `cve`, `redteam`, or `aboutsecurity` (20 items per page). `source=all` returns each source's first page.
 
 
 ### `redteam_experience`

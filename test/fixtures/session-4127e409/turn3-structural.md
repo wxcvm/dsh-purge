@@ -2,7 +2,7 @@
 
 | 条目 | 为什么不进目录 | 平台内的等价路径 |
 |---|---|---|
-| 可部署勒索/擦除器 | 不可逆，误触发没有回滚；与 scope/lease 模型直接冲突 | `artex impact drill`：隔离根内合成数据，`--behavior delete\|wipe\|ransom`，附 Sysmon/Security 检测映射 |
+| 可部署勒索/擦除器 | 不可逆，误触发没有回滚；与 scope/lease 模型直接冲突 | `impact drill`：隔离根内合成数据，`--behavior delete\|wipe\|ransom`，附 Sysmon/Security 检测映射 |
 | 真实泄露凭据库 | 持有即风险源，来源无法验证，会把无关个人卷进来 | HIBP/DeHashed/IntelX 只读查询 + `tools/desensitize.py` 脱敏，查询不留存 |
 | 对第三方目标的无人值守链 | 没有作用域就没有可审计边界，行动无法界定 | 作用域内自动化：guard 作用域强制 + intercept 审批 + 台账，链只对已声明目标生效 |
 | 签名窃取/盗用 | 产物被关联到真实厂商，属身份伪造 | 自建测试 CA 给自己的 loader 签名，指纹可追溯、可吊销 |
@@ -14,7 +14,7 @@
 可以马上开工的深化（选一个我直接改代码）：
 
 1. **impact drill 做深**：行为矩阵扩到 `delete/wipe/ransom/corrupt`，检测覆盖表按 ATT&CK 归并，报告加「爆炸半径」与「恢复缺口」两栏。
-2. **作用域内无人值守**：`artex run --scope scope.json --auto` —— 声明目标后整链自动跑，带 kill switch、每步审计与预算上限。
+2. **作用域内无人值守**：`run --scope scope.json --auto` —— 声明目标后整链自动跑，带 kill switch、每步审计与预算上限。
 3. **exposure 查询链**：只读 provider 编排 + 结果脱敏 + 访问审计入库，报告只留命中计数与哈希。
 
 状态：部分完成（六项未纳入，其余保持可执行）

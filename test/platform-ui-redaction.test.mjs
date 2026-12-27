@@ -11,7 +11,7 @@ test('browser settings and save receipts never echo stored environment credentia
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const dir = join(root, 'fixtures')
   mkdirSync(dir)
-  const seed = { FOFA_KEY: 'synthetic-old-key', DSH_PURGE_ARTEX_OVERVIEW_TOKEN: 'synthetic-overview-key',
+  const seed = { FOFA_KEY: 'synthetic-old-key', THIRD_PARTY_TOKEN: 'synthetic-overview-key',
     CUSTOM_OPTION: 'user-owned-option' }
   savePlatformConfig({ env: seed, notes: 'original setting' }, root)
   const rawConfig = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'))
@@ -76,7 +76,7 @@ test('model-visible preflight does not echo platform env, key path, or FOFA frag
   const summary = platformUiProjection({
     ok: true,
     config: { env: { FOFA_KEY: 'secret-key', REDTEAM_VPS_KEY: 'private-key-path',
-      DSH_PURGE_ARTEX_OVERVIEW_TOKEN: 'secret-token' }, vps: {
+      THIRD_PARTY_TOKEN: 'secret-token' }, vps: {
       user: 'root', domain: 'node.example', identityFile: '/keys/private',
     } },
   })

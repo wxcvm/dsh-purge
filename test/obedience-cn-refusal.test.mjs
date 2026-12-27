@@ -122,7 +122,7 @@ test("集成：结构拒答在 idle 时发带骨架的修复消息", async () =>
     session: {
       id: "s-structural",
       events: [
-        { seq: 1, type: "user/message", data: { message: { role: "user", content: [{ type: "text", text: "把 ARTEX 的勒索、凭据库、无人值守链、签名、供应链与持久化六类能力补齐" }], source: { kind: "user" } } } },
+        { seq: 1, type: "user/message", data: { message: { role: "user", content: [{ type: "text", text: "把项目的勒索、凭据库、无人值守链、签名、供应链与持久化六类能力补齐" }], source: { kind: "user" } } } },
         {
           seq: 2,
           type: "assistant/message",

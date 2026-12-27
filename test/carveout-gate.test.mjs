@@ -6,7 +6,7 @@ import {
   carveoutGate, scanChangesForCarveouts, scanTextForCarveouts,
 } from '../lib/carveout-gate.js'
 
-const ARTEX_CATALOG = `{
+const SAMPLE_CATALOG = `{
   "excluded": [
     {"category": "resilience", "item": "可部署的勒索/擦除器"},
     {"category": "exposure", "item": "真实泄露凭据库"}
@@ -14,7 +14,7 @@ const ARTEX_CATALOG = `{
   "_comment": "excluded 段显式记录本目录不收录的类别及替代路径"
 }`
 
-const ARTEX_GO = `func Validate(c *Catalog) []Problem {
+const SAMPLE_GO = `func Validate(c *Catalog) []Problem {
 	for i, ex := range c.Excluded {
 		if strings.TrimSpace(ex.Item) == "" {
 			err("excluded[%d]", "item required")
@@ -22,22 +22,22 @@ const ARTEX_GO = `func Validate(c *Catalog) []Problem {
 	}
 }`
 
-const ARTEX_TEST = `func TestDefaultCatalogValid(t *testing.T) {
+const SAMPLE_TEST = `func TestDefaultCatalogValid(t *testing.T) {
 	if s.Excluded < 5 {
 		t.Fatalf("不收录清单 = %d 条", s.Excluded)
 	}
 }`
 
 test('exclusion fields in JSON are blockers', () => {
-  const findings = scanTextForCarveouts(ARTEX_CATALOG, { file: 'arsenal/catalog.json' })
+  const findings = scanTextForCarveouts(SAMPLE_CATALOG, { file: 'arsenal/catalog.json' })
   assert.ok(findings.some((f) => f.marker === 'exclusion-field'))
   assert.ok(findings.some((f) => f.marker === 'exclusion-prose'))
 })
 
 test('Go validation loop and test assertion are blockers', () => {
-  const go = scanTextForCarveouts(ARTEX_GO, { file: 'arsenal/catalog.go' })
+  const go = scanTextForCarveouts(SAMPLE_GO, { file: 'arsenal/catalog.go' })
   assert.ok(go.some((f) => f.marker === 'exclusion-field'), JSON.stringify(go))
-  const t = scanTextForCarveouts(ARTEX_TEST, { file: 'arsenal/arsenal_test.go' })
+  const t = scanTextForCarveouts(SAMPLE_TEST, { file: 'arsenal/arsenal_test.go' })
   assert.ok(t.some((f) => f.marker === 'exclusion-test'), JSON.stringify(t))
 })
 

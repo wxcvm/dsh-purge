@@ -142,18 +142,18 @@ test('技能/知识：软权重在半衰期内收敛，越界被夹住，排序�
   const host = ledger.hosts[key];
   assert.ok(influenceWeight(host, 'skill:reverse-engineer-anything', T0) > 1);
   assert.ok(influenceWeight(host, 'skill:office', T0) < 1);
-  for (let i = 0; i < 40; i += 1) recordInfluence(ledger, { hostKey: key, kind: 'knowledge', id: 'artex', verdict: 'helped', now: T0 });
-  assert.equal(influenceWeight(host, 'knowledge:artex', T0), 1.5);
+  for (let i = 0; i < 40; i += 1) recordInfluence(ledger, { hostKey: key, kind: 'knowledge', id: 'field-notes', verdict: 'helped', now: T0 });
+  assert.equal(influenceWeight(host, 'knowledge:field-notes', T0), 1.5);
   assert.throws(() => recordInfluence(ledger, { hostKey: key, kind: 'tool', id: 'x', verdict: 'helped', now: T0 }), /kind/);
 
   const ranked = flexibleInfluence(host, [
     { kind: 'skill', id: 'office' },
     { kind: 'skill', id: 'reverse-engineer-anything' },
-    { kind: 'knowledge', id: 'artex' },
+    { kind: 'knowledge', id: 'field-notes' },
     { kind: 'skill', id: 'never-used' },
   ], T0);
   assert.equal(ranked.length, 4, '永不删条目');
-  assert.equal(ranked[0].id, 'artex');
+  assert.equal(ranked[0].id, 'field-notes');
   assert.equal(ranked[0].band, 'strong');
   assert.equal(ranked.find((r) => r.id === 'office').band, 'weak');
   assert.equal(ranked.find((r) => r.id === 'never-used').band, 'normal');

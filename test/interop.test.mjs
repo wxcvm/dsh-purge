@@ -6,9 +6,9 @@ import {
 } from '../lib/redteam/interop/index.js'
 import { createHandoff, verifyHandoff } from '../lib/redteam/interop/handoff.js'
 
-test('listInteropComponents 返回五个组件的契约', () => {
+test('listInteropComponents 返回四个组件的契约', () => {
   const components = listInteropComponents()
-  assert.equal(components.length, 5)
+  assert.equal(components.length, 4)
   for (const component of components) {
     assert.ok(component.provides.length > 0)
     assert.ok(component.consumes.length > 0)
@@ -20,11 +20,11 @@ test('planInterop 校验契约并标出缺口', () => {
   const plan = planInterop({ chain: ['scanner', 'store'] })
   assert.equal(plan.complete, false)
   assert.deepEqual(plan.steps[0].handoffFields, ['finding'])
-  assert.deepEqual(plan.steps[0].missing, ['session', 'asset-intel'])
+  assert.deepEqual(plan.steps[0].missing, ['session'])
   assert.equal(plan.gaps.length, 1)
   assert.equal(plan.gaps[0].at, 'scanner->store')
 
-  const full = planInterop({ chain: ['scanner', 'store', 'artex'] })
+  const full = planInterop({ chain: ['scanner', 'store', 'c2'] })
   assert.equal(full.steps.length, 2)
   assert.equal(full.complete, false)
   assert.match(full.note, /未调用任何组件/)

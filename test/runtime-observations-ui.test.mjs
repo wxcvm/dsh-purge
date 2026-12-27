@@ -268,15 +268,16 @@ test('runtime card shows usage source and separates live and durable totals', ()
 
 test('clean workspace combines runtime observations under diagnostics and preserves privacy hooks', () => {
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
-  const nav = source.slice(source.indexOf('const sections = [', source.indexOf('function SettingsRoot(props)')));
+  const nav = source.slice(source.indexOf('const fallbackSections = [', source.indexOf('function SettingsRoot(props)')));
   assert.doesNotMatch(nav, /id: "runtime"|id: "profiles"/);
   assert.match(nav, /id: "diagnostics", title: "诊断中心"/);
+  assert.match(nav, /id: "overview", title: "概览"/);
   assert.match(source, /runtimeVisited \? h\("div", \{ className: "dshp-clean-pane", hidden: section !== "diagnostics" \|\| diagnosticsPane !== "runtime" \}/);
   assert.match(source, /active: section === "diagnostics" && diagnosticsPane === "runtime"/);
   assert.match(source, /profilesVisited \? h\("div", \{ className: "dshp-clean-pane", hidden: section !== "prompt"/);
   assert.match(source, /setRuntimeVisited\(true\)/);
   assert.match(source, /onNavigate: navigate/);
-  assert.match(source, /hidden: section === "rules" \|\| section === "skills" \|\| \(section === "prompt" && !redteamExpanded\)/);
+  assert.match(source, /hidden: section === "rules" \|\| section === "enhance" \|\| \(section === "prompt" && !redteamExpanded\)/);
   assert.match(source, /api: api, useTemporaryPrivacy: useTemporaryPrivacy/);
 });
 

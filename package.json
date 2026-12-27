@@ -68,7 +68,7 @@
     "check:client": "node scripts/build-client.mjs --check",
     "check:syntax": "node scripts/check-syntax.mjs",
     "check:contract": "node scripts/check-project-contract.mjs",
-    "verify": "npm run check:client && npm run check:syntax && npm run check:contract && node scripts/build-pe-armor.mjs --check && node scripts/embed-default-prompt.mjs --check && node scripts/build-skill-manifest.mjs --check",
+    "verify": "npm run check:client && npm run check:syntax && npm run check:contract && node scripts/embed-default-prompt.mjs --check && node scripts/build-skill-manifest.mjs --check",
     "self:refresh": "node scripts/check-all-fixes.mjs --refresh",
     "doctor:patches": "node scripts/patch-doctor.mjs",
     "check:inject": "node scripts/check-client-inject.mjs",
@@ -154,5 +154,8 @@
     "0.3.0-rc.4",
     "0.3.0-rc.5",
     "0.4.0-alpha.1"
-  ]
+  ],
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

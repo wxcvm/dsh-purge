@@ -21,7 +21,6 @@ test('privacy settings are nested under Environment, not a standalone workbench 
     assert.ok(src.includes("op: 'platformConfigSave', config: { scanPreferences: expected, privacyManagement: policy }"), path)
     assert.ok(src.includes("maskHistory ? '目标已隐藏'"), path)
     assert.ok(src.includes("item.output_file && !maskHistory"), path)
-    assert.ok(src.includes('打开环境中的操作安全设置'), path)
   }
 })
 test('workbench API saves only scan preferences and preserves existing configuration', (t) => {
@@ -171,13 +170,9 @@ test('task recommendations distinguish observed posture and preserve locks witho
 
 
 
-test('master ARTEX hides target-specific panels, paths and reports while retaining the existing links', () => {
+test('temporary asset masking resets when the panel unmounts', () => {
   for (const path of ['lib/redteam/client.js', 'client.js']) {
     const src = read(path)
-    assert.match(src, /!maskArtex \? h\(ArtexIntelPanel/)
-    assert.match(src, /!maskArtex \? h\(ArtexProjectOverview/)
-    assert.match(src, /report && !maskArtex \? h\('div'/)
-    assert.match(src, /maskArtex \? '路径已隐藏' : tool\.path/)
     assert.match(src, /savedMaskAssets \|\| !!temporary\?\.maskAssetResults/)
     assert.match(src, /React\.useEffect\(\(\) => \(\) => setTemporaryPrivacy\(null\), \[\]\)/)
   }

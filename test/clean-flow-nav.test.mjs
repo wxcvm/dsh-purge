@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { CLEAN_PAGES } from '../lib/redteam/navigation-model.js'
 
 const root = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 const rt = readFileSync(new URL('../lib/redteam/client.js', import.meta.url), 'utf8')
@@ -102,31 +103,20 @@ test('client does not overwrite a terminal apply response with late status polli
   assert.match(root, /无法确认操作结果/)
 })
 
-test('redteam main section headings are real controls and ARTEX is absent from main navigation', () => {
+test('redteam main section headings are real controls', () => {
   assert.match(rt, /h\('button', \{\s*type: 'button', className: 'rt-tab-group-title'/)
   assert.match(rt, /title: '打开' \+ section\.label \+ '首页'/)
   assert.match(rt, /activatePage\(section.pages\[0\]\[0\]\)/)
   assert.match(rt, /const activatePage = \(tab\) => \{\s*markTabSeen\(tab\)\s*setUI\(\{ tab, focus: null \}\)/)
-  assert.doesNotMatch(rt, /\['artex', 'ARTEX'\]/)
-  assert.match(rt, /\['artex', 'ARTEX 联动'\]/)
-  assert.match(rt, /section === 'artex' \? h\(ArtexTab, props\.artexProps/)
   assert.match(rt, /onGotoAsset: \(assetId\) =>/)
   assert.match(rt, /h\('button', \{[\s\S]*?className: 'rt-tab' \+ \(activeTab === t\[0\]/)
   assert.match(rt, /const activeTab = activeWorkbenchTab\(st\.tab\)/)
 })
 
-test('cleaning panel no longer houses ARTEX and embedded drill gets the updated navigator', () => {
-  assert.doesNotMatch(root, /function ArtexLinkSection\(\)/)
-  assert.match(root, /function ArtexTab\(props\)/)
-  assert.match(root, /className: 'rt-tab-group-title'/)
-  assert.match(rt, /fetch\('\/dsh-purge\/artex', \{ method: 'GET' \}\)/)
-})
-
-
 test('prompt sources and model families share one workbench page; diagnostics retain their own tabs', () => {
   const settings = root.slice(root.indexOf('function SettingsRoot(props)'), root.indexOf('const REWIND_CSS'));
-  assert.match(settings, /id: "prompt", title: "提示词管理"/);
-  assert.match(settings, /id: "diagnostics", title: "诊断中心"/);
+  assert.ok(CLEAN_PAGES.some(page => page.id === 'prompt' && page.title === '提示词管理'));
+  assert.ok(CLEAN_PAGES.some(page => page.id === 'diagnostics' && page.title === '诊断中心'));
   assert.match(settings, /\[redteamExpanded, setRedteamExpanded\] = useState\(false\)/);
   assert.doesNotMatch(settings, /\[promptPane, setPromptPane\]|"通用与局部提示词"\], \["source"/);
   assert.match(settings, /"dshp-redteam-prompt-editor"/);

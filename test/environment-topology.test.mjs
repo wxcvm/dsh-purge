@@ -13,7 +13,7 @@ test('topology combines local paths and provider inventory without treating disc
   writeFileSync(nmap, 'fixture')
   let dockerCalls = 0
   const result = await diagnoseEnvironmentTopology({
-    root, platform: 'linux', env: { PATH: '', ARTEX_TOOL_DIRS: join(root, 'artex-missing') },
+    root, platform: 'linux', env: { PATH: '' },
     config: { platform: 'windows', tools: { nmap }, toolkitDir: join(root, 'absent'), binDirs: [] },
     execFileFn: () => { throw Error('WSL must not run on Linux') },
     dockerExecFileFn: (cmd, args, opts, done) => {
@@ -30,7 +30,6 @@ test('topology combines local paths and provider inventory without treating disc
   assert.equal(result.topology.localTotal, 23)
   assert.equal(result.topology.localLocated, 1)
   assert.equal(result.providers.docker.state, 'empty')
-  assert.equal(result.providers.artex.state, 'absent')
   assert.equal(result.topology.versionProbeState, 'not-checked')
   assert.equal(result.topology.dependencyState, 'not-checked')
   assert.equal(result.topology.taskExecutionState, 'not-checked')

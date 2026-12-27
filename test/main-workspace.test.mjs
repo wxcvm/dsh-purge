@@ -32,25 +32,23 @@ test('regenerating the embedded redteam component does not overwrite the main wo
 })
 
 test('native clean workspace has separate navigation without discarding edits', () => {
-  assert.match(client, /const \[section, setSection\] = useState\("patches"\)/)
+  assert.match(client, /const \[section, setSection\] = useState\("overview"\)/)
   assert.match(client, /"aria-label": "清洗台功能导航"/)
   assert.match(client, /"aria-current": section === item.id \? "page" : undefined/)
-  assert.match(client, /hidden: section === "rules" \|\| section === "skills" \|\| \(section === "prompt" && !redteamExpanded\)/)
+  assert.match(client, /hidden: section === "rules" \|\| section === "enhance" \|\| \(section === "prompt" && !redteamExpanded\)/)
   assert.match(client, /className: "dshp-clean-pane", hidden: section !== "rules"/)
-  assert.match(client, /className: "dshp-clean-pane", hidden: section !== "skills"/)
-  assert.match(client, /h\(PurgifySection, null\)/)
   assert.match(client, /h\(RulesSection, null\)/)
-  assert.match(client, /if \(props\.workspace !== true\)/)
+  assert.match(client, /dshp-clean-compact/)
   assert.match(client, /\.dshp-clean-pane\[hidden\],\.dshp-clean-subpane\[hidden\]\{display:none!important\}/)
 })
 
 test('clean pages reuse one state owner and keep hidden editors mounted', () => {
   assert.match(client, /h\(PurgifySection, \{ section, onNavigate: navigate \}\)/)
   assert.match(client, /function PurgifySection\(\{ section, onNavigate \} = \{\}\)/)
-  for (const id of ['patches', 'prompt', 'servers', 'maintenance', 'rules', 'skills']) {
-    assert.ok(client.includes('{ id: "' + id + '", title:'))
+  for (const id of ['overview', 'patches', 'prompt', 'enhance', 'rules', 'maintenance', 'diagnostics', 'servers']) {
+    assert.ok(client.includes('{ id: "' + id + '", title:'), id)
   }
-  assert.ok(!client.includes('{ id: "overview", title:'), 'removed overview page must not come back as a nav item')
+  assert.ok(!client.includes('{ id: "skills", title:'), '技能库只在作战台维护')
   const helper = client.match(/const cleanPane = ([\s\S]*?\}, \.\.\.children\));/)
   assert.ok(helper)
   const makePane = new Function('h', 'section', 'return (' + helper[1] + ')')

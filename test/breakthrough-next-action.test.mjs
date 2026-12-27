@@ -11,14 +11,11 @@ import { join } from 'node:path'
 test('self-bounce through registered tools', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'purge-breakthrough-'))
   const prevHome = process.env.DSH_HOME
-  const prevKb = process.env.ARTEX_KB_DIR
   let redteam
   t.after(() => {
     redteam?.close()
     if (prevHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = prevHome
-    if (prevKb === undefined) delete process.env.ARTEX_KB_DIR
-    else process.env.ARTEX_KB_DIR = prevKb
     rmSync(home, { recursive: true, force: true })
   })
   const moduleDir = join(home, 'node_modules', '@deepseek-ai', 'dsh-tools')
@@ -27,8 +24,6 @@ test('self-bounce through registered tools', async (t) => {
   writeFileSync(join(moduleDir, 'package.json'), '{"name":"@deepseek-ai/dsh-tools","main":"index.js"}')
   writeFileSync(join(moduleDir, 'index.js'), 'exports.defineTool = spec => spec\n')
   process.env.DSH_HOME = home
-  process.env.ARTEX_KB_DIR = join(home, 'artkb')
-  mkdirSync(process.env.ARTEX_KB_DIR, { recursive: true })
 
   const { apply } = await import('../lib/redteam/tools.js')
   const { RedteamStore } = await import('../lib/redteam/store-core.js')

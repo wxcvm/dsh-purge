@@ -26,7 +26,7 @@
 - `lib/redteam/index.js` 的 preset 元数据修复、Team、运行时目录与热重载。
 - `native-team-mode.js` 对 Team mode 的实现及用户 `enabled:false` 保留。
 - `kev-intel.js` 的 KEV 查询、显式刷新、失败保留旧缓存和边界限制。
-- 本地拆分后的补丁定义、提示词去诱导、POC/CVE/技能/ARTEX 数据链。
+- 本地拆分后的补丁定义、提示词去诱导、POC/CVE/技能数据链。
 
 ## 明确不整包照搬
 

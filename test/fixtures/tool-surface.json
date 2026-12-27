@@ -4,8 +4,6 @@
   "redteam_agent_planner",
   "redteam_agent_slot",
   "redteam_armory_search",
-  "redteam_artex_knowledge_get",
-  "redteam_artex_knowledge_search",
   "redteam_asset",
   "redteam_asset_add",
   "redteam_asset_assess",

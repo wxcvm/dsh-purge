@@ -12,7 +12,7 @@ const fixtures = (t) => {
   return root
 }
 
-test('local paths and remote unchecked states stay separate; ARTEX remains a source', () => {
+test('local paths and remote unchecked states stay separate', () => {
   const discovery = {
     environments: [
       { id: 'local', kind: 'local', label: 'Windows' },
@@ -20,14 +20,12 @@ test('local paths and remote unchecked states stay separate; ARTEX remains a sou
       { id: 'ssh:kali-vm', kind: 'ssh', label: 'Kali VM', state: 'configured' },
       { id: 'docker:' + 'a'.repeat(64), kind: 'docker', label: 'Docker kali', state: 'running' },
     ],
-    providers: {
-      artex: { id: 'artex:local', kind: 'binary-source', state: 'located' },
-    },
+    providers: {},
   }
   const matrix = composeCapabilityMatrix(discovery, [
     { toolId: 'nmap', status: 'located', path: '/local/nmap', source: 'path' },
-    { toolId: 'katana', status: 'located', path: '/artex/katana',
-      source: 'artex', sourceProviderId: 'artex:local' },
+    { toolId: 'katana', status: 'located', path: '/local/katana',
+      source: 'path' },
   ], { checkedAt: '2026-11-11T00:00:00Z' })
   assert.equal(matrix.ok, true)
   assert.equal(matrix.environments.length, 4)
@@ -50,8 +48,7 @@ test('local paths and remote unchecked states stay separate; ARTEX remains a sou
     assert.equal(cell.dependencyStatus, 'not-checked')
   }
   const katana = matrix.rows.find((row) => row.toolId === 'katana')
-  assert.equal(katana.cells[0].sourceProviderId, 'artex:local')
-  assert.equal(matrix.environments.some((environment) => environment.id === 'artex:local'), false)
+  assert.equal(katana.cells[0].sourceProviderId, null)
 })
 
 test('matrix discovery is read-only and never runs any remote tool version check', async (t) => {

@@ -9,7 +9,7 @@
 | [官方 SuperAgent 原型 @8c32a9d](https://github.com/deepseek-ai/dsh-superagent-prototype/tree/8c32a9dc5d72c033816c6a8110b37f40cf94fba4) | [GitHub Trigger](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/sources/github-trigger.ts) 将 Issue、PR、评论、评审和 CI 转为领域事件。[Tickets](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/tickets.ts) 与 [Assignments](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/assignments.ts) 分开管理任务及运行，输入的送达和已读也分开；[Effects](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/effects.ts) 与 Outbox 不和任务状态混写。 | 采用分层职责，不复制原型整套服务、数据目录、模型配置或自建执行器。只有出现需要可靠外部回执的场景才引入持久回执队列；不提前造一套通用 Effects 平台。 |
 | [指定维护上游 v2.0.1 @d0a9abd](https://github.com/CallMeGuLab/dsh-purge-safe/compare/v2.0.0...v2.0.1) | tag 指向 main 当时的 HEAD。对比 v2.0.0，`team-board.js` 按根会话、项目和任务标识关联回报；`ticket-stage.js` 区分人工答复、人工验收、依赖、阻塞和结束；`orchestrator-clock.js` 的首次观测是进程内读数，不等于实际开跑或失败；`ui.js`、`client.js` 结合会话地图和运行窗口投影宿主状态。 | 吸收共享看板的关联原则、下一步提示，以及「多久未收到确认」这一诊断概念，不因超时擅自释放名额、关闭任务或重复启动。不复制模式/权限补丁；兼容问题按现有 rc.3/rc.5 契约逐项确认。 |
 | [官方 Harness @2e39e70](https://github.com/deepseek-ai/deepseek-harness/commit/2e39e70496aa02986ca6a820c5d497e816b69d7e) | master 合并 0.2.2-rc.5；官方 [TeamTaskBoard](https://github.com/deepseek-ai/deepseek-harness/blob/2e39e70496aa02986ca6a820c5d497e816b69d7e/packages/team/agent-team/src/task-board.ts) 已校验前置依赖、拒绝循环，并拒绝认领被阻塞的任务。本仓库已有[官方 Agent Teams 适配](UPSTREAM_NATIVE_AGENT_TEAMS.zh-CN.md)、rc.5 夹具及独立 rc.3 回归。Team 的任务、Session 的活动和单个 run 的结束是三种证据。 | 原生 Team 服务负责实际宿主任务；保留既有适配和观测。旧宿主或注册表不可读时显示未知，不去猜测停止、容量或执行能力。 |
-| Purge / ARTEX | Purge 已有 `agent_work_item`、`agent_work_assignment`、项目隔离的 SQLite 台账，`Agent Attention` 单条已阅、宿主精确 run 生命周期及工作台。[#457](https://github.com/wxcvm/dsh-purge/pull/457) 已有待阅分页；[#441](https://github.com/wxcvm/dsh-purge/pull/441) 已有 ARTEX 人工回执冲突处理。 | 不重建任务库，不把已读或宿主退出等同验收，不额外同步聊天正文或凭据。先把本地任务从开始跟到交付，再衔接外部凭证。 |
+| Purge | Purge 已有 `agent_work_item`、`agent_work_assignment`、项目隔离的 SQLite 台账，`Agent Attention` 单条已阅、宿主精确 run 生命周期及工作台。[#457](https://github.com/wxcvm/dsh-purge/pull/457) 已有待阅分页；[#441](https://github.com/wxcvm/dsh-purge/pull/441) 已有人工回执冲突处理。 | 不重建任务库，不把已读或宿主退出等同验收，不额外同步聊天正文或凭据。先把本地任务从开始跟到交付，再衔接外部凭证。 |
 
 **选型：Purge 维护任务及结果，原生 Harness 提供会话、执行与真实活动证据。** 主机侧执行和后续连接器只面向普通工程任务，例如文档审阅和测试结果汇总，不把红队工具、权限绕过或攻击流程接入无人值守执行。
 
@@ -46,14 +46,14 @@ $preview = node tools/superagent-preview/install.mjs HEAD | ConvertFrom-Json
 
 待验收时可选填公开 PR、Issue 和需要核对的完整 SHA。只读查询 GitHub [PR](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)、[Issue](https://docs.github.com/en/rest/issues/issues#get-an-issue) 和该提交的 [Check Runs](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference)；仅发送公开标识，不传任务正文、反馈、原始日志或凭据。读取后再次核对 PR 的 head SHA；若 PR 更新或本地任务已经被退回或验收，旧请求不会保存。公开 API 限流时保留已保存的证据，不自动用本机 GitHub 账号重试。
 
-快照附在当次运行历史下，保留时间、精确 SHA、链接和匹配到的检查状态。空列表、不同 SHA、未完成、超出一页或非成功检查，都不会被当成成功；「返回的检查全部成功」也不证明仓库分支保护定义的全部必需检查。允许人工验收未关联 CI 的任务，不自动评论、合并、关闭 Issue 或向 ARTEX 写入。
+快照附在当次运行历史下，保留时间、精确 SHA、链接和匹配到的检查状态。空列表、不同 SHA、未完成、超出一页或非成功检查，都不会被当成成功；「返回的检查全部成功」也不证明仓库分支保护定义的全部必需检查。允许人工验收未关联 CI 的任务，不自动评论、合并或关闭 Issue。
 
 
-### 手工交接给 ARTEX 知识文档
+### 手工交接给外部知识文档
 
-在已验收任务的「交接到 ARTEX」下载 Markdown，文件名带 SHA-256 前缀。它只包含固定检查结果、此次任务/运行的标识和验收时间，以及可选的公开 GitHub 证据；不携带原文、内部说明、原始日志、工作站路径或凭据。只有最终验收的尝试可导出。同一成果重复下载产生相同文件名与摘要。
+在已验收任务的「交接到外部知识库」下载 Markdown，文件名带 SHA-256 前缀。它只包含固定检查结果、此次任务/运行的标识和验收时间，以及可选的公开 GitHub 证据；不携带原文、内部说明、原始日志、工作站路径或凭据。只有最终验收的尝试可导出。同一成果重复下载产生相同文件名与摘要。
 
-用 ARTEX 现有的「知识文档」上传入口，在选定的目标任务下导入；不要把有任务归属的证据误放到全局库。推荐先按文件名搜索已有交接，再由操作者决定是否上传。把 ARTEX 所见的文档正文复制回预览可对照 SHA-256（只规范化 Windows CRLF 和开头 BOM）；不一致时只报告冲突，不自动覆盖任何一端。此比较证明内容一致，不证明上传成功、ARTEX 身份或双端配对，不替代既有的 SARIF 人工回执。
+用目标平台的「知识文档」上传入口，在选定的目标任务下导入；不要把有任务归属的证据误放到全局库。推荐先按文件名搜索已有交接，再由操作者决定是否上传。把目标平台所见的文档正文复制回预览可对照 SHA-256（只规范化 Windows CRLF 和开头 BOM）；不一致时只报告冲突，不自动覆盖任何一端。此比较证明内容一致，不证明上传成功、接收方身份或双端配对。
 
 
 ### 官方原生 Team 运行契约（Windows，0.2.2-rc.5）

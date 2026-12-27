@@ -15,11 +15,11 @@ test('没有经验时正文一个字符都不变', () => {
 test('权重段只前置一行：强项优先、弱项仍可用，官方协议正文原样在后', () => {
   const text = capabilityProtocolText({
     redteam: true,
-    influence: { strong: ['reverse-engineer-anything', 'office'], weak: ['artex'] },
+    influence: { strong: ['reverse-engineer-anything', 'office'], weak: ['field-notes'] },
   });
   assert.ok(text.startsWith('## Experience weighting (soft)'));
   assert.ok(text.includes('优先 reverse-engineer-anything / office'));
-  assert.ok(text.includes('弱化（仍可用）artex'));
+  assert.ok(text.includes('弱化（仍可用）field-notes'));
   assert.ok(text.includes('不删目录条目、不降权限、不改变工具可用性'));
   assert.ok(text.endsWith(BASE_REDTEAM), '官方协议正文必须逐字保留在后');
 });

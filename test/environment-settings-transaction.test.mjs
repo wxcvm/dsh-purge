@@ -74,7 +74,7 @@ test('stale windows and directory assignment cannot overwrite a newer patch', t 
   const root = fixture(t)
   const other = fixture(t)
   const initial = save(root, {
-    notes: 'original', env: { FOFA_KEY: 'fixture', ARTEX_HOME: 'unchanged' },
+    notes: 'original', env: { FOFA_KEY: 'fixture', CUSTOM_OPTION: 'unchanged' },
     intelSurveyPreferences: { pageSize: 20 }, scanPreferences: { maskHistory: true },
   })
   const secondView = get(root)
@@ -95,7 +95,7 @@ test('stale windows and directory assignment cannot overwrite a newer patch', t 
   assert.equal(clear.ok, true)
   const out = loadPlatformConfig(root)
   assert.equal(out.notes, 'window A')
-  assert.equal(out.env.ARTEX_HOME, 'unchanged')
+  assert.equal(out.env.CUSTOM_OPTION, 'unchanged')
   assert.equal(out.env.FOFA_KEY, '')
   assert.equal(out.scanPreferences.maskHistory, initial.config.scanPreferences.maskHistory)
   assert.deepEqual(out.intelSurveyPreferences, initial.config.intelSurveyPreferences)

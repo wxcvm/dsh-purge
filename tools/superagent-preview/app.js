@@ -180,8 +180,8 @@ el('handoffVerify').addEventListener('submit', event => {
   runAction(async () => {
     const result = await api('/handoff/verify', { task_id: selected.id, markdown: el('handoffText').value })
     el('handoffResult').textContent = result.matches
-      ? '正文一致（忽略 Windows 换行和开头 BOM）；不代表已经确认 ARTEX 身份或配对。'
-      : '正文不同；没有覆盖本机或 ARTEX 的任何记录。'
+      ? '正文一致（忽略 Windows 换行和开头 BOM）；不代表已经确认接收方身份或配对。'
+      : '正文不同；没有覆盖本机或接收方的任何记录。'
   })
 })
 el('github').addEventListener('submit', event => {

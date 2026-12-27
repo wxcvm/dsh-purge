@@ -50,7 +50,7 @@ test('AboutSecurity 可卸载且需要二次确认', () => {
 })
 
 test('指南页签与删除靶标入口仍在', () => {
-  assert.match(client, /\['guide', '指南'\]/, '指南页签不见了')
+  assert.match(client, /id: ['"]guide['"][^\n]*['"]指南['"]/, '指南页签不见了')
   assert.ok(client.includes('归档靶标'), '归档靶标按钮不见了')
   assert.ok(client.includes('已归档靶标'), '归档恢复区不见了')
 })

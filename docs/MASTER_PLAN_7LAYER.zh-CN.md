@@ -477,11 +477,10 @@ lib/redteam/multi-agent/
 
 #### Phase 7.3 — 跨项目攻击联动（预估：2 周）
 
-> **实施状态（Wave 19，v1.1.92-wxcvm.59）**：M7.3.1–M7.3.3 已交付 `lib/redteam/interop/`（interop-plan + handoff + 聚合出口），7 个用例。使用说明见 [INTEROP.zh-CN.md](INTEROP.zh-CN.md)。契约与信封均已就绪，真实连通性需逐组件实机验证。
+> **实施状态（Wave 19，v1.1.92-wxcvm.59）**：M7.3.2–M7.3.3 已交付 `lib/redteam/interop/`（interop-plan + handoff + 聚合出口），7 个用例。使用说明见 [INTEROP.zh-CN.md](INTEROP.zh-CN.md)。契约与信封均已就绪，真实连通性需逐组件实机验证。
 
-- [x] **M7.3.1**：Purge + ARTEX 联动 — 以 `artex` 组件的 provides/consumes 契约进入管线，交接字段显式列出
 - [x] **M7.3.2**：Purge + C2 框架联动 — `c2` 组件声明 `session` 产出与 `target/payload` 消费，传输方式 `rpc`
-- [x] **M7.3.3**：Purge + 外部扫描器联动 — `scanner` 组件产出 `finding/service-map`，供 store/artex 消费；缺失字段进 `gaps`
+- [x] **M7.3.3**：Purge + 外部扫描器联动 — `scanner` 组件产出 `finding/service-map`，供 store 消费；缺失字段进 `gaps`
 
 ---
 
@@ -708,7 +707,6 @@ lib/redteam/multi-agent/
 | **[Metasploit MCP](https://pypi.org/project/metasploit-mcp/)** | PyPI | 7.1, 4.3 | MCP 服务器包装 Metasploit：搜索、配置、执行 exploit，payload 生成，会话管理 |
 | **[Strix Multi-Agent](https://zenodo.org/records/22161164/files/Strix_Article_Zmanovskii.pdf)** | 论文 | 7.2 | "Graph of Agents" 多智能体编排拓扑；安全测试 Agent 团队的协作模式 |
 | **[PentAGI](https://github.com/vxcontrol/pentagi)** | 22.2k ⭐ | 7.2 | 编排 Agent + 研究 Agent + 开发 Agent + 执行 Agent 的完整多 Agent 分工体系 |
-| **[ARTEX](https://www.infosecurity-magazine.com/news/chinese-north-korea-artex/)** | 实战 | 7.3 | AI 攻击框架的实战化案例（多个 APT 组织使用）；可作为 Purge+ARTEX 联动的参照 |
 
 ### 12.7 如何使用这些参考
 

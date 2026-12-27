@@ -15,7 +15,7 @@
 
 离线历史接口：op=scopedIntelHistory，参数 engagement、target。返回来源、采集时间、标准化端口与主机名线索；不会联系外部平台。
 
-尚未实现：其他厂商 REST 接口、ARTEX 自动同步。
+尚未实现：其他厂商 REST 接口。
 
 ## 免费 DNS 情报（第三阶段）
 
@@ -25,7 +25,7 @@ DNS 解析地址和别名仅是观察记录，不自动生成资产、端口或�
 
 接口：scopedDnsLookup（异步）/ scopedDnsHistory（同步），参数 engagement、target；查询需 confirmExternal=true，可选 commit=true。数据保存在原项目 SQLite 的 dns_intel_snapshot 表。
 
-本阶段只解析单个已知域名，尚未接入 CT 证书透明度和自动子域发现，也未实现 ARTEX 同步。
+本阶段只解析单个已知域名，尚未接入 CT 证书透明度和自动子域发现。
 
 
 ## 证书透明度与子域线索（第四阶段）
@@ -36,18 +36,18 @@ DNS 解析地址和别名仅是观察记录，不自动生成资产、端口或�
 
 接口：scopedCtLookup（异步）/ scopedCtHistory（同步），参数 engagement、target；查询需 confirmExternal=true，可选 commit=true。历史证书不代表域名当前解析或服务存活；不自动扩大范围、生成资产或启动扫描。
 
-当前未完成：ARTEX 情报同步及其他厂商 REST API。
+当前未完成：其他厂商 REST API。
 
 
 ## 统一子域线索（第五阶段）
 
-管理 → 环境 → 测绘中心 → 统一子域线索 · CT + subfinder。输入已登记 *.域名 范围对应的根域名。默认只读取最近保存的 CT 快照，不触网；可勾选 subfinder 并确认向其配置的被动数据源提交域名。通过已有 resolveTool 查找本机工具（包括 ARTEX 工具目录），不下载或另建工具链，不使用主动解析或扫描参数。subfinder 使用当前安装版本及其配置的来源；部分来源可能需要 API Key。
+管理 → 环境 → 测绘中心 → 统一子域线索 · CT + subfinder。输入已登记 *.域名 范围对应的根域名。默认只读取最近保存的 CT 快照，不触网；可勾选 subfinder 并确认向其配置的被动数据源提交域名。通过已有 resolveTool 查找本机工具，不下载或另建工具链，不使用主动解析或扫描参数。subfinder 使用当前安装版本及其配置的来源；部分来源可能需要 API Key。
 
 合并去重具体子域名，保留 crt.sh/subfinder 来源，最多 1000 项；工具缺失、失败或超时时仍可查看已有 CT 线索，状态如实显示。可选保存到当前项目 SQLite subdomain_intel_snapshot，离线读取最近 20 条快照。选择某一子域的「填入 DNS 核验」只填入现有 DNS 面板，须另行确认并执行；解析结果不会自动添加资产或扩大授权范围。
 
 接口：scopedSubdomains（异步）、scopedSubdomainHistory（同步）；参数 engagement、target；useSubfinder=true 时需 confirmExternal=true，commit=true 可保存。工具执行上限 75 秒、2 MiB stdout/stderr 缓冲，无 shell。
 
-限制：未自动运行 CT 新查询、批量 DNS 验证或 ARTEX 同步；目前仅复用最近一条保存的 CT 快照。
+限制：未自动运行 CT 新查询或批量 DNS 验证；目前仅复用最近一条保存的 CT 快照。
 
 
 ## 统一资产关联（第六阶段）
@@ -58,29 +58,6 @@ DNS 解析地址和别名仅是观察记录，不自动生成资产、端口或�
 
 接口 scopedIntelInventory（同步），参数 engagement、target，返回 purge.asset-intel.v1：names、ips、edges、excluded、truncated。面板可查看关联清单与可复制的 JSON；资产遮蔽开启时隐藏详情和 JSON。最多 500 个域名/500 个 IP，每个域名最多 32 条 DNS、每个 IP 最多 64 个历史端口；限量时标注截断。只读取保存的证据，不联网、不执行扫描、不修改资产或授权范围。历史 DNS 不等于当前解析，历史端口不等于实时开放。
 
-本轮仅提供结构化导出，ARTEX 接收端、传输与自动同步仍待开发；没有验证真实环境端到端导入。
+本轮仅提供结构化导出，远端接收端、传输与自动同步仍待开发；没有验证真实环境端到端导入。
 
 
-## ARTEX 本机直接同步（第七阶段扩展）
-
-两端使用独立的随机情报令牌（至少 32 字符），ARTEX 服务端设置 ARTEX_PURGE_INTEL_TOKEN、ARTEX_PURGE_INTEL_COMPANY_ID；Purge/DSH 宿主设置同值 DSH_PURGE_ARTEX_INTEL_TOKEN、DSH_PURGE_ARTEX_INTEL_COMPANY_ID。公司必须存在且登记相应域名及 IP/CIDR 范围。不要复用隐私/总览令牌，重启服务使环境变量生效。
-
-进入「资源 → ARTEX」的本机情报同步区，填写已登记域名并生成关联清单，查看接收公司，确认并点击「同步至 ARTEX」。环境 → 测绘中心 → 本地资产中的「打开 ARTEX 情报同步」可带入当前项目与目标。固定发送到 127.0.0.1:8787，先做无凭据健康检查，随后 POST /api/purge/intel-bridge；不支持任意远程地址或重定向。发送前重新构建当前项目授权清单（可能包含该项目其他已授权 IP），接收端独立验证整份数据，不创建已验证资产、端口、漏洞、任务。成功显示公司及快照 ID；失败或回执不明确时请在 ARTEX 资产同步 → Purge 情报查询历史。重复证据可复用快照。
-
-接口 scopedIntelSyncConfig（同步，仅配置状态、公司 ID 和固定地址，无令牌）；scopedIntelSync（异步，engagement、target、companyId、confirm=true）。8 MiB 上限，15 秒请求超时。仅手动触发传输，没有定时任务或智能体自动分析。
-
-
-Purge 联合工作台的「配对配置」可直接保存 ARTEX 公司 ID 和独立情报令牌，无需重启 Purge。令牌不回显，不进入普通平台配置；保存在本机工作区 `artex-intel-pairing.json`，启用已有 `DSH_PURGE_SECRET_KEY` 时加密。宿主环境变量若设置任一配对字段，整对由宿主管理，不混用本机保存值。解除本机配对仅清除 Purge 保存值，不撤销 ARTEX 服务端凭据。保存后检测新版本 ARTEX 的只读配对接口，不发送情报。旧版 ARTEX 仍需在服务端设置令牌与公司 ID。
-
-
-### ARTEX 公司项目概览
-
-在 ARTEX 联合工作台点击「读取 / 刷新项目数据」，通过已配对公司的只读接口查看任务 ID 与状态（最近 50 条）、归属资产数量、关联资产的发现数量、历史情报快照数量与最近 20 条快照。不是报告正文或全量资产清单；不会自动启动任务或改变项目状态。需要支持 overview 接口的 ARTEX 版本。
-
-
-项目概览可点击「浏览公司资产」按资产 ID 游标分页（每页最多 50 条），或点击历史快照的「查看分析」读取范围校验后的历史情报统计与证据缺口。只读取已配对公司，不返回资产认证、请求参数或任意 URL；开启现有资产遮蔽时不展示这些明细。需要支持 assets / snapshot 接口的 ARTEX 版本。
-
-
-### 任务详情与发现报告
-
-项目概览的「查看任务」读取状态、创建/首次运行/完成时间、公司关联资产数及可读取发现数；多公司任务只显示基本状态与本公司统计。可按任务或公司分页浏览发现（每页最多 50 条），点击「阅读报告」查看 ARTEX 已保存的原始 Markdown 文本，不执行其中内容。报告仅对关联资产全部归属配对公司的发现开放，且来源任务不能关联其他公司；不读取原始流量或任务提示词，沿用资产遮蔽设置。不支持任务控制或自动核查。

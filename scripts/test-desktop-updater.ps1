@@ -29,7 +29,7 @@ try {
   Set-Content -LiteralPath (Join-Path $profile 'cordis.patch.yml') -Value "- insert:`n    - id: dsh-purge" -NoNewline
   Set-Content -LiteralPath (Join-Path $profile 'pnpm-lock.yaml') -Value 'original-lock' -NoNewline
   Set-Content -LiteralPath (Join-Path $plugin 'package.json') -Value ('{"version":"' + $version + '"}') -NoNewline
-  foreach ($file in @('client.js','lib\redteam\ui.js','lib\redteam\client.js','lib\redteam\tools.js','lib\redteam\task-context.js','lib\artex-knowledge.js','lib\redteam\adapters\wsl.js','lib\redteam\adapters\ssh-kali.js')) {
+  foreach ($file in @('client.js','lib\redteam\ui.js','lib\redteam\client.js','lib\redteam\tools.js','lib\redteam\task-context.js','lib\redteam\adapters\wsl.js','lib\redteam\adapters\ssh-kali.js')) {
     Set-Content -LiteralPath (Join-Path $plugin $file) -Value 'fixture' -NoNewline
   }
   & $script -DshHome $fixture -CheckOnly

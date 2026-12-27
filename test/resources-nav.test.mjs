@@ -10,15 +10,17 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { WORKBENCH_NAV_GROUPS, WORKBENCH_PAGES } from '../lib/redteam/navigation-model.js'
 
 const drill = fileURLToPath(new URL('../lib/redteam/client.js', import.meta.url))
 const read = (file) => readFileSync(file, 'utf8')
 
 test('资源中心有五个入口，顺序与上游一致', () => {
   const source = read(drill)
-  const line = source.split('\n').find((row) => row.includes("label: '资源中心'"))
-  assert.ok(line, '资源中心分组必须存在')
-  const ids = [...line.matchAll(/\['([a-z-]+)', '([^']+)'\]/g)].map((m) => m[1] + ':' + m[2])
+  const group = WORKBENCH_NAV_GROUPS.find((row) => row.id === 'resources')
+  assert.ok(group, '资源中心分组必须存在')
+  const titles = new Map(WORKBENCH_PAGES.map((page) => [page.id, page.title]))
+  const ids = group.items.map((id) => id + ':' + titles.get(id))
   assert.deepEqual(ids, [
     'sessions:会话隧道',
     'artifacts:凭据与文件',

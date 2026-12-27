@@ -97,7 +97,7 @@ test('scan history is exposed in workbench navigation and model tool list', asyn
   for (const code of [frontend, built]) {
     assert.match(code, /function ScanHistoryTab/)
     assert.match(code, /scanArtifactInspect/)
-    assert.match(code, /\['scan-history', '扫描记录'\]/)
+    assert.match(code, /id: 'scan-history', title: '扫描记录'/)
   }
   assert.match(tool, /name: 'redteam_scan_history'/)
 })

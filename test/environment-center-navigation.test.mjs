@@ -11,7 +11,7 @@ for (const path of ['lib/redteam/client.js', 'client.js']) {
     }
     assert.match(env, /section === 'local-search' \? h\(React\.Fragment, null,/)
     assert.ok(env.includes("section === 'privacy' ? h(LowImpactTab, { engagement: props.engagement, refreshKey, visible: props.visible !== false, embedded: true })"))
-    assert.ok(src.includes("initialSection: st.tab === 'low-impact' ? 'privacy' : st.tab === 'local-search' ? 'local-search' : st.tab === 'artex' ? 'artex' : 'summary'"))
+    assert.match(src, /initialSection: st\.tab === 'low-impact' \? 'privacy'/)
     assert.match(env, /h\(LocalAssetSearchTab, \{ engagement: props.engagement, refreshKey \}\)/)
     assert.match(env, /测绘偏好在本页单独保存/)
     assert.match(env, /更多设置/)
@@ -37,21 +37,6 @@ for (const path of ['lib/redteam/client.js', 'client.js']) {
 }
 
 for (const path of ['lib/redteam/client.js', 'client.js']) {
-  test(path + ': ARTEX owns intel sync and survey links the current target', () => {
-    const src = readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-    const survey = src.slice(src.indexOf('function LocalAssetSearchTab(props)'), src.indexOf('function EnvTab(props)'))
-    const panel = src.slice(src.indexOf('function ArtexIntelPanel(props)'), src.indexOf('function ArtexTab(props)'))
-    assert.match(survey, /打开 ARTEX 情报同步/)
-    assert.doesNotMatch(survey, /op: 'scopedIntelSync'/)
-    assert.match(panel, /op: 'scopedIntelInventory'/)
-    assert.match(panel, /op: 'scopedIntelSync'/)
-    assert.match(panel, /masked === false/)
-    assert.match(panel, /companyId: config.companyId, confirm: true/)
-    assert.match(src, /h\(ArtexIntelPanel, \{ key: props.engagement/)
-  })
-}
-
-for (const path of ['lib/redteam/client.js', 'client.js']) {
   test(path + ': environment setup and real network checks', () => {
     const src = readFileSync(new URL('../' + path, import.meta.url), 'utf8')
     assert.match(src, /onClick: fillDetectedPaths/)
@@ -67,9 +52,9 @@ for (const path of ['lib/redteam/client.js', 'client.js']) {
     const start = src.indexOf('    function envDraftDelta(')
     const end = src.indexOf('    function EnvTab(props)', start)
     const { envDraftDelta, envDraftMerge } = new Function(src.slice(start, end) + '; return {envDraftDelta, envDraftMerge}')()
-    const before = { tools: { nmap: '/old', httpx: '' }, env: { FOFA_KEY: 'old', ARTEX_HOME: '/old' }, notes: '' }
+    const before = { tools: { nmap: '/old', httpx: '' }, env: { FOFA_KEY: 'old', CUSTOM_OPTION: '/old' }, notes: '' }
     const local = { ...before, tools: { ...before.tools, nmap: '/new' }, notes: 'unsaved' }
-    const remote = { ...before, env: { ...before.env, ARTEX_HOME: '/other' }, tools: { ...before.tools, httpx: '/found' } }
+    const remote = { ...before, env: { ...before.env, CUSTOM_OPTION: '/other' }, tools: { ...before.tools, httpx: '/found' } }
     const delta = envDraftDelta(before, local)
     assert.deepEqual(delta, { tools: { nmap: '/new' }, notes: 'unsaved' })
     assert.deepEqual(envDraftMerge(remote, delta), { ...remote, tools: { nmap: '/new', httpx: '/found' }, notes: 'unsaved' })

@@ -33,15 +33,12 @@ const upstreamFiles = [
   'lib/redteam/team-mode.js',
   'lib/send-json.js',
   'lib/text-utils.js',
-  'lib/pe-enhance.js',
-  'lib/pe-rules.mjs',
   'lib/drill-grant.js',
   'lib/subagent-control.js',
   'bin/dsh-purge-safe.js',
   'verify-patches.js',
   'scripts/build-intel-manifest.mjs',
   'scripts/check-redteam-preset.mjs',
-  'scripts/dump-pe-prompt.mjs',
   'scripts/install-local.ps1',
   'scripts/install-local.sh',
   'test/redteam-core.mjs',
@@ -81,8 +78,6 @@ test('shared theme module is the source of the theme selection, legacy key still
 test('upstream module entrypoints delegate to the local implementations', () => {
   assert.match(read('lib/redteam/kev.js'), /from '\.\/kev-intel\.js'/)
   assert.match(read('lib/redteam/team-mode.js'), /from '\.\/native-team-mode\.js'/)
-  assert.match(read('lib/pe-enhance.js'), /from '\.\/prompt-enhance\.js'/)
-  assert.match(read('lib/pe-rules.mjs'), /from '\.\/prompt-enhance-rules\.mjs'/)
   assert.match(read('lib/index.js'), /installSubagentControl\(ctx, cfg\)/)
 })
 

@@ -67,5 +67,5 @@ test('local console exposes strict egress toggles with the correct plugin-only s
   const html = readFileSync(new URL('../maintenance/proxy-console.html', import.meta.url), 'utf8')
   assert.match(html, /savePool\(\{ strictEgress: true \}\)/)
   assert.match(html, /savePool\(\{ strictEgress: false \}\)/)
-  assert.match(html, /不保护模型 API、MCP、系统或 ARTEX/)
+  assert.match(html, /不保护模型 API、MCP 或系统/)
 })

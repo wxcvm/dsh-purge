@@ -30,8 +30,33 @@ const POLL_END = "/* __DSH_PURGE_VISIBILITY_POLL_END__ */";
 const read = (...parts) => readFileSync(join(root, ...parts), "utf8").replace(/\r\n/g, "\n");
 const stripExports = (source) => source
   .replace(/\nexport\s*\{[^}]+\};?\s*$/m, "\n")
-  .replace(/\bexport\s+(?=function|const|let|class)/g, "")
+  .replace(/\bexport\s+(?=(?:async\s+)?function|const|let|class)/g, "")
   .replace(/\r\n/g, "\n");
+
+// The small shared browser modules are generated from their real sources so
+// client.js can never drift from the node-tested copies.
+function syncHeaderModules(source) {
+  const mainMarker = 'window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {';
+  const mainAt = source.indexOf(mainMarker);
+  if (mainAt < 0) throw new Error("dsh-purge main module marker missing");
+  const promptSrc = stripExports(read("lib", "redteam", "prompt-enhance-client.js"));
+  const navSrc = stripExports(read("lib", "redteam", "navigation-model.js"));
+  const header = [
+    '/* 浏览器侧共享模块（由 scripts/build-client.mjs 从 lib/redteam 源码生成）。 */',
+    'window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: () => {',
+    promptSrc,
+    'return { ENHANCE_STATES, ENHANCE_MODES, enhanceReducer, nextEnhanceMode, enhanceModeLabel, basicTidy, requestEnhance };',
+    '} });',
+    '',
+    'window.__ModuleLoader__.load({ id: "dsh-purge-navigation", factory: () => {',
+    navSrc,
+    'return { CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS, SHARED_ENTRY_PAGE_IDS, findNavigationIssues };',
+    '} });',
+    '',
+    '',
+  ].join('\n');
+  return header + source.slice(mainAt);
+}
 
 const sharedThemeJs = stripExports(read("lib", "ui-theme.js"));
 const fullscreenJs = stripExports(read("lib", "ui-fullscreen.js"));
@@ -141,7 +166,7 @@ ${body}
 		})();
 ${END}`;
 
-let client = read("client.js");
+let client = syncHeaderModules(read("client.js"));
 client = embedStyles(client, "const PURGE_CSS = `", "DSH_PRODUCT_SHELL", shellStyles);
 client = embedJavaScript(client, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
 client = embedJavaScript(client, FULLSCREEN_BEGIN, FULLSCREEN_END, fullscreenJs, "factory: (require) => {");

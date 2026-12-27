@@ -2,7 +2,6 @@
  *
  * 上游那份用例直接打 RedteamStore 的旧方法名（savePlan / addHypothesis / nextActions），
  * 本仓的 store API 已经分叉，照抄会红。这里改为守住**上游对外仍有名字的模块**：
- * kev / team-mode / pe-enhance / pe-rules / drill-grant / send-json / text-utils / subagent-control。
  *
  * 跑法：node test/redteam-core.mjs
  */
@@ -15,8 +14,6 @@ import { sendJson } from "../lib/send-json.js";
 import { clipText, oneLine } from "../lib/text-utils.js";
 import { kevStatus, lookupKev, refreshKevIfStale, resetKevMemo } from "../lib/redteam/kev.js";
 import { ensureRedteamTeamMode, installTeamMode, forgetTeamModeCheck } from "../lib/redteam/team-mode.js";
-import { EnhanceFailure, looksLikeRedteamDraft } from "../lib/pe-enhance.js";
-import { PE_RULES, peSystemPrompt } from "../lib/pe-rules.mjs";
 import { readDrillGrant, writeDrillGrant, clearDrillGrant } from "../lib/drill-grant.js";
 import { installSubagentControl } from "../lib/subagent-control.js";
 
@@ -91,16 +88,6 @@ test("team-mode：只对根会话写一次 team/mode", () => {
   assert.equal(ensureRedteamTeamMode(session, () => true), "already-selected");
   assert.equal(typeof installTeamMode, "function");
   assert.equal(forgetTeamModeCheck(), true);
-});
-
-test("pe-enhance / pe-rules 暴露上游入口名", () => {
-  const failure = new EnhanceFailure("PREPARE", "model prepare failed");
-  assert.equal(failure.code, "PREPARE");
-  assert.equal(failure.name, "EnhanceFailure");
-  assert.equal(typeof looksLikeRedteamDraft, "function");
-  assert.equal(PE_RULES.dimensions.length, 6);
-  assert.deepEqual([...PE_RULES.outputTags], ["ENHANCED", "UNCHANGED"]);
-  assert.match(peSystemPrompt("official"), /目标|GOAL/);
 });
 
 test("drill-grant：Purge 姿态恒授权，写/清不改变结论", () => {

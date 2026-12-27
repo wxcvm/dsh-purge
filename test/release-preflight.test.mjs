@@ -14,7 +14,7 @@ const tag = 'v' + version
 const zip = 'dsh-purge-' + version + '.zip'
 const members = [
   'client.js', 'lib/redteam/client.js', 'lib/redteam/store-core.js',
-  'lib/redteam/tools.js', 'lib/redteam/task-context.js', 'lib/artex-knowledge.js',
+  'lib/redteam/tools.js', 'lib/redteam/task-context.js',
   'lib/redteam/adapters/wsl.js', 'lib/redteam/adapters/ssh-kali.js',
   'scripts/update-desktop-fork.ps1', 'lib/index.js', 'lib/update.js',
 ]
@@ -135,7 +135,7 @@ test('release preflight will not attest an archive with a different version or m
   let result = f.preflight({ GITHUB_SHA: oldVersion })
   assert.notEqual(result.status, 0)
   assert.equal(existsSync(f.path('SHA256SUMS.txt')), false)
-  rmSync(f.path('lib/artex-knowledge.js'))
+  rmSync(f.path('lib/redteam/adapters/wsl.js'))
   const missing = f.commit('archive excludes a required module')
   result = f.preflight({ GITHUB_SHA: missing })
   assert.notEqual(result.status, 0)

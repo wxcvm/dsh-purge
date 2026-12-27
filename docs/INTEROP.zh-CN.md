@@ -1,13 +1,13 @@
 # 跨项目联动 · 契约与交接信封
 
-> 版本：`v1.1.92-wxcvm.59` · 对应 [七层计划](MASTER_PLAN_7LAYER.zh-CN.md) 的 Phase 7.3 / M7.3.1–M7.3.3
+> 版本：`v1.1.92-wxcvm.59` · 对应 [七层计划](MASTER_PLAN_7LAYER.zh-CN.md) 的 Phase 7.3 / M7.3.2–M7.3.3
 
 ## 这是什么
 
 把 Purge 与外部组件按"输入/输出契约"串起来，并为每一步生成可校验的交接信封：
 
 ```
-scanner ──finding──► store ──asset-intel──► artex
+scanner ──finding──► store ──engagement──► c2
    └──────────── gaps 显式列出 ────────────┘
 ```
 
@@ -18,17 +18,16 @@ scanner ──finding──► store ──asset-intel──► artex
 | id | 名称 | provides | consumes | transport |
 |---|---|---|---|---|
 | `scanner` | Nuclei / Nmap / httpx | finding, service-map | target, scope | cli |
-| `artex` | ARTEX 知识/资产桥 | asset-intel, knowledge | asset-id, query | bridge |
 | `c2` | Sliver / Cobalt Strike 桥 | session | target, payload | rpc |
-| `store` | Redteam Store | engagement, evidence | finding, session, asset-intel | sqlite |
+| `store` | Redteam Store | engagement, evidence | finding, session | sqlite |
 | `forensics` | 反溯源编排器 | cleanup-receipt | session, target | local |
 
 ## 规划
 
 ```js
-planInterop({ chain: ['scanner', 'store', 'artex'] })
+planInterop({ chain: ['scanner', 'store', 'c2'] })
 // steps: 2 段，每段 handoffFields / missing / transport
-// gaps:  [{ at: 'scanner->store', missing: ['session','asset-intel'] }]
+// gaps:  [{ at: 'scanner->store', missing: ['session'] }]
 // complete: false（缺口非空）
 ```
 

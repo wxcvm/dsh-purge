@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 test('ideate tool is read-only, hypotheses keep technique_id, updates record experiences', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'purge-ideate-tool-'))
-  const prev = { DSH_HOME: process.env.DSH_HOME, ARTEX_KB_DIR: process.env.ARTEX_KB_DIR, REDTEAM_IDEA_MODELS_JSON: process.env.REDTEAM_IDEA_MODELS_JSON, REDTEAM_IDEA_MODELS_FILE: process.env.REDTEAM_IDEA_MODELS_FILE }
+  const prev = { DSH_HOME: process.env.DSH_HOME, REDTEAM_IDEA_MODELS_JSON: process.env.REDTEAM_IDEA_MODELS_JSON, REDTEAM_IDEA_MODELS_FILE: process.env.REDTEAM_IDEA_MODELS_FILE }
   let redteam
   t.after(() => {
     try { redteam?.close() } catch { /* ignore */ }
@@ -26,8 +26,6 @@ test('ideate tool is read-only, hypotheses keep technique_id, updates record exp
   writeFileSync(join(moduleDir, 'package.json'), '{"name":"@deepseek-ai/dsh-tools","main":"index.js"}')
   writeFileSync(join(moduleDir, 'index.js'), 'exports.defineTool = spec => spec\n')
   process.env.DSH_HOME = home
-  process.env.ARTEX_KB_DIR = join(home, 'artkb')
-  mkdirSync(process.env.ARTEX_KB_DIR, { recursive: true })
   delete process.env.REDTEAM_IDEA_MODELS_JSON
   delete process.env.REDTEAM_IDEA_MODELS_FILE
 

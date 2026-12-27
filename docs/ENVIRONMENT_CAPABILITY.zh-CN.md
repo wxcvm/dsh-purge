@@ -29,7 +29,7 @@
 3. Docker：第四阶段已实现当前 Docker context 中运行容器的只读清单，以及用户明确选择容器和内置工具后的版本探针；不会创建/启动容器、拉镜像、授予特权或扫描目标。
 4. 第五阶段：统一能力矩阵已接入环境页面；依赖真实性验证、跨环境自动选用与真实任务执行仍待后续阶段。
 
-ARTEX 仍按原先优先级作为**本地工具路径来源**，不是已连接的远程执行环境。环境诊断不触发任何靶标扫描。
+环境诊断只读取本机工具路径、WSL 与 Docker 状态，不触发任何靶标扫描。
 
 ## 第二阶段：WSL 发现与显式工具版本检测
 
@@ -109,17 +109,11 @@ wsl.exe --distribution <已列出的发行版名> --exec <内置工具名> <固�
 
 「管理 → 环境适配 → 按任务选择工具」现在可以为每类任务选一个首选工具（或者「自动推荐」），保存后再次匹配。候选仅按真实本机路径、版本探针可用性、已保存偏好及既有路径来源优先级评分。UI 会显示推荐原因和分数；没有运行过版本探针时仍返回 `verification: not-run`。不存在的首选工具不会排挤已找到的其他工具。远端 WSL/Kali/Docker 在此阶段不会被推断成自动执行环境，也不会发生自动切换。
 
-## ARTEX 本机能力来源（不属于远端执行环境）
-
-在「环境适配 → 发现本机、WSL 与 Docker」的结果里新增 `providers.artex`，固定来源标识 `artex:local`。它只根据当前 ARTEX 工具目录位置查找 ARTEX Tool Manager 已安装的七项本机工具，返回路径、发现时间和来源状态；不会探测 ARTEX HTTP 健康接口，也不会读取 ARTEX 账号/Token/配置/数据库。
-
-`artex:local` 的 `kind=binary-source`、`executionEnvironmentId=local`；不列为第 5 个可执行环境。发现一个文件只返回 `located`，`online=null`、`capabilityVerified=false`、`executionStatus=not-run`，独立于 ARTEX 服务在线与否。既有本机工具查找仍以显式路径、工具箱、binDirs 和 PATH 为优先，ARTEX 依然是最后的本地回退来源。
-
 ## 已有本机扫描执行记录的环境来源
 
 `redteam_scan_run` 通过现有的本机 `runDiscoveryScan` 执行 Nmap/httpx 时，已有的扫描 manifest 现在会额外记录 `execution`：
 
-`executionId` 为同一运行 ID，`environmentId=local`，`toolId` 为 Nmap/httpx，`binarySource` 为工具文件实际来源（包括 ARTEX 回退时的 `artex`）。记录是否真正向进程执行器发起调用及进程原始结果（完成、失败、超时、空输出），与之后是否成功解析/导入是两件不同的事。
+`executionId` 为同一运行 ID，`environmentId=local`，`toolId` 为 Nmap/httpx，`binarySource` 为工具文件实际来源。记录是否真正向进程执行器发起调用及进程原始结果（完成、失败、超时、空输出），与之后是否成功解析/导入是两件不同的事。
 
 「作战 → 扫描记录」展开详情，以及 `redteam_scan_history` 返回的数据，都会直接沿用这份真实 manifest；不另外建日志数据库、不伪造旧记录。旧 manifest 没有 `execution` 时显示来源未知。该字段不会因读取工具清单、环境发现或运行版本探针而写入。
 
@@ -128,7 +122,7 @@ wsl.exe --distribution <已列出的发行版名> --exec <内置工具名> <固�
 
 ## 一次性跨环境状态诊断（不执行工具）
 
-点击「管理 → 环境适配 → 发现本机、WSL 与 Docker」，原来的 `environmentDiscover` 管理接口现在同时返回 `localDiagnostics` 和 `topology`，汇总本机内置工具路径数量及 Windows/WSL/SSH Kali/Docker/ARTEX 各来源状态。每个 provider 仍保留自己的 `state`、`note` 和原始发现条目，未连接的 SSH 不会被标为已运行。
+点击「管理 → 环境适配 → 发现本机、WSL 与 Docker」，原来的 `environmentDiscover` 管理接口现在同时返回 `localDiagnostics` 和 `topology`，汇总本机内置工具路径数量及 Windows/WSL/SSH Kali/Docker 各来源状态。每个 provider 仍保留自己的 `state`、`note` 和原始发现条目，未连接的 SSH 不会被标为已运行。
 
 这次操作只进行已有的 WSL 发行版列举和 Docker 当前 context 运行容器列举，以及本机文件路径检查；**不会在任何环境里执行工具版本命令、依赖测试或目标扫描**。所以 `versionProbeState`、`dependencyState` 与 `taskExecutionState` 统一明确为 `not-checked`。需要查看真实执行历史，请在「作战 → 扫描记录」查同一项目的 manifest；不能依据环境发现记录推断存在过去任务执行。
 
@@ -147,9 +141,8 @@ wsl.exe --distribution <已列出的发行版名> --exec <内置工具名> <固�
 
 「管理 → 环境 → 诊断与修复 → 跨环境工具能力矩阵」点击 **生成 / 刷新能力矩阵** 时，调用 `environmentCapabilityMatrix`。它复用现有 `environmentDiscover` 和 `inventoryLocalCapabilities`，生成全部 **23 种内置工具 × 当前已发现执行环境** 的只读表。
 
-- **本机：** 使用现有配置、工具箱、PATH、ARTEX 回退定位文件，分别显示「已定位」或「未定位」。找到路径并不等于可运行。
+- **本机：** 使用现有配置、工具箱、PATH 定位文件，分别显示「已定位」或「未定位」。找到路径并不等于可运行。
 - **WSL、SSH Kali、Docker：** 发现发行版、已配置 VM 或运行容器，并不代表对应工具已安装；所有远端工具默认显示「未检查」，不会被错误判定为「未安装」或「可用」。
-- **ARTEX：** 仍只是 `artex:local` 工具路径来源，在本机表格单元格标注，不被算作独立执行环境。
 - **手动版本验证：** 使用页面已有的本机 / WSL / Kali / Docker 版本检测按钮；检测成功后相应表格项显示「版本已验证」，失败显示「验证未通过」。同一会话内 Kali 的不同工具结果可以分别显示。
 - **结果生命周期：** 手动验证结果仅作为当前面板会话的临时 UI 状态；重新发现环境、重新生成矩阵或保存配置后会清除可能过期的结果。**不会假装拥有跨重启的最新探针记录**。
 - **依赖与任务：** 矩阵始终把 `dependencyStatus` 标为 `not-checked`，`capabilityVerified` 标为 `false`，`executionStatus` 标为 `not-run`。已运行扫描仅依据既有扫描 manifest 的真实执行记录判断，不把版本命令算成扫描。
@@ -166,7 +159,6 @@ API 返回 `environments`、`providers`、`rows`（每个工具的 `cells`）和
 - **WSL** 是 Windows 下的 Linux 环境，适合 Bash 等 Unix 工具；只读发现发行版，显式探针可能启动已停止的发行版。
 - **VMware Kali SSH** 是独立虚拟机；保存 SSH 连接信息不等于已经上线，明确点击后才读取系统发行版或工具版本。
 - **Docker** 对已运行容器提供隔离的 Linux 工具环境；当前只列举运行中的容器，用户显式触发才运行容器内版本命令。
-- **ARTEX** 只是本机工具文件的额外来源，不是第五个执行环境。
 - **公网 VPS** 为需要公网服务/SSH 的任务提供基础设施；当前只是可选连接配置，不会自动作为能力矩阵的任务执行节点。
 
 ### VPS 配置字段的意义

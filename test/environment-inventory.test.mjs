@@ -4,7 +4,6 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { TOOL_CATALOG, resolveTool, scanFolderForTools } from '../lib/redteam/platform-config.js'
-import { ARTEX_SHARED_TOOLS } from '../lib/artex-integration.js'
 import { probeInstalledTool } from '../lib/redteam/tool-health.js'
 
 const create = (t) => {
@@ -18,28 +17,28 @@ const put = (file) => {
   return file
 }
 
-test('all ARTEX supported binaries have DSH catalog entries (including naabu/katana)', () => {
+test('recon tool catalog has unique ids and covers the shared binaries', () => {
   const ids = TOOL_CATALOG.map((x) => x.id)
   assert.equal(ids.length, 23)
   assert.equal(new Set(ids).size, ids.length)
-  for (const name of ARTEX_SHARED_TOOLS) assert.ok(ids.includes(name), name)
+  for (const name of ['nuclei', 'httpx', 'subfinder', 'ffuf', 'dnsx', 'naabu', 'katana']) {
+    assert.ok(ids.includes(name), name)
+  }
 })
 
-test('folder assignment and ARTEX fallback find newly covered tools', (t) => {
+test('folder assignment finds newly covered tools and unresolved tools stay missing', (t) => {
   const root = create(t)
   const naabu = put(join(root, 'bundle', 'naabu.exe'))
   const katana = put(join(root, 'bundle', 'katana.exe'))
   const scan = scanFolderForTools(root)
   assert.equal(scan.assigned.naabu, naabu)
   assert.equal(scan.assigned.katana, katana)
-  const artexHome = create(t)
-  const artexNaabu = put(join(artexHome, 'ARTEX', 'tools', 'naabu', 'current', 'naabu.exe'))
   const tool = resolveTool('naabu', {
     config: { platform: 'windows', toolkitDir: join(root, 'missing'), tools: {}, binDirs: [] },
-    root: join(root, 'redteam'), env: { LOCALAPPDATA: artexHome, PATH: '' },
+    root: join(root, 'redteam'), env: { LOCALAPPDATA: root, PATH: '' },
   })
-  assert.equal(tool.source, 'artex')
-  assert.equal(tool.path, artexNaabu)
+  assert.equal(tool.source, 'missing')
+  assert.equal(tool.path, null)
 })
 
 test('version probe is explicit, id-based, and never invokes an absent or unknown binary', async (t) => {

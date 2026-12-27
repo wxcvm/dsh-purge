@@ -11,8 +11,8 @@
 | --- | --- | --- |
 | 前端设计系统 | `lib/ui-theme.css`、`lib/product-shell.css`、`lib/glass-skin.css`、`lib/redteam/{workspace-skin,assets-view,collaboration-view,settings-view,skills-view,sessions-view,unified-layout,unified-components,studio-skin,overview-workbench,responsive-dock,detail-surfaces,workbench-layout}.css` | 本仓只有手写的 79KB/55KB 两段 CSS，没有 `--ui-*` 令牌层；上游的深/浅色皮肤、玻璃层、工作台布局全部没有 |
 | 浏览器共享模块 | `lib/ui-theme.js`、`lib/ui-fullscreen.js` | 主题状态与全屏 hook 在上游是共享源码；本仓只有内联实现，构建脚本不认这两个文件 |
-| host 模块入口 | `lib/send-json.js`、`lib/text-utils.js`、`lib/redteam/kev.js`、`lib/redteam/team-mode.js`、`lib/pe-enhance.js`、`lib/pe-rules.mjs`、`lib/drill-grant.js`、`lib/subagent-control.js` | 能力大多在本仓另有实现，但上游入口名不存在：按上游文档/脚本调用会 `ERR_MODULE_NOT_FOUND` |
-| 工具与脚本 | `bin/dsh-purge-safe.js`、`verify-patches.js`、`scripts/{build-intel-manifest,check-redteam-preset,dump-pe-prompt}.mjs`、`scripts/install-local.{ps1,sh}`、`test/redteam-core.mjs`、`docs/drill-auth-legal.html` | 上游命令名/自检脚本不可用 |
+| host 模块入口 | `lib/send-json.js`、`lib/text-utils.js`、`lib/redteam/kev.js`、`lib/redteam/team-mode.js`、`lib/drill-grant.js`、`lib/subagent-control.js` | 能力大多在本仓另有实现，但上游入口名不存在：按上游文档/脚本调用会 `ERR_MODULE_NOT_FOUND` |
+| 工具与脚本 | `bin/dsh-purge-safe.js`、`verify-patches.js`、`scripts/{build-intel-manifest,check-redteam-preset}.mjs`、`scripts/install-local.{ps1,sh}`、`test/redteam-core.mjs`、`docs/drill-auth-legal.html` | 上游命令名/自检脚本不可用 |
 
 工具面另有一处真实缺口：上游 68 个 `redteam_*` 工具里，`redteam_batch` 在本仓缺失（只有 `redteam_asset_batch`）。
 
@@ -34,8 +34,7 @@
 | --- | --- |
 | `lib/redteam/kev.js` | 复用 `kev-intel.js`；补 `refreshKevIfStale`、`resetKevMemo` |
 | `lib/redteam/team-mode.js` | `ensureRedteamTeamMode` / `installTeamMode` 别名到 `native-team-mode.js`；补 `forgetTeamModeCheck` |
-| `lib/pe-enhance.js` | `handle` / `looksLikeRedteamDraft` 来自 `prompt-enhance.js`，`validateRewrite` 来自 `prompt-enhance-rules.mjs`，补 `EnhanceFailure` |
-| `lib/pe-rules.mjs` | `PE_RULES` + `peSystemPrompt()`，规则正文用本仓六维骨架 |
+| ~~`lib/pe-enhance.js` / `lib/pe-rules.mjs`~~ | 已在提示词增强重做中移除；改由 `lib/prompt-enhance/` 直接实现，见 [PROMPT_ENHANCE_ENGINE.zh-CN.md](PROMPT_ENHANCE_ENGINE.zh-CN.md) |
 | `lib/send-json.js`、`lib/text-utils.js` | 上游原文，直接可用 |
 | `lib/drill-grant.js` | Purge 变体：**恒授权**（不重新引入演练授权门），保留写/清接口供上游卸载脚本调用 |
 | `lib/subagent-control.js` | 上游 P2（`approval/request` 恒 `allowed-once`）+ P3（旧会话 `danger-full-access+ask` 归一回 `never`）；P4 不重复，补丁 #51 已写宽档 |
@@ -55,7 +54,7 @@
 
 - `bin/dsh-purge-safe.js`（上游命令名）可直接运行并输出状态。
 - `verify-patches.js` 按本仓两种补丁写法（`replacements` / `patterns+replace`）校验：90 patches / 226 替换，全绿。
-- `scripts/build-intel-manifest.mjs`、`check-redteam-preset.mjs`、`dump-pe-prompt.mjs`、`install-local.ps1/sh` 落位；`dump-pe-prompt official` 输出 3,058 字节。
+- `scripts/build-intel-manifest.mjs`、`check-redteam-preset.mjs`、`install-local.ps1/sh` 落位。
 - `test/redteam-core.mjs` 改为守上游入口名（本仓 store API 已分叉，不照抄旧方法名）。
 
 ## 3. 验证

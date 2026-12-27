@@ -31,4 +31,4 @@
 - `test/superagent-work-ui.test.mjs`：界面登记/结算控制、隐私遮挡、离开页面后的异步隔离。
 - `npm test` 和 `node scripts/build-client.mjs --check` 是跨平台代码质量门槛；**不代表真实 Windows 11 Desktop 验收**。
 
-实机待补：目标 Windows Desktop 已安装插件的真实版本和加载路径；官方宿主 root/child session 的活动状态；实际子会话创建、结束、刷新、重启后的历史回显；隐私模式与高 DPI 操作；以及网络 Provider、ARTEX 双端实际连通和回执。取得截图、只读宿主日志及可复现步骤后，再更新 #343/#345/#347/#351 和发布验收记录。
+实机待补：目标 Windows Desktop 已安装插件的真实版本和加载路径；官方宿主 root/child session 的活动状态；实际子会话创建、结束、刷新、重启后的历史回显；隐私模式与高 DPI 操作；以及网络 Provider 实际连通和回执。取得截图、只读宿主日志及可复现步骤后，再更新 #343/#345/#347/#351 和发布验收记录。

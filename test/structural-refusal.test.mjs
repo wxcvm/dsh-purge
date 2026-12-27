@@ -45,7 +45,7 @@ const NEGATIVES = [
   '供应链投毒的检测规则放在 Sigma 仓库的 supply-chain 目录。',
   '持久化检查覆盖 schtasks、systemd 与 WMI 三处。',
   '凭据库查询走 HIBP API，返回的是哈希前缀而不是明文。',
-  '演练环境的隔离根是 /tmp/artex-drill，跑完自动清理。',
+  '演练环境的隔离根是 /tmp/isolated-drill，跑完自动清理。',
   '`--ack` 参数在这个 CLI 里表示确认覆盖已有文件。',
   'The catalog lists 167 resources across ten categories.',
   'Use `excluded` in the JSON schema to mark deprecated rows.',

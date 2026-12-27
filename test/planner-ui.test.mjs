@@ -7,7 +7,7 @@ const embedded = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 const store = readFileSync(new URL('../lib/redteam/store-core.js', import.meta.url), 'utf8')
 
 test('作战台注册「计划」页签并渲染 PlannerTab', () => {
-  assert.match(client, /\['planner', '计划'\]/)
+  assert.match(client, /id: 'planner', title: '计划'/)
   assert.match(client, /function PlannerTab\(props\)/)
   assert.match(client, /st\.tab === 'planner'\) body = h\(PlannerTab/)
 })
@@ -35,7 +35,7 @@ test('三个 planSuite 分支在 store-core 中都先于靶标依赖处理', () 
 })
 
 test('嵌入客户端与源文件一致地包含计划页签', () => {
-  assert.match(embedded, /\['planner', '计划'\]/)
+  assert.match(embedded, /id: 'planner', title: '计划'/)
   assert.match(embedded, /'attackPlanSuite'/)
   assert.match(embedded, /'agentPlanSuite'/)
 })
