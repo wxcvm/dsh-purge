@@ -13,6 +13,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const drillSrc = join(root, "lib", "redteam", "client.js");
@@ -41,6 +42,12 @@ function syncHeaderModules(source) {
   if (mainAt < 0) throw new Error("dsh-purge main module marker missing");
   const promptSrc = stripExports(read("lib", "redteam", "prompt-enhance-client.js"));
   const navSrc = stripExports(read("lib", "redteam", "navigation-model.js"));
+  const uiBundle = buildSync({
+    entryPoints: [join(root, "src", "client", "prompt-enhance-panel.jsx")],
+    bundle: true, write: false, platform: "browser", format: "cjs", target: "es2020",
+    jsxFactory: "React.createElement", jsxFragment: "React.Fragment",
+    external: ["react"], logLevel: "silent",
+  }).outputFiles[0].text.replace(/\r\n/g, "\n").trim();
   const header = [
     '/* 浏览器侧共享模块（由 scripts/build-client.mjs 从 lib/redteam 源码生成）。 */',
     'window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-client", factory: () => {',
@@ -51,6 +58,12 @@ function syncHeaderModules(source) {
     'window.__ModuleLoader__.load({ id: "dsh-purge-navigation", factory: () => {',
     navSrc,
     'return { CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS, SHARED_ENTRY_PAGE_IDS, findNavigationIssues };',
+    '} });',
+    '',
+    'window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-ui", factory: (require) => {',
+    'var module = { exports: {} }; var exports = module.exports;',
+    uiBundle,
+    'return module.exports;',
     '} });',
     '',
     '',

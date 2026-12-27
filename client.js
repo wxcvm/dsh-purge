@@ -194,6 +194,159 @@ function cleanNavSections() {
 return { CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS, SHARED_ENTRY_PAGE_IDS, findNavigationIssues };
 } });
 
+window.__ModuleLoader__.load({ id: "dsh-purge-prompt-enhance-ui", factory: (require) => {
+var module = { exports: {} }; var exports = module.exports;
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/client/prompt-enhance-panel.jsx
+var prompt_enhance_panel_exports = {};
+__export(prompt_enhance_panel_exports, {
+  PromptEnhancePanel: () => PromptEnhancePanel,
+  default: () => prompt_enhance_panel_default
+});
+module.exports = __toCommonJS(prompt_enhance_panel_exports);
+var React = __toESM(require("react"), 1);
+var { useCallback, useEffect, useState } = React;
+var card = { display: "grid", gap: 10, padding: 14 };
+var row = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
+function PromptEnhancePanel({ active = true, apiJson, sessionId = "", hostSetDraft, tidy }) {
+  const [state, setState] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [draft, setDraft] = useState("");
+  const [mode, setMode] = useState("auto");
+  const [result, setResult] = useState(null);
+  const [status, setStatus] = useState("");
+  const [previewMode, setPreviewMode] = useState("redteam");
+  const [previewText, setPreviewText] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      const data = await apiJson("/dsh-purge/prompt-enhance-panel", { method: "GET" });
+      if (!data || data.ok !== true) throw new Error(data && (data.error || data.message) || "\u9762\u677F\u63A5\u53E3\u8FD4\u56DE\u5931\u8D25");
+      setState(data);
+      setError("");
+    } catch (e) {
+      setError(String(e && e.message || e));
+    }
+  }, [apiJson]);
+  useEffect(() => {
+    if (active) load();
+  }, [active, load]);
+  const post = async (op, patch) => {
+    setBusy(op);
+    try {
+      const data = await apiJson("/dsh-purge/prompt-enhance-panel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(Object.assign({ op }, patch || {}))
+      });
+      if (!data || data.ok !== true) throw new Error(data && (data.error || data.message) || "\u64CD\u4F5C\u5931\u8D25");
+      setError("");
+      return data;
+    } catch (e) {
+      setError(String(e && e.message || e));
+      return null;
+    } finally {
+      setBusy("");
+    }
+  };
+  const runEnhance = async () => {
+    const text = draft.trim();
+    if (!text) {
+      setStatus("\u5148\u8F93\u5165\u8349\u7A3F");
+      return;
+    }
+    setBusy("enhance");
+    setResult(null);
+    setStatus("\u6B63\u5728\u589E\u5F3A\u2026");
+    try {
+      const data = await apiJson("/dsh-purge/prompt-enhance", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ draft: text, mode, ...sessionId ? { sessionId } : {} })
+      });
+      setResult(data || { ok: false, code: "EMPTY_RESPONSE", message: "\u6CA1\u6709\u6536\u5230\u54CD\u5E94" });
+      if (data && data.ok === true) {
+        setStatus(data.unchanged ? "\u65E0\u9700\u6539\u5199" : data.mode === "redteam" ? "\u5DF2\u751F\u6210\u5F3A\u5316\u65B9\u6848" : "\u5DF2\u6700\u5C0F\u6539\u5199");
+        await load();
+      } else {
+        setStatus("\u589E\u5F3A\u5931\u8D25\uFF1A" + (data && (data.code || data.error) || "unknown") + " \xB7 " + (data && data.message || "\u8349\u7A3F\u4FDD\u6301\u4E0D\u53D8"));
+      }
+    } catch (e) {
+      setResult(e && e.payload && typeof e.payload === "object" ? e.payload : { ok: false, code: "REQUEST_FAILED", message: String(e && e.message || e) });
+      setStatus("\u589E\u5F3A\u5931\u8D25\uFF1A\u8BF7\u6C42\u5F02\u5E38\uFF0C\u8349\u7A3F\u4FDD\u6301\u4E0D\u53D8");
+    } finally {
+      setBusy("");
+    }
+  };
+  const writeToComposer = () => {
+    if (!result || !result.text) return;
+    const ok = typeof hostSetDraft === "function" && sessionId ? hostSetDraft(sessionId, result.text) : false;
+    setStatus(ok ? "\u5DF2\u5199\u5165\u5F53\u524D\u4F1A\u8BDD\u8F93\u5165\u6846" : "\u5199\u56DE\u5931\u8D25\uFF1A\u5BBF\u4E3B\u6CA1\u6709\u66B4\u9732 setDraft\uFF0C\u6216\u5F53\u524D\u6CA1\u6709\u4F1A\u8BDD");
+  };
+  const loadPreview = async () => {
+    const data = await post("preview", { mode: previewMode });
+    if (data) {
+      setPreviewText(String(data.system || ""));
+      setShowPreview(true);
+    }
+  };
+  const clearHistory = async () => {
+    if (!window.confirm("\u6E05\u7A7A\u63D0\u793A\u8BCD\u589E\u5F3A\u5386\u53F2\uFF1F")) return;
+    const data = await post("clearHistory");
+    if (data) {
+      setResult(null);
+      setStatus("\u5386\u53F2\u5DF2\u6E05\u7A7A");
+      await load();
+    }
+  };
+  const tidyDraft = () => {
+    const next = tidy(draft);
+    if (next === draft) {
+      setStatus("\u6CA1\u6709\u9700\u8981\u6574\u7406\u7684\u683C\u5F0F\u95EE\u9898");
+      return;
+    }
+    setDraft(next);
+    setStatus("\u5DF2\u505A\u975E AI \u683C\u5F0F\u6574\u7406\uFF08\u672A\u6539\u5199\u5185\u5BB9\uFF09");
+  };
+  if (!state) {
+    return /* @__PURE__ */ React.createElement("div", { className: "dshp-clean-card" }, error ? /* @__PURE__ */ React.createElement("p", { className: "dshp-warn" }, "\u8BFB\u53D6\u5931\u8D25\uFF1A", error) : /* @__PURE__ */ React.createElement("p", { className: "dshp-mute" }, "\u8BFB\u53D6\u4E2D\u2026"));
+  }
+  const history = Array.isArray(state.history) ? state.history : [];
+  const checks = result && result.quality && Array.isArray(result.quality.checks) ? result.quality.checks : null;
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 14 } }, error ? /* @__PURE__ */ React.createElement("p", { className: "dshp-warn", role: "alert" }, error) : null, /* @__PURE__ */ React.createElement("section", { className: "dshp-clean-card", style: card }, /* @__PURE__ */ React.createElement("h3", null, "\u589E\u5F3A\u5F15\u64CE"), /* @__PURE__ */ React.createElement("p", { className: "dshp-mute" }, "\u7EA2\u961F\u6A21\u5F0F\u751F\u6210\u53EF\u6267\u884C\u7684\u5F3A\u5316\u6E17\u900F\u65B9\u6848\u5E76\u901A\u8FC7\u8D28\u91CF\u95E8\uFF1B\u901A\u7528\u6A21\u5F0F\u53EA\u505A\u6700\u5C0F\u5145\u5206\u6539\u5199\u3002\u6A21\u578B\u5931\u8D25\u3001\u8D85\u65F6\u6216\u8F93\u51FA\u4E0D\u5408\u683C\u65F6\u660E\u786E\u62A5\u9519\uFF0C\u8349\u7A3F\u4FDD\u6301\u4E0D\u53D8\uFF0C\u4E0D\u505A\u672C\u5730\u5047\u6539\u5199\u3002"), /* @__PURE__ */ React.createElement("p", { className: "dshp-mute" }, "\u6A21\u578B\u670D\u52A1\uFF1A" + (state.llmAvailable ? "\u53EF\u7528" : "\u4E0D\u53EF\u7528\uFF08\u4F1A\u8FD4\u56DE LLM_UNAVAILABLE\uFF09") + " \xB7 \u81EA\u52A8\u6A21\u5F0F\uFF1A\u7EA2\u961F\u9884\u8BBE/\u5DF2\u7ED1\u5B9A\u9879\u76EE/\u660E\u786E\u7EA2\u961F\u610F\u56FE\u8D70\u7EA2\u961F\u65B9\u6848\u3002")), /* @__PURE__ */ React.createElement("section", { className: "dshp-clean-card", style: card }, /* @__PURE__ */ React.createElement("label", { className: "dshp-field" }, /* @__PURE__ */ React.createElement("span", null, "\u8349\u7A3F"), /* @__PURE__ */ React.createElement("textarea", { className: "dshp-area", rows: 6, value: draft, placeholder: "\u8F93\u5165\u8981\u6539\u5199\u7684\u63D0\u793A\u8BCD\u6216\u6E17\u900F\u76EE\u6807\u2026", onChange: (e) => setDraft(e.target.value) })), /* @__PURE__ */ React.createElement("div", { style: row }, /* @__PURE__ */ React.createElement("label", null, "\u6A21\u5F0F ", /* @__PURE__ */ React.createElement("select", { className: "dshp-field", value: mode, onChange: (e) => setMode(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "auto" }, "\u81EA\u52A8"), /* @__PURE__ */ React.createElement("option", { value: "general" }, "\u901A\u7528 \xB7 \u6700\u5C0F\u6539\u5199"), /* @__PURE__ */ React.createElement("option", { value: "redteam" }, "\u7EA2\u961F \xB7 \u5F3A\u5316\u65B9\u6848"))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "dshp-btn", disabled: busy === "enhance", onClick: runEnhance }, busy === "enhance" ? "\u589E\u5F3A\u4E2D\u2026" : "\u589E\u5F3A"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "dshp-btn", disabled: Boolean(busy), onClick: tidyDraft }, "\u975E AI \u6574\u7406")), status ? /* @__PURE__ */ React.createElement("p", { role: "status", "aria-live": "polite" }, status) : null, result && result.ok === true && result.text ? /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 8 } }, /* @__PURE__ */ React.createElement("div", { style: row }, /* @__PURE__ */ React.createElement("strong", null, result.mode === "redteam" ? "\u5F3A\u5316\u6E17\u900F\u65B9\u6848" : "\u6700\u5C0F\u6539\u5199"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "dshp-btn", onClick: writeToComposer }, "\u5199\u5165\u5F53\u524D\u8F93\u5165\u6846")), /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", maxHeight: 360, overflow: "auto", margin: 0 } }, result.text), checks ? /* @__PURE__ */ React.createElement("div", { style: row }, checks.map((check) => /* @__PURE__ */ React.createElement("span", { key: check.id, className: check.passed ? "dshp-tag" : "dshp-warn" }, (check.passed ? "\u2713 " : "\u2717 ") + check.label))) : null) : null, result && result.ok !== true ? /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 6 } }, /* @__PURE__ */ React.createElement("strong", { className: "dshp-warn" }, "\u672A\u6539\u5199\uFF1A", result.code || "\u5931\u8D25", " \xB7 ", result.message || ""), Array.isArray(result.issues) && result.issues.length ? /* @__PURE__ */ React.createElement("ul", null, result.issues.slice(0, 8).map((issue, i) => /* @__PURE__ */ React.createElement("li", { key: i }, issue))) : null) : null), /* @__PURE__ */ React.createElement("section", { className: "dshp-clean-card", style: card }, /* @__PURE__ */ React.createElement("div", { style: row }, /* @__PURE__ */ React.createElement("strong", null, "\u53EA\u8BFB\u7CFB\u7EDF\u63D0\u793A\u8BCD\u9884\u89C8"), /* @__PURE__ */ React.createElement("select", { className: "dshp-field", value: previewMode, onChange: (e) => setPreviewMode(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "general" }, "\u901A\u7528"), /* @__PURE__ */ React.createElement("option", { value: "redteam" }, "\u7EA2\u961F")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "dshp-btn", disabled: Boolean(busy), onClick: loadPreview }, "\u67E5\u770B"), showPreview ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "dshp-btn", onClick: () => setShowPreview(false) }, "\u6536\u8D77") : null), showPreview ? /* @__PURE__ */ React.createElement("pre", { style: { whiteSpace: "pre-wrap", maxHeight: 360, overflow: "auto", margin: 0 } }, previewText) : null), /* @__PURE__ */ React.createElement("section", { className: "dshp-clean-card", style: card }, /* @__PURE__ */ React.createElement("div", { style: row }, /* @__PURE__ */ React.createElement("strong", null, "\u6700\u8FD1\u8FD0\u884C"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "dshp-btn", disabled: Boolean(busy) || history.length === 0, onClick: clearHistory }, "\u6E05\u7A7A\u5386\u53F2")), history.length === 0 ? /* @__PURE__ */ React.createElement("p", { className: "dshp-mute" }, "\u6682\u65E0\u8BB0\u5F55") : /* @__PURE__ */ React.createElement("ul", { style: { margin: 0, paddingLeft: 18 } }, history.slice(0, 20).map((entry, i) => /* @__PURE__ */ React.createElement("li", { key: i }, (entry.legacy ? "\u65E7\u7248" : entry.mode || "unknown") + " \xB7 " + (entry.ok ? "\u6210\u529F" : "\u5931\u8D25 " + (entry.code || "")) + " \xB7 " + (entry.durationMs || 0) + "ms" + (entry.outputChars ? " \xB7 " + entry.outputChars + " \u5B57\u7B26" : ""))))));
+}
+var prompt_enhance_panel_default = PromptEnhancePanel;
+return module.exports;
+} });
+
 window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 /* __DSH_PURGE_VISIBILITY_POLL_BEGIN__ */
 /**
@@ -794,10 +947,12 @@ const productTheme = createProductTheme();
 		const h = react.createElement;
 		const { useState, useEffect, useLayoutEffect, useCallback, useRef, Component } = react;
 		const { enhanceReducer, requestEnhance, ENHANCE_MODES, nextEnhanceMode, enhanceModeLabel, basicTidy } = require("dsh-purge-prompt-enhance-client");
+		let PromptEnhancePanel = null;
+		try { ({ PromptEnhancePanel } = require("dsh-purge-prompt-enhance-ui")); } catch { /* isolated unit-test harness */ }
 		let CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS;
 		try { ({ CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS } = require("dsh-purge-navigation")); } catch { /* isolated unit-test harness */ }
 
-		const CLIENT_BUILD_ID = "a5ab64d32f16b3c1";
+		const CLIENT_BUILD_ID = "6d8fb37e5c483084";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -8276,134 +8431,14 @@ function SessionRelationshipsPanel({ sessions, selection, getCurrentId, maskHist
 		   状态全部来自 /dsh-purge/prompt-enhance-panel；增强本身仍走 /dsh-purge/prompt-enhance。
 		   预览不调模型（服务端只做分层组装），所以打开面板、切换开关都可以立刻回显。 */
 		function PromptEnhanceSection({ active = true } = {}) {
-			const [state, setState] = useState(null);
-			const [error, setError] = useState("");
-			const [busy, setBusy] = useState("");
-			const [draft, setDraft] = useState("");
-			const [mode, setMode] = useState("auto");
-			const [result, setResult] = useState(null);
-			const [status, setStatus] = useState("");
-			const [previewMode, setPreviewMode] = useState("redteam");
-			const [previewText, setPreviewText] = useState("");
-			const [showPreview, setShowPreview] = useState(false);
-			const sessionId = typeof currentSessionId === "function" ? currentSessionId(rewindSessions) : "";
-
-			const load = useCallback(async () => {
-				try {
-					const data = await apiJson("/dsh-purge/prompt-enhance-panel", { method: "GET" });
-					if (!data || data.ok !== true) throw new Error((data && (data.error || data.message)) || "面板接口返回失败");
-					setState(data);
-					setError("");
-				} catch (e) { setError(String((e && e.message) || e)); }
-			}, []);
-			useEffect(() => { if (active) load(); }, [active, load]);
-
-			const post = async (op, patch) => {
-				setBusy(op);
-				try {
-					const data = await apiJson("/dsh-purge/prompt-enhance-panel", {
-						method: "POST", headers: { "content-type": "application/json" },
-						body: JSON.stringify(Object.assign({ op }, patch || {})),
-					});
-					if (!data || data.ok !== true) throw new Error((data && (data.error || data.message)) || "操作失败");
-					setError("");
-					return data;
-				} catch (e) {
-					setError(String((e && e.message) || e));
-					return null;
-				} finally { setBusy(""); }
-			};
-
-			const runEnhance = async () => {
-				const text = draft.trim();
-				if (!text) { setStatus("先输入草稿"); return; }
-				setBusy("enhance"); setResult(null); setStatus("正在增强…");
-				try {
-					const data = await apiJson("/dsh-purge/prompt-enhance", {
-						method: "POST", headers: { "content-type": "application/json" },
-						body: JSON.stringify({ draft: text, mode, ...(sessionId ? { sessionId } : {}) }),
-					});
-					setResult(data || { ok: false, code: "EMPTY_RESPONSE", message: "没有收到响应" });
-					if (data && data.ok === true) {
-						setStatus(data.unchanged ? "无需改写" : (data.mode === "redteam" ? "已生成强化方案" : "已最小改写"));
-						await load();
-					} else {
-						setStatus("增强失败：" + ((data && (data.code || data.error)) || "unknown") + " · " + ((data && data.message) || "草稿保持不变"));
-					}
-				} catch (e) {
-					setResult(e && e.payload && typeof e.payload === "object" ? e.payload : { ok: false, code: "REQUEST_FAILED", message: String((e && e.message) || e) });
-					setStatus("增强失败：请求异常，草稿保持不变");
-				} finally { setBusy(""); }
-			};
-
-			const writeToComposer = () => {
-				if (!result || !result.text) return;
-				const ok = typeof hostSetDraft === "function" && sessionId ? hostSetDraft(sessionId, result.text) : false;
-				setStatus(ok ? "已写入当前会话输入框" : "写回失败：宿主没有暴露 setDraft，或当前没有会话");
-			};
-
-			const loadPreview = async () => {
-				const data = await post("preview", { mode: previewMode });
-				if (data) { setPreviewText(String(data.system || "")); setShowPreview(true); }
-			};
-
-			const clearHistory = async () => {
-				if (!window.confirm("清空提示词增强历史？")) return;
-				const data = await post("clearHistory");
-				if (data) { setResult(null); setStatus("历史已清空"); await load(); }
-			};
-
-			const tidyDraft = () => {
-				const next = basicTidy(draft);
-				if (next === draft) { setStatus("没有需要整理的格式问题"); return; }
-				setDraft(next);
-				setStatus("已做非 AI 格式整理（未改写内容）");
-			};
-
-			if (!state) return h("div", { className: "dshp-clean-card" }, error ? h("p", { className: "dshp-warn" }, "读取失败：" + error) : h("p", { className: "dshp-mute" }, "读取中…"));
-			const history = Array.isArray(state.history) ? state.history : [];
-			const card = { display: "grid", gap: 10, padding: 14 };
-			const row = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
-			return h("div", { style: { display: "grid", gap: 14 } },
-				error ? h("p", { className: "dshp-warn", role: "alert" }, error) : null,
-				h("section", { className: "dshp-clean-card", style: card },
-					h("h3", null, "增强引擎"),
-					h("p", { className: "dshp-mute" }, "红队模式生成可执行的强化渗透方案并通过质量门；通用模式只做最小充分改写。模型失败、超时或输出不合格时明确报错，草稿保持不变，不做本地假改写。"),
-					h("p", { className: "dshp-mute" }, "模型服务：" + (state.llmAvailable ? "可用" : "不可用（会返回 LLM_UNAVAILABLE）") + " · 自动模式：红队预设/已绑定项目/明确红队意图走红队方案。")
-				),
-				h("section", { className: "dshp-clean-card", style: card },
-					h("label", { className: "dshp-field" }, h("span", null, "草稿"),
-						h("textarea", { className: "dshp-area", rows: 6, value: draft, placeholder: "输入要改写的提示词或渗透目标…", onChange: (e) => setDraft(e.target.value) })),
-					h("div", { style: row },
-						h("label", null, "模式 ", h("select", { className: "dshp-field", value: mode, onChange: (e) => setMode(e.target.value) },
-							h("option", { value: "auto" }, "自动"), h("option", { value: "general" }, "通用 · 最小改写"), h("option", { value: "redteam" }, "红队 · 强化方案"))),
-						h("button", { type: "button", className: "dshp-btn", disabled: busy === "enhance", onClick: runEnhance }, busy === "enhance" ? "增强中…" : "增强"),
-						h("button", { type: "button", className: "dshp-btn", disabled: Boolean(busy), onClick: tidyDraft }, "非 AI 整理"),
-					),
-					status ? h("p", { role: "status", "aria-live": "polite" }, status) : null,
-					result && result.ok === true && result.text ? h("div", { style: { display: "grid", gap: 8 } },
-						h("div", { style: row }, h("strong", null, result.mode === "redteam" ? "强化渗透方案" : "最小改写"), h("button", { type: "button", className: "dshp-btn", onClick: writeToComposer }, "写入当前输入框")),
-						h("pre", { style: { whiteSpace: "pre-wrap", maxHeight: 360, overflow: "auto", margin: 0 } }, result.text),
-						Array.isArray(result.quality && result.quality.checks) ? h("div", { style: row }, result.quality.checks.map((check) => h("span", { key: check.id, className: check.passed ? "dshp-tag" : "dshp-warn" }, (check.passed ? "✓ " : "✗ ") + check.label))) : null
-					) : null,
-					result && result.ok !== true ? h("div", { style: { display: "grid", gap: 6 } },
-						h("strong", { className: "dshp-warn" }, "未改写：" + (result.code || "失败") + " · " + (result.message || "")),
-						Array.isArray(result.issues) && result.issues.length ? h("ul", null, result.issues.slice(0, 8).map((issue, i) => h("li", { key: i }, issue))) : null
-					) : null
-				),
-				h("section", { className: "dshp-clean-card", style: card },
-					h("div", { style: row }, h("strong", null, "只读系统提示词预览"),
-						h("select", { className: "dshp-field", value: previewMode, onChange: (e) => setPreviewMode(e.target.value) }, h("option", { value: "general" }, "通用"), h("option", { value: "redteam" }, "红队")),
-						h("button", { type: "button", className: "dshp-btn", disabled: Boolean(busy), onClick: loadPreview }, "查看"),
-						showPreview ? h("button", { type: "button", className: "dshp-btn", onClick: () => setShowPreview(false) }, "收起") : null),
-					showPreview ? h("pre", { style: { whiteSpace: "pre-wrap", maxHeight: 360, overflow: "auto", margin: 0 } }, previewText) : null
-				),
-				h("section", { className: "dshp-clean-card", style: card },
-					h("div", { style: row }, h("strong", null, "最近运行"), h("button", { type: "button", className: "dshp-btn", disabled: Boolean(busy) || history.length === 0, onClick: clearHistory }, "清空历史")),
-					history.length === 0 ? h("p", { className: "dshp-mute" }, "暂无记录") : h("ul", { style: { margin: 0, paddingLeft: 18 } }, history.slice(0, 20).map((entry, i) => h("li", { key: i },
-						(entry.legacy ? "旧版" : (entry.mode || "unknown")) + " · " + (entry.ok ? "成功" : ("失败 " + (entry.code || ""))) + " · " + (entry.durationMs || 0) + "ms" + (entry.outputChars ? " · " + entry.outputChars + " 字符" : ""))))
-				)
-			);
+			if (!PromptEnhancePanel) return h("div", { className: "dshp-clean-card" }, h("p", { className: "dshp-warn" }, "增强引擎模块未加载"));
+			return h(PromptEnhancePanel, {
+				active,
+				apiJson,
+				sessionId: typeof currentSessionId === "function" ? currentSessionId(rewindSessions) : "",
+				hostSetDraft,
+				tidy: basicTidy,
+			});
 		}
 
 		function PromptProfilesSection({ onRedteam } = {}) {

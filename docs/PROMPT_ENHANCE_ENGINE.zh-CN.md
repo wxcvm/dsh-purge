@@ -33,5 +33,6 @@
 | `lib/prompt-enhance/context.js` | 会话预设、绑定项目、摘要上下文 |
 | `lib/prompt-enhance/history.js` | JSONL 历史，旧记录只读标 legacy |
 | `lib/redteam/prompt-enhance-client.js` | 浏览器请求、状态机、非 AI 整理 |
+| `src/client/prompt-enhance-panel.jsx` | 增强引擎页面的 JSX 源码；`scripts/build-client.mjs` 用 esbuild 打包为 `dsh-purge-prompt-enhance-ui` 浏览器模块 |
 
 输入框槽位显示当前解析模式；失败保留草稿并显示原因。清洗台「提示词 → 增强引擎」提供只读系统提示词预览、最近运行历史与模式说明。
