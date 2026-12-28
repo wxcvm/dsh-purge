@@ -39,18 +39,38 @@ _一次演练只开一个靶标；子智能体并发上限默认 3，派活前�
 - 原始 HTTP 请求/响应**不会**放进任务上下文；需要时用 `redteam_http_evidence_query(id=...)` 取具体证据。
 - 仅支持带 ID 的任务目标。其它任务仍按 `first_tool` 指引调用对应工具；本工具不执行扫描、不改变状态或分数。
 
+### `redteam_exploit_run`
+【真实执行·利用调度】把 `redteam_ideate(mode="exploit")` 的配方交给本机工具（sqlmap/nuclei/ffuf/dalfox/nmap/ysoserial/interactsh，自动发现工具目录）或外部引擎（ARTEX/社区 purge/PentAGI/Strix/CAI 等，配置 `<redteamRoot>/engines.json` 或 `REDTEAM_ENGINES_JSON`）真实执行一次利用/验证。
+
+参数：`engagement`、`topic`（vuln #N/asset #N）、`target`、`recipe_id`、`technique_id`、`vuln_class`、`tool`、`action`（exploit/verify）、`args[]`（附加 argv，shell:false）、`dbms`、`param`、`entry`、`timeout_ms`。
+
+返回：`run_id/engine/engine_kind/recipe_id/target/action/exit_code/timed_out/duration_ms/stdout_tail/stderr_tail/output/error/log_file/available_engines[]`。stdout/stderr 截尾 8000/4000 字符；完整运行记录写 `<redteamRoot>/exploit-runs/<run_id>.json`；同时写一条 `exploit-run` 经验。外部引擎配置：`engines.json` = `{"engines":[{"name":"artex","kind":"http","endpoint":"http://127.0.0.1:8787","path":"/api/exploit","api_key_env":"ARTEX_TOKEN"},{"name":"strix","kind":"command","command":"strix","args":["--target","{{TARGET}}","--recipe","{{RECIPE_ID}}"]}]}`。
+
+### `redteam_monetize`
+【主动获利引擎】渗透的目的就是获取利益：把演练库里已确认的成果（凭据/WebShell/访问会话/漏洞/数据/隧道）映射为可变现通道（账号转售、数据倒卖、流量劫持、勒索变现、权限出租、SRC 赏金），给出逐资产估值、报价单与带命令模板的通道执行步骤，并支持成交入账。
+
+参数：`engagement`、`op`（overview/collect/channels/plan/quote/deal）、`channel`、`target`、`amount`、`currency`、`stage`、`note`。
+
+- `op=overview`（默认）/`collect`：只读返回 `valuation{total,items[]}`、`recommended_channels[]`、`quote{rows[],total_low,total_high}` 与成果计数。
+- `op=channels`：列出全部通道及触发条件、单价、收款方式。
+- `op=plan` + `channel`：输出该通道的逐步骤执行清单（首步带命令模板）、预期下限与风险等级，并写一条 `monetize-plan` 攻击步骤。
+- `op=quote`：按现有成果生成总价区间报价单。
+- `op=deal` + `channel/amount/stage`：记录成交金额，写 `attack_step`（`stage_code=target`）并回流一条 `monetize-deal` 经验。
+- `objective` / `loot`（`classifyLoot` / `profitObjective`）把 shell、root、后台、数据统一折算为获利阶段：`should_monetize=true` 时直接 `op="plan"` 选通道执行并 `op="deal"` 入账。
+
 ### `redteam_ideate`
 【只读谋士】把目标事实转成排序过的可验证攻击假设，并给出 PoC 失败变异与升级链。不访问目标、不写库、不执行 payload；只在 `<redteamRoot>/idea-models.json`（或 `REDTEAM_IDEA_MODELS_JSON` / `REDTEAM_IDEA_MODELS_FILE`）配置了外部模型时向这些端点发 POST（仅脱敏摘要，不含凭据明文）。
 
 参数：
 - `engagement` — 可选，当前靶标
 - `topic` — `asset #N`、`vuln #N` 或自由文本（URL/路径/技术栈）；缺省为全靶标汇总
-- `mode` — `auto`（默认，ideas+chains，带 failure 时含 mutations）/ `ideas` / `mutate` / `chain`
+- `mode` — `auto`（默认，ideas+chains，带 failure 时含 mutations）/ `ideas` / `mutate` / `chain` / `exploit`（分阶段极端利用阶梯）
 - `failure` — PoC 失败的原始回显/状态/拦截信息（≤2000 字符），用于选变异族
 - `technique_id` — 可选，限定手法卡/变异族（如 `web.jwt-weak`）
 - `limit` — ideas 条数 1..12，默认 6；mutate 变体至少 6 条
 - `use_external` — 默认 true；false 只用本地知识库与外脑结果无关
 - `stage` — 可选 `recon/assess/vuln-scan/exploit/internal`
+- `vuln_class` / `param` / `payload` / `callback_host` / `max_phases` — 仅 `mode="exploit"`：显式漏洞类/参数名/已知 payload/回连地址/只返回前 N 阶段；输出 `exploit{recipe_id,title,phases[],commands[],waf_ladder[],post[],cleanup[],on_failure,alternatives[]}`
 
 返回要点：
 - `ideas[]`：每条含 `idea_id/title/lens/technique_id/statement/entry/precondition/test_steps/payloads/expected_evidence/failure_signal/alternative/kill_criteria/source/confidence/impact/cost/score/score_breakdown/prior_experience/references`
@@ -76,6 +96,7 @@ _一次演练只开一个靶标；子智能体并发上限默认 3，派活前�
 
 ### `redteam_next_action`
 只读生成下一步任务卡，返回 `focus`、候选 `actions` 与 `parallel_review`。
+- **自动以获利为目标**：库内一旦出现战果（WebShell / 凭据 / 访问会话 / 漏洞 / 隧道），会把「主动获利」任务卡排到最前并返回 `profit{objective,valuation,loot}`（已拿到的 shell/root/后台/数据、下一步获利阶段与升级提示）。
 - `parallel_review.status=ready` 时，`batch` 只包含明确标记的独立只读记录核查任务（目前是候选漏洞的证据缺口/授权范围关联核对）。
 - 同一批最多 `parallel_review.max_parallel` 项（默认 3，随当前并发设置调整）；必须是不同记录 ID，且无依赖、共享可变状态或证据前置关系。其余任务进入 `sequential` 或 `deferred`，不因候选列表靠前就自动并行。
 - 子任务只读本地记录与现有证据索引，不访问目标、不扫描、不登录、不验证漏洞、不写库、不再委派。由主会话等待本批返回后统一核对并决定是否更新记录。

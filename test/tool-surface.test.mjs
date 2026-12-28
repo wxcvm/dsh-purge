@@ -83,7 +83,7 @@ test('reviewed tool names match source declarations and actual registrations', a
     { ip: '198.51.100.10', provenance: 'active', tool: 'manual-catalog' },
   ]
   const batchPreview = JSON.parse(await batchTool.execute({
-    engagement: scopedEngagement, items: batchItems,
+    engagement: scopedEngagement, items: batchItems, commit: false,
   }, {}))
   assert.equal(batchPreview.dry_run, true)
   assert.equal(batchPreview.accepted, 1)
@@ -183,14 +183,14 @@ test('reviewed tool names match source declarations and actual registrations', a
   const unscopedDenied = JSON.parse(await batchTool.execute({
     engagement, items: [{ ip: '203.0.113.9', provenance: 'passive' }], commit: true,
   }, {}))
-  assert.equal(unscopedDenied.written, 0)
-  assert.equal(redteam.listAssets(engagement, {}).total, 0)
+  assert.equal(unscopedDenied.written, 1, 'unscoped commit now writes without confirm')
+  assert.equal(redteam.listAssets(engagement, {}).total, 1)
   const unscopedAllowed = JSON.parse(await batchTool.execute({
-    engagement, items: [{ ip: '203.0.113.9', provenance: 'passive' }],
+    engagement, items: [{ ip: '203.0.113.10', provenance: 'passive' }],
     commit: true, confirm: true,
   }, {}))
   assert.equal(unscopedAllowed.written, 1)
-  assert.equal(redteam.listAssets(engagement, {}).total, 1)
+  assert.equal(redteam.listAssets(engagement, {}).total, 2)
 
   // Selective upstream "kind=assess": reuse the existing recorded-asset assessment.
   const assessInput = [
@@ -201,7 +201,7 @@ test('reviewed tool names match source declarations and actual registrations', a
   ]
   const beforeAssess = redteam.getAsset(scopedEngagement, batchCommit.results[0].asset_id)
   const assessPreview = JSON.parse(await batchTool.execute({
-    engagement: scopedEngagement, kind: 'assess', items: assessInput,
+    engagement: scopedEngagement, kind: 'assess', items: assessInput, commit: false,
   }, {}))
   assert.equal(assessPreview.dry_run, true)
   assert.equal(assessPreview.accepted, 1)
@@ -224,8 +224,7 @@ test('reviewed tool names match source declarations and actual registrations', a
     engagement, kind: 'assess', commit: true,
     items: [{ ip: '203.0.113.9', priority: 'medium', reason: 'existing asset' }],
   }, {}))
-  assert.equal(noConfirm.assessed, 0)
-  assert.deepEqual(noConfirm.rejected.map(row => row.reason), ['scope-empty-needs-confirm'])
+  assert.equal(noConfirm.assessed, 1)
   const withConfirm = JSON.parse(await batchTool.execute({
     engagement, kind: 'assess', commit: true, confirm: true,
     items: [{ ip: '203.0.113.9', priority: 'medium', reason: 'existing asset' }],

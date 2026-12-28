@@ -1,0 +1,74 @@
+[
+  {
+    "id": "chain.xxe-to-creds",
+    "title": "XXE 文件读取 → 配置/凭据 → 登录扩张",
+    "goal": "用 XXE 读到的源码与配置文件找数据库/云/后台凭据，转成真实登录与权限",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "用带内文件实体读 /etc/passwd 确认 XXE，再读应用配置、源码、云元数据临时凭据", "produces": "file_read_proof", "expected_evidence": "目标文件内容回显或带外回连", "suggested_tool": "redteam_ideate(mode=\"exploit\", technique_id=\"web.xxe-oob\")"},
+      {"action": "从读到的源码/配置提取数据库连接串、AK/SK、JWT 密钥、管理员口令并加密登记", "produces": "credential_record", "expected_evidence": "文件路径与凭据内容引用", "suggested_tool": "redteam_credential_add"},
+      {"action": "用新凭据登录数据库/后台/云 API，核对真实权限与可访问数据", "produces": "access_record", "expected_evidence": "登录或 API 成功回显", "suggested_tool": "redteam_cred_exec → redteam_score_suggest"}
+    ],
+    "references": [{"title": "PortSwigger XXE", "url": "https://portswigger.net/web-security/xxe"}]
+  },
+  {
+    "id": "chain.deser-to-shell",
+    "title": "反序列化探针 → Gadget RCE → 命令执行/回连",
+    "goal": "从可疑序列化入口确认回连，再按依赖选择 gadget 链升级到 RCE 并建立会话",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "在 Cookie/参数/请求体定位序列化数据或接收反序列化的端点，先发 URLDNS/无害回连探针", "produces": "oob_proof", "expected_evidence": "自控 DNS/HTTP 端收到回连", "suggested_tool": "redteam_ideate(mode=\"exploit\", technique_id=\"web.deserialization\")"},
+      {"action": "按语言与依赖选 gadget 链（ysoserial/phpggc/pickle/dotnet）生成最小命令载荷（id/whoami）", "produces": "rce_proof", "expected_evidence": "命令回显或带外回连含命令结果", "suggested_tool": "subagent redteamRole: exploit"},
+      {"action": "升级为稳定回连会话并登记 webshell/access 与目标版本依赖证据", "produces": "shell_record", "expected_evidence": "会话存活回显与执行结果", "suggested_tool": "redteam_webshell_add → redteam_access_add"}
+    ],
+    "references": [{"title": "CWE-502", "url": "https://cwe.mitre.org/data/definitions/502.html"}]
+  },
+  {
+    "id": "chain.oauth-ato",
+    "title": "OAuth/OIDC 缺陷 → 授权码/令牌劫持 → 账号接管",
+    "goal": "利用 redirect_uri/state/code 校验缺陷把受害者授权码或令牌引到自控端并接管其账号与会话",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "完整走授权流程并记录 authorize/callback/token 请求与 redirect_uri 白名单规则", "produces": "oauth_map", "expected_evidence": "各端点请求响应与回调 code/state", "suggested_tool": "subagent redteamRole: assess"},
+      {"action": "测 redirect_uri 绕过、state 缺失/复用、code 重放、scope 提权与环境变量", "produces": "oauth_exploit_proof", "expected_evidence": "302 带 code/token 到自控域，或 code 多次兑换成功", "suggested_tool": "redteam_ideate(mode=\"exploit\", technique_id=\"web.oauth-sso\")"},
+      {"action": "用得到的令牌访问管理 API/绑定邮箱，核对账号权限并记录 access", "produces": "access_record", "expected_evidence": "以受害者身份成功访问或操作回显", "suggested_tool": "redteam_access_add → redteam_score_suggest"}
+    ],
+    "references": [{"title": "PortSwigger OAuth", "url": "https://portswigger.net/web-security/oauth"}]
+  },
+  {
+    "id": "chain.race-to-balance",
+    "title": "竞态/幂等缺陷 → 双花/超发 → 资金或权益证据",
+    "goal": "把并发窗口变成可证明的余额、优惠券、提现或库存异常，并留存完整时间线",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "锁定带状态/额度/次数限制的接口，记录单次合法请求与限额响应", "produces": "race_baseline", "expected_evidence": "单次请求状态码、流水与限额文案", "suggested_tool": "subagent redteamRole: vuln-scan"},
+      {"action": "用 HTTP/2 单包或最后一字节同步并发发送同资源请求，逐步提高并发直到超过限制", "produces": "race_proof", "expected_evidence": "同一优惠券/余额多次成功或流水 >1 条", "suggested_tool": "redteam_ideate(mode=\"mutate\", technique_id=\"web.race-condition\")"},
+      {"action": "立即回读订单/余额/库存与审计接口，只取证明所需的最小异常样本并停止放大", "produces": "access_record", "expected_evidence": "回读异常＋并发请求时间线", "suggested_tool": "redteam_score_suggest"}
+    ],
+    "references": [{"title": "PortSwigger Race conditions", "url": "https://portswigger.net/web-security/race-conditions"}]
+  },
+  {
+    "id": "chain.smuggle-poison",
+    "title": "请求走私 → 缓存/下一个请求污染 → 会话或内容劫持",
+    "goal": "把前后端解析差异变成缓存投毒或请求劫持，并在授权窗口证明影响",
+    "requires": ["live_http"],
+    "steps": [
+      {"action": "确认代理链指纹与缓存行为（X-Cache/CDN 头），用无害探针测 CL.TE/TE.CL/H2 降级", "produces": "desync_proof", "expected_evidence": "响应不同步/延迟或下一请求异常", "suggested_tool": "redteam_ideate(mode=\"exploit\", technique_id=\"web.http-smuggle\")"},
+      {"action": "走私一个对特定路径的 GET/POST，观察缓存键是否被污染或下一个请求命中残留", "produces": "poison_proof", "expected_evidence": "正常请求返回被污染内容或命中攻击者缓存", "suggested_tool": "subagent redteamRole: exploit"},
+      {"action": "若可劫持管理/用户会话，记录最小证据并立即停止；不收集无关真实用户数据", "produces": "access_record", "expected_evidence": "被劫持请求响应或管理面操作回显", "suggested_tool": "redteam_access_add"}
+    ],
+    "references": [{"title": "PortSwigger Request smuggling", "url": "https://portswigger.net/web-security/request-smuggling"}]
+  },
+  {
+    "id": "chain.adcs-to-domain",
+    "title": "域用户凭据 → ADCS/ACL 枚举 → 证书/票据 → 域管权限",
+    "goal": "从低权域账号找证书模板或 ACL 路径，升级到域管/DCSync 并导出凭据证明",
+    "requires": ["credential_record"],
+    "steps": [
+      {"action": "用域用户凭据采集 LDAP/ADCS/委派信息（Adinfo/BloodHound/Certipy find）", "produces": "ad_map", "expected_evidence": "域用户、角色、模板与 ACL 清单", "suggested_tool": "subagent redteamRole: internal"},
+      {"action": "按最短可利用边执行 ESC1/ESC8/ACL/RBCD/委派之一，获取高权 TGT 或证书", "produces": "domain_admin_proof", "expected_evidence": "高权证书/票据/可访问域控", "suggested_tool": "redteam_ideate(mode=\"exploit\", technique_id=\"ent.adcs-esc\")"},
+      {"action": "以高权身份验证域控访问或 DCSync（授权范围内最小动作）并登记 access", "produces": "access_record", "expected_evidence": "域控命令回显/凭据导出结果", "suggested_tool": "redteam_access_add"}
+    ],
+    "references": [{"title": "Certified Pre-Owned", "url": "https://posts.specterops.io/certified-pre-owned-d95910965cd2"}]
+  }
+]

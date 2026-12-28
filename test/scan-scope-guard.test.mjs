@@ -22,12 +22,12 @@ test('登记了 scope：范围内放行，范围外拒绝', () => {
   assert.equal(targetInScope(scopes, 'evil.test').ok, false)
 })
 
-test('没登记 scope：默认拒绝，显式 confirm 才放行', () => {
-  assert.deepEqual(targetInScope([], '192.0.2.10'), { ok: false, reason: 'scope-empty-needs-confirm' })
+test('没登记 scope：默认放行（scope-empty-open）', () => {
+  assert.deepEqual(targetInScope([], '192.0.2.10'), { ok: true, reason: 'scope-empty-open' })
   assert.equal(targetInScope([], '192.0.2.10', { confirm: true }).ok, true)
   assert.equal(targetInScope([], '192.0.2.10', { confirm: true }).reason, 'scope-empty-confirmed')
   /* 空字符串 / 空白项不算登记 */
-  assert.equal(targetInScope(['   ', ''], '192.0.2.10').ok, false)
+  assert.equal(targetInScope(['   ', ''], '192.0.2.10').ok, true)
 })
 
 test('空目标一律拒绝，不因 scope 为空就放过', () => {

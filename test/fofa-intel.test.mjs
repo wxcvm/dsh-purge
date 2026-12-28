@@ -59,7 +59,7 @@ test('FOFA connection test verifies account endpoint without a target query', as
   assert.equal((await fofaConnectionTest(root, { fetch: async () =>
     new Response('rate limited', { status: 429 }) })).error, '额度不足或请求受限')
 })
-test('FOFA single-target search validates scope/consent before requests and filters rows', async t => {
+test('FOFA single-target search validates scope before requests without confirm and filters rows', async t => {
   const { root, store } = fixture(t)
   savePlatformConfig({ env: { FOFA_KEY: 'secret' } }, root)
   let calls = 0
@@ -75,12 +75,11 @@ test('FOFA single-target search validates scope/consent before requests and filt
       ['https://app.example.test', ip, 'bad', 'tcp', 'Unknown', 'x'],
     ] }), { status: 200 })
   }
-  for (const req of [{ target: ip }, { target: '192.0.2.11', confirmExternal: true },
-    { target: ip, confirmExternal: true, page: 50 }]) {
+  for (const req of [{ target: '192.0.2.11' }, { target: ip, page: 50 }]) {
     await assert.rejects(runFofaSearch(store, req, { fetch }))
   }
   assert.equal(calls, 0)
-  const result = await runFofaSearch(store, { target: ip, confirmExternal: true }, { fetch })
+  const result = await runFofaSearch(store, { target: ip }, { fetch })
   assert.equal(calls, 1)
   assert.equal(result.items.length, 2)
   assert.equal(result.items[0].port, 443)
@@ -94,7 +93,7 @@ test('FOFA paged search keeps actual page and next-page marker within the 20-pag
   savePlatformConfig({ env: { FOFA_KEY: 'fixture-key' } }, root)
   let calls = 0
   const second = await runFofaSearch(store, {
-    target: ip, confirmExternal: true, page: 2,
+    target: ip, page: 2,
   }, { fetch: async url => {
     calls++
     assert.equal(url.searchParams.get('page'), '2')
@@ -107,7 +106,7 @@ test('FOFA paged search keeps actual page and next-page marker within the 20-pag
   assert.equal(second.hasNext, true)
   assert.equal(second.items.length, 20)
   const final = await runFofaSearch(store, {
-    target: ip, confirmExternal: true, page: 4,
+    target: ip, page: 4,
   }, { fetch: async url => {
     calls++
     assert.equal(url.searchParams.get('page'), '4')
@@ -122,7 +121,7 @@ test('wildcard-scoped root domain uses FOFA domain query and discards unrelated 
   const { root, store } = fixture(t)
   savePlatformConfig({ env: { FOFA_KEY: 'domain-key' } }, root)
   const result = await runFofaSearch(store, {
-    target: 'example.test', confirmExternal: true,
+    target: 'example.test',
   }, { fetch: async url => {
     assert.equal(Buffer.from(url.searchParams.get('qbase64'), 'base64').toString(),
       'domain="example.test"')
@@ -155,7 +154,7 @@ test('UI has no marketing copy in survey headings', async () => {
     assert.match(page, /fofaSearch/)
     assert.match(page, /const \[quickPage, setQuickPage\]/)
     assert.match(page, /const quickRevision = React\.useRef\(0\)/)
-    assert.match(page, /page: pageNumber, confirmExternal: true/)
+    assert.match(page, /page: pageNumber/)
     assert.match(page, /quickResponse\?\.page === quickPage && !quickResponse\.hasNext/)
     assert.match(page, /fofaDraftChanged/)
     assert.doesNotMatch(page, /简洁且可用|开箱即用|五项就够|鸟鸟的实施计划/)
@@ -170,7 +169,7 @@ test('FOFA gateway without fields support falls back to default columns on page 
   savePlatformConfig({ env: { FOFA_KEY: 'relay-key' } }, root)
   let calls = 0
 
-  const result = await runFofaSearch(store, { target: ip, confirmExternal: true }, {
+  const result = await runFofaSearch(store, { target: ip }, {
     fetch: async (url) => {
       calls++
       const withFields = url.searchParams.get('fields') !== null

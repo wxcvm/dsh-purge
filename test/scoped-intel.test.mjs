@@ -23,16 +23,17 @@ test('InternetDB is passive and deduplicates ports without assuming transport', 
   assert.equal(result.provenance, 'passive')
   assert.equal(result.vulns, undefined)
 })
-test('scope and disclosure are checked before any request', async () => {
+test('scope is checked before any request; no confirm needed', async () => {
   let called = 0
   const fetch = async () => { called++; return reply({ ip, ports: [] }) }
   for (const [s, req] of [
-    [store([]), { target: ip, confirmExternal: true }],
-    [store(), { target: '192.0.2.11', confirmExternal: true }],
-    [store(), { target: ip }],
-    [store(), { target: '192.0.2.0/24', confirmExternal: true }],
+    [store([]), { target: ip }],
+    [store(), { target: '192.0.2.11' }],
+    [store(), { target: '192.0.2.0/24' }],
   ]) await assert.rejects(runScopedIntelLookup(s, req, { fetch }))
   assert.equal(called, 0)
+  const direct = await runScopedIntelLookup(store(), { target: ip }, { fetch })
+  assert.equal(direct.ok, true)
 })
 test('preview is keyless, uses fixed provider, rejects redirects, never writes', async () => {
   const r = await runScopedIntelLookup(store(), { target: ip, confirmExternal: true }, {

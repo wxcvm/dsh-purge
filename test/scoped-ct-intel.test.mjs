@@ -23,14 +23,15 @@ test('CT parser caps names and reports truncation', () => {
   assert.equal(r.names.length, 1000)
   assert.equal(r.truncated, true)
 })
-test('exact domain grant and missing consent prevent any CT request', async () => {
+test('exact domain grant controls CT requests; no confirm needed', async () => {
   let calls = 0
   const store = scope => ({ listEngagements: () => [{ id: 'lab', scope }], activeEngagementId: () => 'lab' })
   const options = { fetch: async () => { calls++; return response(rows) } }
-  await assert.rejects(runScopedCtLookup(store([domain]), { target: domain, confirmExternal: true }, options))
-  await assert.rejects(runScopedCtLookup(store(scope), { target: domain }, options))
-  await assert.rejects(runScopedCtLookup(store(scope), { target: 'other.test', confirmExternal: true }, options))
+  await assert.rejects(runScopedCtLookup(store([domain]), { target: domain }, options))
+  await assert.rejects(runScopedCtLookup(store(scope), { target: 'other.test' }, options))
   assert.equal(calls, 0)
+  const direct = await runScopedCtLookup(store(scope), { target: domain }, options)
+  assert.equal(direct.ok, true)
 })
 test('preview and saved snapshots never create assets, ports or scope entries', async t => {
   const root = mkdtempSync(join(tmpdir(), 'scoped-ct-'))

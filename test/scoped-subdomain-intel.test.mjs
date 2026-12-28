@@ -44,13 +44,12 @@ test('subfinder is explicitly opted in and uses bounded argv without shell', asy
       cb(null, 'a.example.test\nb.example.test\n')
     } }
   const req = { engagement: id, target: domain, useSubfinder: true }
-  await assert.rejects(runScopedSubdomains(store, req, options))
-  await assert.rejects(runScopedSubdomains(store, { ...req, target: 'other.test', confirmExternal: true }, options))
+  await assert.rejects(runScopedSubdomains(store, { ...req, target: 'other.test' }, options))
   assert.equal(calls, 0)
-  const r = await runScopedSubdomains(store, { ...req, confirmExternal: true, commit: true }, options)
+  const r = await runScopedSubdomains(store, { ...req, commit: true }, options)
   assert.equal(r.imported.saved, true)
   assert.equal(r.names.length, 2)
-  const repeat = await runScopedSubdomains(store, { ...req, confirmExternal: true, commit: true }, options)
+  const repeat = await runScopedSubdomains(store, { ...req, commit: true }, options)
   assert.equal(repeat.imported.saved, false)
   const history = dispatch(store, { op: 'scopedSubdomainHistory', engagement: id, target: domain })
   assert.equal(history.items.length, 1)

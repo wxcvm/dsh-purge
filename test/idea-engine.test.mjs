@@ -74,7 +74,7 @@ test('local ideation: matched cards are ranked with full fields and priority', a
   assert.ok(res.context_digest.signals.includes('live_http'))
   assert.ok(res.context_digest.signals.includes('candidates'))
   assert.ok(res.context_digest.signals.includes('confirmed'))
-  assert.equal(res.knowledge.cards_available, 30)
+  assert.ok(res.knowledge.cards_available >= 40)
   assert.ok(res.knowledge.cards_matched >= 3)
   assert.ok(Array.isArray(res.knowledge.references) && Array.isArray(res.knowledge.skills))
   assert.equal(res.meta.external.status, 'disabled')
@@ -82,7 +82,7 @@ test('local ideation: matched cards are ranked with full fields and priority', a
   // Chains: confirmed present -> confirmed-to-access ready; credential chain missing credential_record.
   const ready = res.chains.find((c) => c.chain_id === 'chain:chain.confirmed-to-access')
   assert.ok(ready && ready.ready === true && ready.missing.length === 0)
-  const allChains = buildChains({ signals: res.context_digest.signals }, kb, 12)
+  const allChains = buildChains({ signals: res.context_digest.signals }, kb, 30)
   const needsCred = allChains.find((c) => c.requires.includes('credential_record'))
   assert.ok(needsCred && !needsCred.ready && needsCred.missing.includes('credential_record'))
   assert.ok(res.chains.length <= 5)

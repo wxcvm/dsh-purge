@@ -17,13 +17,14 @@ test('normalizes hostname and rejects IP, URL and wildcard input', () => {
   for (const input of ['192.0.2.10', '*.example.test', 'https://lab.example.test', 'a/b.example.test'])
     assert.throws(() => normalizeDnsName(input))
 })
-test('scope and consent prevent DNS queries before any resolver call', async () => {
+test('scope prevents DNS queries before any resolver call; no confirm needed', async () => {
   let calls = 0
   const store = { listEngagements: () => [{ id: 'lab', scope: [host] }], activeEngagementId: () => 'lab' }
   const options = { resolver: { resolve4: async () => { calls++; return [] }, resolve6: async () => { calls++; return [] }, resolveCname: async () => { calls++; return [] } } }
-  await assert.rejects(runScopedDnsLookup(store, { target: host }, options))
-  await assert.rejects(runScopedDnsLookup(store, { target: 'other.example.test', confirmExternal: true }, options))
+  await assert.rejects(runScopedDnsLookup(store, { target: 'other.example.test' }, options))
   assert.equal(calls, 0)
+  const direct = await runScopedDnsLookup(store, { target: host }, options)
+  assert.equal(direct.ok, true)
 })
 test('DNS snapshots persist without adding resolved addresses to asset or port tables', async t => {
   const root = mkdtempSync(join(tmpdir(), 'scoped-dns-'))

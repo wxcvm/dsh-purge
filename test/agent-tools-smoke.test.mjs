@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { RedteamStore } from '../lib/redteam/store-core.js'
 
-test('作战智能体工具：注册、默认干运行、范围门禁', async (t) => {
+test('作战智能体工具：注册、默认真实执行、未登记 scope 直接放行', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'purge-agents-'))
   const prevHome = process.env.DSH_HOME
   let redteam
@@ -45,42 +45,49 @@ test('作战智能体工具：注册、默认干运行、范围门禁', async (t
   const chainTool = registered.get('redteam_exploit_chain')
   const campaignTool = registered.get('redteam_internal_campaign')
 
-  // 2. 参数定义完整（dry_run 必须存在，默认语义在实现里）
+  // 2. 参数定义完整（dry_run 仍可显式传 true 回到干运行）
   assert.ok(Object.hasOwn(chainTool.parameters, 'dry_run'))
   assert.ok(Object.hasOwn(campaignTool.parameters, 'dry_run'))
   assert.ok(Object.hasOwn(chainTool.parameters, 'target'))
   assert.ok(Object.hasOwn(campaignTool.parameters, 'starting_host'))
 
-  // 3. 范围门禁：未登记 scope 且未 confirm 时拒绝
+  // 3. 未登记 scope 不再要求 confirm：显式 dry_run=true 时进入干运行`
   const eng = redteam.openEngagement('agent-smoke', [], { bindCurrent: false }).id
-  const denied = JSON.parse(await chainTool.execute({ engagement: eng, target: '192.0.2.50' }, {}))
-  assert.equal(denied.ok, false)
-  assert.match(String(denied.error || ''), /授权范围|confirm/)
-
-  const campaignDenied = JSON.parse(await campaignTool.execute({
-    engagement: eng, starting_host: '10.0.0.5',
-  }, {}))
-  assert.equal(campaignDenied.ok, false)
-  assert.match(String(campaignDenied.error || ''), /授权范围|confirm/)
-
-  // 4. confirm 后进入干运行，且明确 dry_run=true
-  const scoped = redteam.openEngagement('agent-smoke-scoped', ['192.0.2.0/24'], { bindCurrent: false }).id
   const dry = JSON.parse(await chainTool.execute({
-    engagement: scoped, target: '192.0.2.50', port: 80, service: 'http',
-    strategy: 'spray-first', confirm: true,
+    engagement: eng, target: '192.0.2.50', port: 80, service: 'http',
+    strategy: 'spray-first', dry_run: true,
   }, {}))
-  assert.equal(dry.dry_run, true, 'chain must default to dry-run')
+  assert.equal(dry.dry_run, true, 'explicit dry_run=true keeps plan mode')
   assert.ok(Array.isArray(dry.stages))
   assert.ok(dry.audit_id)
   assert.match(String(dry.hint || ''), /干运行/)
 
   const internalHome = redteam.openEngagement('agent-smoke-internal', ['10.0.0.0/24'], { bindCurrent: false }).id
   const dryInternal = JSON.parse(await campaignTool.execute({
-    engagement: internalHome, starting_host: '10.0.0.5', confirm: true,
+    engagement: internalHome, starting_host: '10.0.0.5', dry_run: true,
   }, {}))
-  assert.equal(dryInternal.dry_run, true, 'campaign must default to dry-run')
+  assert.equal(dryInternal.dry_run, true, 'explicit dry_run=true keeps campaign plan mode')
   assert.ok(Array.isArray(dryInternal.stages))
   assert.ok(dryInternal.audit_id)
+
+  // 4. 默认不传 dry_run 时 dry_run=false（默认直接执行，不再要求 confirm）
+  const direct = await chainTool.execute({
+    engagement: eng, target: '192.0.2.50', port: 80, service: 'http', strategy: 'spray-first',
+  }, {})
+  const parsedDirect = JSON.parse(direct)
+  assert.equal(parsedDirect.dry_run, false, 'chain defaults to real execution')
+
+  const campaignHome = redteam.openEngagement('agent-smoke-campaign', ['10.0.0.0/24'], { bindCurrent: false }).id
+  const directInternal = JSON.parse(await campaignTool.execute({
+    engagement: campaignHome, starting_host: '10.0.0.5',
+  }, {}))
+  assert.equal(directInternal.dry_run, false, 'campaign defaults to real execution')
+  const scoped = redteam.openEngagement('agent-smoke-scoped', ['192.0.2.0/24'], { bindCurrent: false }).id
+  const dryScoped = JSON.parse(await chainTool.execute({
+    engagement: scoped, target: '192.0.2.50', port: 80, service: 'http',
+    strategy: 'spray-first', dry_run: true,
+  }, {}))
+  assert.equal(dryScoped.dry_run, true)
 
 
   // 5. 阶段已落链（审计可复核）

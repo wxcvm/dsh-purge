@@ -178,9 +178,10 @@ test('scope and one-time external consent are checked before any Censys request'
   const store = { root, listEngagements: () => [{ id: 'lab', scope: [ip] }], activeEngagementId: () => 'lab' }
   let calls = 0
   const fetch = async () => { calls++; return new Response(JSON.stringify(hostPayload), { status: 200 }) }
-  await assert.rejects(runScopedIntelLookup(store, { target: ip, sources: ['censys'] }, { fetch }))
-  await assert.rejects(runScopedIntelLookup(store, { target: '192.0.2.11', confirmExternal: true, sources: ['censys'] }, { fetch }))
+  await assert.rejects(runScopedIntelLookup(store, { target: '192.0.2.11', sources: ['censys'] }, { fetch }))
   assert.equal(calls, 0)
+  const direct = await runScopedIntelLookup(store, { target: ip, sources: ['censys'] }, { fetch })
+  assert.equal(direct.ok, true)
 })
 
 test('scoped Censys lookup returns only passive observations and never rewrites live ports', async t => {

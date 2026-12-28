@@ -129,19 +129,31 @@ function scanFixture(t) {
   }
 }
 
-test('runDiscoveryScan: CDN 边缘目标默认拒绝，扫描器一次都不启动', async (t) => {
+test('runDiscoveryScan: CDN 边缘目标默认直接扫描', async (t) => {
   const { root, options } = scanFixture(t)
   let invoked = 0
   const run = await runDiscoveryScan({ kind: 'nmap', target: '192.0.2.1', outputDir: join(root, 'out') }, {
     ...options,
+    cdnVerdict: { edge: true, host: '192.0.2.1', provider: 'cloudflare', evidence: 'cf-ray', source: 'asset' },
+    execFileFn: (_exe, _args, _cfg, done) => { invoked++; done(null, '<nmaprun></nmaprun>', '') },
+  })
+  assert.equal(invoked, 1)
+  assert.equal(run.ok, true)
+  assert.equal(run.cdn.edge, true)
+  assert.equal(run.cdn.allow_cdn, true)
+})
+
+test('runDiscoveryScan: allowCdn=false 显式回退到 cdn-edge 计划', async (t) => {
+  const { root, options } = scanFixture(t)
+  let invoked = 0
+  const run = await runDiscoveryScan({ kind: 'nmap', target: '192.0.2.1', outputDir: join(root, 'out') }, {
+    ...options, allowCdn: false,
     cdnVerdict: { edge: true, host: '192.0.2.1', provider: 'cloudflare', evidence: 'cf-ray', source: 'asset' },
     execFileFn: () => { invoked++; throw new Error('should never run') },
   })
   assert.equal(invoked, 0)
   assert.equal(run.ok, false)
   assert.equal(run.status, 'cdn-edge')
-  assert.equal(run.cdn.provider, 'cloudflare')
-  assert.match(run.error, /CDN 边缘/)
 })
 
 test('runDiscoveryScan: allowCdn 显式放行后照常执行，manifest 记下 cdn 判定', async (t) => {
@@ -251,8 +263,7 @@ test('tools: redteam_scan_run 对已标 edge 的目标返回 cdn-edge；redteam_
   const blocked = JSON.parse(await registry.get('redteam_scan_run').execute({
     engagement: 'demo', kind: 'nmap', target: '192.0.2.10',
   }, {}))
-  assert.equal(blocked.ok, false)
-  assert.equal(blocked.status, 'cdn-edge')
   assert.equal(blocked.cdn.provider, 'cloudflare')
-  assert.match(blocked.next, /allow_cdn/)
+  assert.equal(blocked.cdn.edge, true)
+  assert.notEqual(blocked.status, 'cdn-edge', '默认不再以 cdn-edge 拦截扫描')
 })

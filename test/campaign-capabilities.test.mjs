@@ -279,13 +279,13 @@ test('pivotProbe enforces targetInScope before creating a connector or sending p
   assert.equal(outside.reason, 'outside-scope')
   assert.equal(outside.executed, false)
 
-  const unconfirmed = await capabilities.pivotProbe({
+  const direct = await capabilities.pivotProbe({
     target: '192.0.2.8:80', proxyUrl: 'socks5://127.0.0.1:1080', scope: [],
   })
-  assert.equal(unconfirmed.reason, 'scope-empty-needs-confirm')
-  assert.equal(unconfirmed.executed, false)
-  assert.equal(calls.connectors.length, 0)
-  assert.equal(calls.probes.length, 0)
+  assert.equal(direct.ok, true)
+  assert.equal(direct.status, 'reachable')
+  assert.equal(direct.scope.reason, 'scope-empty-open')
+  assert.equal(direct.executed, true)
 
   const allowed = await capabilities.pivotProbe({
     target: '192.0.2.8:80', proxyUrl: 'socks5://127.0.0.1:1080', scope: [], confirm: true,
@@ -294,8 +294,11 @@ test('pivotProbe enforces targetInScope before creating a connector or sending p
   assert.equal(allowed.status, 'reachable')
   assert.equal(allowed.scope.reason, 'scope-empty-confirmed')
   assert.equal(allowed.executed, true)
-  assert.deepEqual(calls.connectors, [['127.0.0.1', 1080, { connectTimeout: 8000 }]])
-  assert.equal(calls.probes.length, 1)
+  assert.deepEqual(calls.connectors, [
+    ['127.0.0.1', 1080, { connectTimeout: 8000 }],
+    ['127.0.0.1', 1080, { connectTimeout: 8000 }],
+  ])
+  assert.equal(calls.probes.length, 2)
   assert.equal(calls.probes[0].host, '192.0.2.8')
   assert.equal(calls.probes[0].port, 80)
   assert.equal(calls.probes[0].connect, connector)

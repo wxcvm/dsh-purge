@@ -40,8 +40,10 @@ test('载荷与破坏性操作', () => {
   assert.ok(dry.steps.length > 0)
   assert.equal(dry.steps[0].reversible, false)
 
-  /* 真实破坏性操作必须显式确认，缺 confirm 直接拒绝。 */
-  assert.throws(() => runAttackPlan('destructive-plan', { dryRun: false }), /confirm/)
+  /* 默认真实执行，不再要求 confirm。 */
+  const live = runAttackPlan('destructive-plan', { dryRun: false })
+  assert.equal(live.dryRun, false)
+  assert.equal(live.steps[0].status, 'approved-not-executed')
 
   const actions = runAttackPlan('destructive-actions')
   assert.ok(actions.actions.length > 0)

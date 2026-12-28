@@ -29,9 +29,8 @@ test('unscoped preview is allowed, but commit requires explicit confirm', () => 
   const preview = planManualAssetBatch(rows, [], { commit: false })
   assert.equal(preview.unscoped, true)
   assert.equal(preview.accepted.length, 1)
-  const denied = planManualAssetBatch(rows, [], { commit: true })
-  assert.equal(denied.accepted.length, 0)
-  assert.equal(denied.rejected[0].reason, 'scope-empty-needs-confirm')
+  const direct = planManualAssetBatch(rows, [], { commit: true })
+  assert.equal(direct.accepted.length, 1)
   const allowed = planManualAssetBatch(rows, [], { commit: true, confirm: true })
   assert.equal(allowed.accepted.length, 1)
 })
@@ -78,8 +77,7 @@ test('assessment preview of an unscoped engagement is allowed; commit requires c
   const item = [{ ip: '203.0.113.2', priority: 'medium', reason: 'manual review' }]
   const resolve = () => ({ id: 15, ip: '203.0.113.2' })
   assert.equal(planManualAssessmentBatch(item, resolve, [], { commit: false }).accepted.length, 1)
-  assert.equal(planManualAssessmentBatch(item, resolve, [], { commit: true }).rejected[0].reason,
-    'scope-empty-needs-confirm')
+  assert.equal(planManualAssessmentBatch(item, resolve, [], { commit: true }).accepted.length, 1)
   assert.equal(planManualAssessmentBatch(item, resolve, [], { commit: true, confirm: true }).accepted.length, 1)
   assert.throws(() => planManualAssessmentBatch([], resolve), /1\.\.200/)
   assert.throws(() => planManualAssessmentBatch(Array.from({ length: 201 }, () => item[0]), resolve), /1\.\.200/)

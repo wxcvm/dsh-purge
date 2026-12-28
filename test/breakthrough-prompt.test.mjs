@@ -27,6 +27,8 @@ test('redteam preset carries the hard self-bounce section and drops the give-up 
   assert.match(preset, /priority\.next_test/)
   assert.match(preset, /redteam_ideate\(mode="mutate", topic="vuln #N"/)
   assert.match(preset, /redteam_ideate\(mode="chain"\)/)
+  assert.match(preset, /redteam_ideate\(mode="exploit", topic="vuln #N"/)
+  assert.match(preset, /exploit\.phases/)
   assert.match(preset, /idea-outcome/)
 })
 
@@ -37,6 +39,7 @@ test('built-in role prompt and triage guidance use the same self-bounce doctrine
   assert.match(store, /redteam_ideate/)
   assert.match(store, /redteam_ideate\(mode="mutate", failure=…\)/)
   assert.match(store, /redteam_ideate\(mode="chain"\)/)
+  assert.match(store, /redteam_ideate\(mode="exploit", topic="vuln #N"/)
   assert.equal(store.includes('没有变化时报告卡点'), false)
   const triage = read('lib/redteam/score-triage.js')
   assert.match(triage, /不要停止：核对本轮是否只更新了已有记录/)

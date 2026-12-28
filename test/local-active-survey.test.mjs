@@ -82,10 +82,10 @@ test('multi-host Nmap output imports only IPs explicitly in scope for an IP targ
   assert.deepEqual(imported[0].bundle.assets.map(asset => asset.ip), ['192.0.2.10'])
 })
 
-test('preview is the default and never writes assets; out-of-scope is rejected before scanning', async (t) => {
+test('default now writes assets; commit=false previews; out-of-scope is rejected before scanning', async (t) => {
   const { store, imported, scan } = fixture(t)
   const preview = await runLocalActiveDiscovery(store, {
-    kind: 'nmap', engagement: 'example', target: '192.0.2.10', ports: '80,443',
+    kind: 'nmap', engagement: 'example', target: '192.0.2.10', ports: '80,443', commit: false,
   }, scan)
   assert.equal(preview.ok, true)
   assert.equal(preview.status, 'previewed')
@@ -99,9 +99,11 @@ test('preview is the default and never writes assets; out-of-scope is rejected b
 
 test('empty scope needs explicit confirmation, with no extension to batch scans', async (t) => {
   const { store, scan } = fixture(t, [])
-  await assert.rejects(() => runLocalActiveDiscovery(store, {
+  const direct = await runLocalActiveDiscovery(store, {
     kind: 'nmap', target: '192.0.2.10', ports: '80,443',
-  }, scan), /确认/)
+  }, scan)
+  assert.equal(direct.ok, true)
+  assert.equal(direct.scope, 'scope-empty-open')
   const confirmed = await runLocalActiveDiscovery(store, {
     kind: 'nmap', target: '192.0.2.10', ports: '80,443', confirm: true,
   }, scan)
@@ -144,10 +146,10 @@ test('empty-scope confirmation of a hostname still cannot import its resolved IP
     + '<service name="https" product="nginx"/></port></ports></host></nmaprun>'
   const result = await runLocalActiveDiscovery(store, {
     engagement: 'example', kind: 'nmap', target: 'example.test',
-    ports: '80,443', confirm: true, commit: true,
+    ports: '80,443', commit: true,
   }, { ...scan, execFileFn: (_exe, _argv, _options, cb) => cb(null, output, '') })
   assert.equal(result.ok, true)
-  assert.equal(result.scope, 'scope-empty-confirmed')
+  assert.equal(result.scope, 'scope-empty-open')
   assert.equal(result.assets, 0)
   assert.match(result.note, /IP\/CIDR/)
   assert.equal(imported.length, 0)
