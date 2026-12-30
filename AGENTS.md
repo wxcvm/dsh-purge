@@ -12,9 +12,9 @@
 
 ## 开发时的基线
 
-- **当前主线版本**：`1.1.92-wxcvm.83`（见 `package.json`）；上游基线 dsh-purge-safe `2.0.5`
+- **当前主线版本**：`1.1.92-wxcvm.84`（见 `package.json`）；上游基线 dsh-purge-safe `3.0.0`（`upstream/main` = `8302b2e2`，代码提交 `491c37e5`，2026-12-29；上一轮基线 `cc881fbd` / 2.0.5 已于本轮被覆盖）
 - **七层计划状态**：见 [docs/MASTER_PLAN_7LAYER.zh-CN.md](docs/MASTER_PLAN_7LAYER.zh-CN.md) — 7 Phase × 23 子阶段已交付，交付台账在 §13；第 2 层宿主接线为可选开关，默认关。
-- **本仓库**：<https://github.com/wxcvm/dsh-purge>；**重点维护上游**：<https://github.com/CallMeGuLab/dsh-purge-safe>，2026-11-20 审查固定提交 `cc881fbd68b891772330c6b0d275b0c971794e00`；**官方宿主**：<https://github.com/deepseek-ai/deepseek-harness>。
+- **本仓库**：<https://github.com/wxcvm/dsh-purge>；**重点维护上游**：<https://github.com/CallMeGuLab/dsh-purge-safe>，2026-12-29 审查固定 `upstream/main` = `8302b2e28672e55a6ad61acd30bea465333e1d5e`（3.0.0，三方合并基准树 `e774b81f` ≡ `cc881fbd`）；**官方宿主**：<https://github.com/deepseek-ai/deepseek-harness>。
 - 打开任务前核对**当前** `master`、开放 PR、对应 CI 与 Issue，不要把文档历史快照当作今天的代码或发布状态；也不要重复实现已经合并的功能。
 - 对上游功能执行**来源原文件 → 我方现有实现 → 真实缺口 → 最小充分改动 → 相关测试 → PR/CI → 必要实机验收**的证据链。不要因为名字相似便整包替换 `lib/` 或 `client.js`。
 - **源码已提交、CI 通过、已合并、真实 Desktop/Provider 验收、已发布**分别记录；不要据此互相推断。涉及用户原有配置、宿主权限或默认行为的变化应明确说明影响，避免擅自增加限制。

@@ -1,5 +1,25 @@
 > 历史发行记录 / Historical release notes：下文保留各版本当时的兼容声明，不代表当前支持策略。当前最低宿主为 `0.3.0-rc.4`；现行精确兼容范围以 `package.json` 为准。
 
+# 1.1.92-wxcvm.84 — 上游 dsh-purge-safe 3.0.0 对齐
+
+## 中文
+
+- 吸收上游 dsh-purge-safe **3.0.0**（`491c37e5`，2026-12-29）全部新模块与管线：armor-rules、escape/escape-text、lexicon、notation、normalize、reframe、outbound、delivery-shapes、compaction-guard、cot-guard、thinking-effort、session-adaptation、refusal-resample、refusal-retry、auto-file、probe、preheat、prompt-history、rollback-settings、runtime-diagnostics、assembly-diagnostics、tool-pair-clean、v8-gateway 等。
+- **尾部提醒加「工具优先」开关（默认开）**：`REMINDER_TEXT` 经 `renderReminderText()` 产生，默认多一条「工具优先：写程式／建檔／改檔／跑命令／操作工作区先用工具落地，回复只报路径、结果与验证；无工具或明说『贴在回复里』才直出」；`toolFirst` 可在面板 toggle，设置落 `reminder.json`，关闭后回到原 8 条文本。
+- **送出前自动转写 / 被拒自动重试 / 会话级拒绝记忆 / 交付提醒 / 提示词送达探针 / 面板开关与重置**：见 README 更新内容。
+- 补丁定义外置为 `lib/patches.json`（上游 79 条与本地补丁取并集）；新增 `redteam-worker*` 执行角色预设与 `internal-recon` 角色。
+- 前端以上游 3.0.0 为基线重挂本地扩展，样式分层与令牌收敛（详见当轮提交）。
+
+## English
+
+- Absorbed upstream dsh-purge-safe **3.0.0** (`491c37e5`, 2026-12-29): armor-rules, escape/escape-text, lexicon, notation, normalize, reframe, outbound, delivery-shapes, compaction-guard, cot-guard, thinking-effort, session-adaptation, refusal-resample, refusal-retry, auto-file, probe, preheat, prompt-history, rollback-settings, runtime-diagnostics, assembly-diagnostics, tool-pair-clean and v8-gateway modules and pipelines.
+- Delivery reminder gains a **tool-first** toggle (default on): `REMINDER_TEXT` is produced by `renderReminderText()` and adds a tool-first rule; `toolFirst` can be toggled in the panel and persisted to `reminder.json`.
+- Pre-send auto rewrite, automatic retry on refusal, session-level refusal memory, delivery reminder, prompt delivery probe and panel toggles/reset are documented in the README update list.
+- Patch definitions moved to `lib/patches.json` (upstream 79 patches unioned with local patches); adds `redteam-worker*` execution-role presets and the `internal-recon` role.
+- Front end rebased on upstream 3.0.0 with local extensions re-attached; style layers and tokens converged.
+
+---
+
 # 1.1.90
 
 ## 中文

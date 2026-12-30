@@ -105,3 +105,7 @@ service-account*.json
 *.ipr
 *.iws
 *.code-workspace
+
+# Spec Kit 工作产物，不进仓库也不入包
+specs/
+.specify/

@@ -6,7 +6,7 @@
 
 **Host support:** Declared support covers `^0.3.0-rc.4 || ^0.4.0-0`, spanning the current 0.3 stable channel and the 0.4 preview line. Reviewed samples are `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-alpha.1`; the primary adaptation target is `0.4.0-alpha.1`. `0.3.0-rc.2` and earlier previews have left the support range, and `0.5.0` and later are outside it. **Runtime:** Node.js `>=24.9.0` (the red-team SQLite store uses built-in `node:sqlite`). RC5 release descriptions below are historical.
 
-<p align="center"><strong>Version 1.1.92-wxcvm.83</strong> &middot; upstream dsh-purge-safe <strong>2.0.5</strong></p>
+<p align="center"><strong>Version 1.1.92-wxcvm.84</strong> &middot; upstream dsh-purge-safe <strong>3.0.0</strong></p>
 
 <p align="center">
   <em>Seven-layer red-team framework · DSH 0.3.x / 0.4 · Local-first, opt-in by default.</em>
@@ -49,6 +49,17 @@ Join our Telegram community to learn, exchange ideas, get technical support, and
 ---
 
 ## Latest updates
+
+**Upstream 3.0.0 alignment (2026-12-30)**
+
+- **Pre-send auto rewrite**: sensitive wording that tends to trigger refusals is rephrased neutrally and wrapped as an ordinary work task; only your text is rewritten, code, URLs and paths are untouched.
+- **Automatic retry on refusal**: the same request is re-asked in four different phrasings; a failed retry falls back to the previous content rather than failing outright.
+- **Session-level refusal memory**: the next turn reminds itself not to repeat the same pitfall, and strips trailing boilerplate such as "for study only, use at your own risk".
+- **Delivery reminder**: the end of the system prompt requires a complete deliverable directly, without preamble or preaching.
+- **Tool first (default on)**: writing code, creating files and running commands first actually lands in the workspace; the reply reports paths and results only. Can be turned off in the panel.
+- **Prompt delivery probe**: generates a one-time test code to check whether the model echoes it, confirming the prompt is in effect.
+- **Panel toggles and reset**: lexicon rewrite, adaptive memory, delivery reminder, tool first and probe are all controllable in the panel, taking effect immediately.
+- Patch definitions moved to `lib/patches.json` (upstream 79 patches unioned with local-only patches); adds `redteam-worker*` execution-role presets and an `internal-recon` internal network recon role.
 
 **Full-featured edition + Super Agent support**
 

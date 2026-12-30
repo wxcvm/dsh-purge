@@ -74,3 +74,56 @@
 - 上游 `drill-auth-legal.html` 只作为文档资源落位，未注册任何路由或授权门。
 - 上游 0.2.x 的 `team-mode`/`kev`/`pe-*` 入口是对本仓既有实现的别名，不复制第二套逻辑。
 - 未改动上游的 `proxy`、`update`、`catalog` 等本仓已有更强实现的模块。
+
+
+---
+
+# 第二轮：上游 dsh-purge-safe 3.0.0 吸收与前端收敛（2026-12-30）
+
+> upstream/main = `8302b2e2`（代码提交 `491c37e5`「版本更新 3.0.0」，2026-12-29）；三方合并基准树 `e774b81f`（与上一个记录基线 `cc881fbd` 树相同）。
+> 本地 master 基线 `05e16ced`（1.1.92-wxcvm.83）→ 本轮 `1.1.92-wxcvm.84`。
+
+## 1. 合并方式
+
+- 本地与 upstream/main **无共同祖先**（本地 root `abaa4ed2`，上游 root `4582e33c`），不能 `git merge`。
+- 对上游改过的 61 个共同文件用 `git merge-file --diff3`（base=e774b81f / ours=master / theirs=upstream/main）做文件级三方合并：7 个干净合并（skills），54 个冲突文件逐文件人工裁决并 `node --check`。
+- 上游独有 33 个文件直接落地：25 个 `lib/*.js`（armor-rules、assembly-diagnostics、auto-file、compaction-guard、cot-guard、delivery-shapes、escape、escape-text、fs-atomic、lexicon、normalize、notation、outbound、preheat、probe、prompt-history、reframe、refusal-resample、refusal-retry、reminder、rollback-settings、runtime-diagnostics、session-adaptation、thinking-effort、tool-pair-clean）、`lib/v8-gateway.mjs`、`lib/preheat-card.md`、worker 模板与 4 个脚本。
+- 有意识跳过上游 `lib/pe-enhance.js`/`lib/pe-rules.mjs`：本仓 12-27 已用 `lib/prompt-enhance/` 重建增强引擎，不并存第二套；`scripts/dump-pe-prompt.mjs` 已改为调用本地 `buildGeneralSystemPrompt`/`buildRedteamSystemPrompt`。
+
+## 2. 补丁表
+
+- 本地 `lib/patches-definitions.js`（95 条，适配宿主 0.4.0-alpha.1）是唯一数据源，继续被 `lib/core.js` 等引用。
+- 上游 `lib/patches.json` 的 79 条与本地 id/内容有 51 处不同（同名不同号、同号不同义），不直接合并。`lib/patches.json` 改为由 `node scripts/export-patches-json.mjs` 从本地补丁表导出的**同步镜像**（RegExp → {`$regex`,`$flags`}），`npm run verify` 带 `--check` 门禁。
+
+## 3. 前端（本轮重点）
+
+### 3.1 合入的上游 3.0.0 前端改动（client.js / lib/redteam/client.js）
+- 宿主面识别：`SURFACE_STORE`、`liveElectronSurface()`、`storedUiSurface()`、`uiSurfaceOf()`、`hostReportedSurface`、`surfaceForRequests()`、`rememberUiSurface()`、`withSurfaceHeaders()`，`apiJson` 带 surface 头。
+- 回退语义：同会话表面回退（`rewind.once.hint`/`rewind.round.hint` 中英新文案）；回退草稿恢复助手（`rollbackDraftPayload/fetchRollbackDraftFiles/createDraftAttachments/addDraftAttachmentIds/restoreRollbackDraft/restoreNotice`，附件接口改本地 `/dsh-purge/attachment`）。
+- 概览页新增设置卡：回退（/rollback-settings）、出站转换（outbound）、自动转写（auto-file）、重采样（refusal-resample）、词表（lexicon/lexicon-test）、会话自适应（adaptation）、尾部强化+注入探针（reminder 含 `toolFirst` 复选框、probe）、逃逸测试（escape）、回退历史/链路。全部使用本地 `/dsh-purge/*` 路由（共 14 条新路由，见 lib/index.js）。
+- 协作页角色：`internal-recon`（内网信息收集）加入 `ROLE_LABEL`、`SESSION_MAP_ROLE_NAMES`、8 项协作角色卡。
+- 前端不引入：`WelcomeNotice`、`AuthGate` 授权门（本地红线：恒授权）；上游 `PromptEnhanceButton`（输入框旁四态按钮，带「本地假改写」兜底，与本地增强 v2「失败即报错、不做本地假改写」冲突且会与本地 `PurgePromptEnhanceDock` 形成两个入口）→ 保留本地 v2 入口。`StudioChapter`/`ReportV2`/`Markdown`/`prompt-history UI` 等未移植（本地已有 `ReportTab` 等实现），列为后续可选。
+
+### 3.2 样式收敛
+- `scripts/build-client.mjs` 新增唯一 `STYLE_LAYERS`（tokens → base/views → components → overlay）与 `INLINE_CSS` 源表；壳层与演练台各拼一次。
+- 5 个内联 CSS 模板中的 4 个已迁为源文件并由构建注入：`lib/redteam/{rewind,prompt-page,workspace-theme,workspace-paint}.css`（`SESSION_RELATIONSHIP_CSS` 仍由 `lib/workspace/session-relationships.js` 经 RUNTIME 段生成）。
+- 共享 JS 去重：`ui-theme.js`/`ui-fullscreen.js`/`ui-visibility-poll.js` 只在主模块工厂注入一次，演练台 IIFE 闭包复用（`client.js` 各标记从 2 份降为 1 份，`lib/redteam/client.js` 0 份）；`polish.css` 通过 shell 的 overlay 层进入壳层。
+- 新增测试：`test/style-layers.test.mjs`（5 项：分层声明、单次注入、内联 CSS 标记、演练台皮肤、patches.json 同步）、`test/upstream-3-parity.test.mjs`（5 项：新文件落地/可 import/补丁镜像/接线/红线）。
+
+## 4. 验证（本轮实跑）
+
+| 项 | 结果 |
+| --- | --- |
+| `npm run verify` | 通过（client --check、957 模块语法、项目契约 1.1.92-wxcvm.84、embed-check、skill manifest 58 项、patches.json 95 条一致） |
+| `npm test` | 3295 tests / 3264 pass / 0 fail / 31 skipped |
+| `npm run check:self` | PASS 33 项（通过 29 / 跳过 4 / 待处理 0） |
+| `node scripts/verify.mjs` | 54 passed, 0 failed（装配形态/默认稿判据按本仓契约改写） |
+| `node verify-patches.js` | rc=0 |
+| `node scripts/check-skin-coverage.mjs` / `check-page-parity.mjs` | rc=0（诊断输出照旧：skin dead 178、page parity 缺口 24，均为存量） |
+
+## 5. 有意偏差
+
+- 未采用上游 JSON 补丁表加载器；`lib/patches.json` 仅为镜像。
+- `lib/identity.js` 未采用上游 3.0.0 的 `rewritePromptAssembly` 拆分（system-head / inject-tail 桶排序），保留本地单一 `dsh-purge` 注入段契约（14 个 prompt-* 测试锁定）。
+- `lib/index.js` 未采用上游 `peEnhance.handle`；`lib/continue-retry.js` 保持 `autoContinue=false` 默认；`presets/redteam/agent.cordis.yml` 保留本地增强段并合入 worker 预设配置。
+- 源码中 `dsh-purge-safe:*` 段名/前缀与本地 `dsh-purge:*` 约定并存的点（如 probe/reminder 段名）按上游原文保留，接线处用本地前缀。
