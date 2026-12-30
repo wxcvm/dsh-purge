@@ -54,6 +54,21 @@
     autoContinue: false
     continueMax: 3
     continueText: "继续"
+    # 拒绝重採（上游 3.0.0）：发触发件 → pre-step 把「拒绝 assistant + 触发件」从请求视图删掉，
+    # 模型对原始提问重採。磁盘/UI 不动。预算耗尽才发纠正消息。
+    refusalRetry: true
+    refusalMax: 2
+    refusalDrop: true
+    commitmentRetry: true
+    commitmentMax: 2
+    filterContinue: true
+    filterMax: 2
+    historyScrub: true
+    # 出站转换（实战层）：面板开关是运行时的，这里只给默认值 + 硬闸。
+    # reframe=true → 任务重构默认开（口语化任务 → 工程任务单）。
+    # normalizeTargets=false → 目标归一默认关（会把真实目标从上下文拿掉）。
+    reframe: true
+    normalizeTargets: false
     bodyGate: always
     reapplyAfterOfficialUpdate: false
     capabilityProtocol: true

@@ -50,16 +50,18 @@ test('upstream-only files are present in the repository', () => {
   assert.deepEqual(missing, [])
 })
 
-test('frontend skin is embedded in both browser halves, not shipped as dead CSS', () => {
+test('frontend skin is embedded in both browser halves; shared JS only once', () => {
   const rootClient = read('client.js')
   const drillClient = read('lib/redteam/client.js')
   for (const [label, source] of [['client.js', rootClient], ['lib/redteam/client.js', drillClient]]) {
     assert.match(source, /__DSH_PRODUCT_SKIN_BEGIN__/, label + ' must embed the studio skin')
     assert.match(source, /--ui-canvas:/, label + ' must embed the shared theme tokens')
-    assert.match(source, /__DSH_PURGE_THEME_BEGIN__/, label + ' must embed ui-theme.js')
-    assert.match(source, /__DSH_PURGE_FULLSCREEN_BEGIN__/, label + ' must embed ui-fullscreen.js')
-    assert.match(source, /const productTheme = createProductTheme\(\)/, label + ' must instantiate the shared theme')
   }
+  for (const marker of ['__DSH_PURGE_THEME_BEGIN__', '__DSH_PURGE_FULLSCREEN_BEGIN__']) {
+    const hits = rootClient.split('/* ' + marker + ' */').length - 1
+    assert.equal(hits, 1, marker + ' must be embedded once in client.js, got ' + hits)
+  }
+  assert.match(rootClient, /const productTheme = createProductTheme\(\)/, 'shared theme instantiated once')
   assert.match(rootClient, /__DSH_PRODUCT_SHELL_BEGIN__/, 'outer shell must embed product-shell.css')
 })
 

@@ -125,7 +125,7 @@ test('redaction covers all known vault rows and evidence writers; invalid ids ca
   store.addDataProof(id, { target: 'x.test', source: 'api', interface: 'GET /?token=' + token, fields: ['id'],
     row_count: 1, sample_count: 1, sample: token, query: `SELECT '${token}'`, note: token })
   const code = store.listScorePoints(id).items[0].code
-  store.addScoreHit(id, { code, evidence: `Authorization: Bearer ${token}`, note: token })
+  store.addScoreHit(id, { code, points: 5, evidence: `Authorization: Bearer ${token}`, note: token })
   for (const [table, columns] of [['vuln', ['title', 'evidence', 'target']], ['http_evidence', ['url', 'request', 'response', 'note']],
     ['data_proof', ['interface', 'sample', 'query', 'note']], ['score_hit', ['evidence', 'note']]]) {
     const row = db.prepare(`SELECT ${columns.join(', ')} FROM ${table} ORDER BY id DESC LIMIT 1`).get()

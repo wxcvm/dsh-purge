@@ -109,27 +109,58 @@ function embedStyles(source, declaration, marker, css) {
   return source.slice(0, cssEnd) + "\n" + fragment + source.slice(cssEnd);
 }
 
-const viewSources = [
-  "workspace-skin.css", "assets-view.css", "collaboration-view.css", "settings-view.css",
-  "skills-view.css", "sessions-view.css", "unified-layout.css", "unified-components.css",
-  "studio-skin.css", "overview-workbench.css", "responsive-dock.css",
-];
-const sharedTheme = read("lib", "ui-theme.css");
-const glassSkin = read("lib", "glass-skin.css");
-const detailSurfaces = read("lib", "redteam", "detail-surfaces.css");
-const workbenchLayout = read("lib", "redteam", "workbench-layout.css");
-const polishStyles = read("lib", "redteam", "polish.css");
-const productStyles = sharedTheme + "\n\n"
-  + viewSources.map((name) => read("lib", "redteam", name)).join("\n\n") + "\n\n"
-  + glassSkin + "\n\n" + detailSurfaces + "\n\n" + workbenchLayout + "\n\n" + polishStyles;
-const shellStyles = sharedTheme + "\n\n" + read("lib", "product-shell.css") + "\n\n"
-  + glassSkin + "\n\n" + workbenchLayout;
+// ── 样式分层：每个浏览器半侧只有一条层叠链，层内只拼一次 ──────────────────
+// tokens → base → components/views → overlay。新增 CSS 必须挂到某一层，
+// 不允许再往 client.js 正文里塞新的内联 <style> 字符串。
+const STYLE_LAYERS = Object.freeze({
+  drill: Object.freeze([
+    { layer: "tokens", files: ["lib/ui-theme.css"] },
+    { layer: "views", files: [
+      "workspace-skin.css", "assets-view.css", "collaboration-view.css", "settings-view.css",
+      "skills-view.css", "sessions-view.css", "unified-layout.css", "unified-components.css",
+      "studio-skin.css", "overview-workbench.css", "responsive-dock.css",
+    ].map((name) => "lib/redteam/" + name) },
+    { layer: "components", files: ["lib/glass-skin.css", "lib/redteam/detail-surfaces.css", "lib/redteam/workbench-layout.css"] },
+    { layer: "overlay", files: ["lib/redteam/polish.css"] },
+  ]),
+  shell: Object.freeze([
+    { layer: "tokens", files: ["lib/ui-theme.css"] },
+    { layer: "base", files: ["lib/product-shell.css"] },
+    { layer: "components", files: ["lib/glass-skin.css", "lib/redteam/workbench-layout.css"] },
+    { layer: "overlay", files: ["lib/redteam/polish.css"] },
+  ]),
+});
+
+// 以 CSS 源文件为唯一来源的壳层内联模板（变量名 → 源文件）。
+const INLINE_CSS = Object.freeze({
+  REWIND_CSS: "lib/redteam/rewind.css",
+  PURGE_PROMPT_PAGE_CSS: "lib/redteam/prompt-page.css",
+  PURGE_WORKSPACE_THEME_CSS: "lib/redteam/workspace-theme.css",
+  PURGE_WORKSPACE_PAINT_CSS: "lib/redteam/workspace-paint.css",
+});
+
+function buildLayerCss(layers) {
+  return layers.map((layer) => layer.files.map((file) => read(...file.split("/"))).join("\n\n")).join("\n\n");
+}
+
+const productStyles = buildLayerCss(STYLE_LAYERS.drill);
+const shellStyles = buildLayerCss(STYLE_LAYERS.shell);
+
+function removeMarkedBlock(source, markerBegin, markerEnd) {
+  const at = source.indexOf(markerBegin);
+  if (at < 0) return source;
+  const endAt = source.indexOf(markerEnd, at);
+  if (endAt < 0) throw new Error("marked block out of order: " + markerBegin);
+  return source.slice(0, at).replace(/\n$/, "\n") + source.slice(endAt + markerEnd.length).replace(/^\n/, "");
+}
 
 const originalDrill = read("lib", "redteam", "client.js");
+// 共享 JS（主题/全屏/可见性轮询）只在主模块工厂注入一次；演练台 IIFE 与主模块
+// 同处一个工厂作用域，直接闭包引用那一份，不再各存一份副本。
 let raw = originalDrill;
-raw = embedJavaScript(raw, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
-raw = embedJavaScript(raw, FULLSCREEN_BEGIN, FULLSCREEN_END, fullscreenJs, "factory: (require) => {");
-raw = embedJavaScript(raw, POLL_BEGIN, POLL_END, visibilityPollJs, "factory: (require) => {");
+raw = removeMarkedBlock(raw, THEME_BEGIN, THEME_END);
+raw = removeMarkedBlock(raw, FULLSCREEN_BEGIN, FULLSCREEN_END);
+raw = removeMarkedBlock(raw, POLL_BEGIN, POLL_END);
 raw = embedStyles(raw, "const CSS = `", "DSH_PRODUCT_SKIN", productStyles);
 const nextDrill = raw;
 
@@ -184,6 +215,9 @@ client = embedStyles(client, "const PURGE_CSS = `", "DSH_PRODUCT_SHELL", shellSt
 client = embedJavaScript(client, THEME_BEGIN, THEME_END, sharedThemeJs, "factory: (require) => {");
 client = embedJavaScript(client, FULLSCREEN_BEGIN, FULLSCREEN_END, fullscreenJs, "factory: (require) => {");
 client = embedJavaScript(client, POLL_BEGIN, POLL_END, visibilityPollJs, "factory: (require) => {");
+for (const [name, file] of Object.entries(INLINE_CSS)) {
+  client = embedStyles(client, "const " + name + " = `", "DSH_INLINE_" + name, read(...file.split("/")));
+}
 if (!client.includes(BEGIN) || !client.includes(END)) {
 	throw new Error("client.js missing drill markers; run patch-client-dock.mjs first");
 }

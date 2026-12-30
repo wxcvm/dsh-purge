@@ -10,6 +10,10 @@ enabled: true
 
 > 先跑 `redteam_score_list` 拿当前靶标的实际 code/上限/档位，并读每条返回的 `evidence_need`（判定标准）与 `evidence_proof`（自证材料）；本技能只给"怎么识别、先打哪、要什么证据"，不替代工具返回。
 > 原则：**先算分值 ÷ 投入**，再决定打哪条；服务器权限是进内网的跳板，不是唯一目标。
+>
+> **账号类红线**：`web-app` / `central-system` 记分前必须先用 `redteam_access_add` 记录真实登录会话，并在对应的 `redteam_chain_add` 里用 `access_id` 关联该会话（记分本身没有 `access_id` 参数）；只探测到未授权接口、响应里有数据、只拿到凭据，都不算账号权限——按漏洞或 `data_proof` 记，不记账号分。
+>
+> **多档得分点**（`server-host` / `web-app` / `db-credential` / `central-system` / `domain-control` / `terminal-access`）：记分必须用 `points` 指明本档分值；不填会被拒绝（默认值是最高档，直接放行等于虚报）。
 
 ## 0. 快速分型表
 

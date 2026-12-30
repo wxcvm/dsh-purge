@@ -135,7 +135,7 @@ proxychains4 -f runs/proxychains-1080.conf enum4linux -a 10.0.0.6
 
 ## 七、输出与落库（强制）
 
-1. **每台成功横向的主机记分**：`redteam_score_hit`（`server-host`），`evidence` 写
+1. **每台成功横向的主机记分**：`redteam_score_hit`（`server-host`，按档填 `points`：普通 10 / 管理员 50），`evidence` 写
    「源主机 → 目标主机:端口｜用什么凭据/哈希｜执行结果」（如 `10.0.0.5 → 10.0.0.9:445｜PtH 本地管理员哈希｜whoami=nt authority\system`）。
 2. **核心系统记分**：打到域控/堡垒机/运维平台/数据库集群 → `central-system`；
    拿到大量数据 → `bigdata-system`（**必须写实际条数，≥100 万条才算**）。

@@ -217,7 +217,9 @@ test('apply keeps a user-customised copy instead of force-rewriting it for missi
   const first = stubContext()
   apply(first.ctx)
   await waitForRegistration(first)
-  assert.equal(first.registered.length, 1)
+  const firstMain = first.registered.filter((def) => def.id === 'redteam')
+  assert.equal(firstMain.length, 1)
+  assert.equal(first.registered.length, 8, '1 个主预设 + 7 个执行角色 worker 预设')
   const installed = readFileSync(file, 'utf8')
   assert.equal((installed.match(/必须用原生/g) || []).length, 1)
 
@@ -235,8 +237,10 @@ test('apply keeps a user-customised copy instead of force-rewriting it for missi
   apply(second.ctx)
   await waitForRegistration(second)
   assert.equal(readFileSync(file, 'utf8'), custom, 'apply must not overwrite the user copy')
-  assert.equal(second.registered.length, 1)
-  const rows = flattenRows(second.registered[0].plugins)
+  const secondMain = second.registered.filter((def) => def.id === 'redteam')
+  assert.equal(secondMain.length, 1)
+  assert.equal(second.registered.length, 8, '1 个主预设 + 7 个执行角色 worker 预设')
+  const rows = flattenRows(secondMain[0].plugins)
   assert.ok(rows.some((row) => row.id === 'user-custom-tool'))
   for (const [id, name] of Object.entries(RETIRED_COMPOSITION_ROWS)) {
     assert.ok(!rows.some((row) => row.id === id || row.name === name), `retired row ${id} must not be declared`)

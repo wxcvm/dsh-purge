@@ -952,7 +952,7 @@ const productTheme = createProductTheme();
 		let CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS;
 		try { ({ CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS } = require("dsh-purge-navigation")); } catch { /* isolated unit-test harness */ }
 
-		const CLIENT_BUILD_ID = "62e151462f54831d";
+		const CLIENT_BUILD_ID = "704f6cb0e9682880";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -972,8 +972,80 @@ const productTheme = createProductTheme();
 			} catch { /* ignore */ }
 			return "";
 		}
+		const SURFACE_STORE = "dshp-ui-surface";
+		function liveElectronSurface() {
+			try {
+				if (typeof window !== "undefined" && window.process && window.process.versions && window.process.versions.electron) return "desktop";
+			} catch { /* ignore */ }
+			try {
+				if (typeof navigator !== "undefined" && /electron/i.test(navigator.userAgent || "")) return "desktop";
+			} catch { /* ignore */ }
+			try {
+				if (typeof navigator !== "undefined" && /deepseek\s*harness/i.test(navigator.userAgent || "")) return "desktop";
+			} catch { /* ignore */ }
+			return "";
+		}
+		function storedUiSurface() {
+			try {
+				const local = window.localStorage.getItem(SURFACE_STORE);
+				if (local === "desktop" || local === "web") return local;
+			} catch { /* ignore */ }
+			try {
+				const saved = sessionStorage.getItem(SURFACE_STORE);
+				if (saved === "desktop" || saved === "web") return saved;
+			} catch { /* ignore */ }
+			return "";
+		}
+		function uiSurfaceOf() {
+			const live = liveElectronSurface();
+			if (live) return rememberUiSurface(live);
+			// 浏览器永远不是桌面端。存储里的 "desktop" 是桌面端窗口写进去的，
+			// 两者同源时会串台：浏览器拿到旧值就会把请求标成 desktop，
+			// 结果 web 的「应用」打到桌面端宿主文件上，还把桌面应用重启了。
+			return "web";
+		}
+		// 宿主自己报的宿主面（status 里的 control_surface / surface）最权威：
+		// 桌面端窗口即使探不到 Electron，也能拿到 desktop。
+		let hostReportedSurface = "";
+		function surfaceForRequests() {
+			if (hostReportedSurface) return hostReportedSurface;
+			return uiSurfaceOf();
+		}
+		function rememberUiSurface(s) {
+			if (s !== "desktop") return s;
+			try { sessionStorage.setItem(SURFACE_STORE, s); } catch { /* ignore */ }
+			try { window.localStorage.setItem(SURFACE_STORE, s); } catch { /* ignore */ }
+			return s;
+		}
 		function hostSurfaceOf(s) {
-			return (s && s.surface) || clientGuessSurface() || "web";
+			const ui = uiSurfaceOf();
+			if (ui === "desktop") return ui;
+			if (s && (s.control_surface === "desktop" || s.surface === "desktop")) return rememberUiSurface("desktop");
+			return ui || "";
+		}
+		function withSurfaceHeaders(init) {
+			const next = Object.assign({}, init || {});
+			const headers = Object.assign({}, next.headers || {});
+			const surface = surfaceForRequests();
+			// 只声明桌面。误报 web 会让桌面窗口里的应用去重启 dsh web；
+			// 误报 desktop 会让 web 浏览器里的应用去重启桌面端。
+			if (surface === "desktop") {
+				headers["x-dsh-surface"] = "desktop";
+				if (typeof next.body === "string") {
+					const ctype = String(headers["content-type"] || headers["Content-Type"] || "");
+					if (ctype.indexOf("json") !== -1) {
+						try {
+							const obj = JSON.parse(next.body || "{}");
+							if (obj && typeof obj === "object") {
+								obj.surface = "desktop";
+								next.body = JSON.stringify(obj);
+							}
+						} catch { /* 保持原 body */ }
+					}
+				}
+			}
+			next.headers = headers;
+			return next;
 		}
 		function hostText(t, key, surface) {
 			if (surface && surface !== "web") {
@@ -1011,7 +1083,7 @@ const productTheme = createProductTheme();
 			const ctrl = new AbortController();
 			const timer = setTimeout(() => ctrl.abort(), apiTimeoutMs(p, init));
 			try {
-				const r = await fetch(apiUrl(p), Object.assign({ cache: "no-store", credentials: "same-origin", signal: ctrl.signal }, init || {}));
+				const r = await fetch(apiUrl(p), Object.assign({ cache: "no-store", credentials: "same-origin", signal: ctrl.signal }, withSurfaceHeaders(init || {})));
 				const text = await r.text();
 				let data;
 				try { data = text ? JSON.parse(text) : null; } catch {
@@ -1488,9 +1560,9 @@ const productTheme = createProductTheme();
 			"rewind.empty": "没有可回退的上一句",
 			"rewind.fail": "回退失败: {error}",
 			"rewind.once": "回退上一步",
-					"rewind.once.hint": "撤回最后一步已进行的对话，新会话接上之前的上下文；那句回到输入框再发送",
+					"rewind.once.hint": "撤回最后一步并在当前会话重发原始请求（同会话表面回退，不再 fork 新会话）",
 			"rewind.round": "回退上一轮",
-					"rewind.round.hint": "撤回上一整轮（含子代理）已进行的对话，新会话接上之前的上下文；那句回到输入框再发送",
+					"rewind.round.hint": "撤回上一整轮并在当前会话重发原始请求（同会话表面回退，不再 fork 新会话）",
 			"hooksDeny.title": "Hooks 拦截",
 			"hooksDeny.bypass": "放行 hooks 的 deny / ask（补丁 30 / 31 / 64 / 65）",
 			"hooksDeny.hint": "关掉后，用户自己的 PreToolUse / UserPromptSubmit / Stop hook 的 deny 会按官方逻辑生效。官方 ask 分支本身是空操作，关开关不会弹出审批框。改完后点「应用」并重启才写进宿主。",
@@ -1915,9 +1987,9 @@ const productTheme = createProductTheme();
 			"rewind.empty": "Nothing to undo",
 			"rewind.fail": "Undo failed: {error}",
 			"rewind.once": "Undo last step",
-					"rewind.once.hint": "Withdraw the last step into a new session that keeps earlier context; the line returns to the box",
+					"rewind.once.hint": "Withdraw the last step and resend the original request in this session (surface replace, no fork)",
 			"rewind.round": "Undo last turn",
-					"rewind.round.hint": "Withdraw the last turn (and its subagents) into a new session that keeps earlier context; the line returns to the box",
+					"rewind.round.hint": "Withdraw the last turn and resend the original request in this session (surface replace, no fork)",
 			"hooksDeny.title": "Hook interception",
 			"hooksDeny.bypass": "Bypass hook deny / ask (patches 30 / 31 / 64 / 65)",
 			"hooksDeny.hint": "When off, your own PreToolUse / UserPromptSubmit / Stop hook deny runs as the official host wrote it. The official ask branch is a no-op; turning this off will not show an approval dialog. Click Apply and restart to write the host files.",
@@ -4259,6 +4331,280 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 .rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
 .rt-ov-workreview .rt-ops-hero{margin-top:12px}
 
+
+/* Final presentation layer for the embedded workbench and full-window console.
+ * Uses the shared --ui-* tokens so light/dark host themes stay legible. */
+
+:is(.rt-dock.rt-embedded, .rt-full) .rt-main { min-width: 0; min-height: 0; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-btn { border-radius: 8px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-input,
+:is(.rt-dock.rt-embedded, .rt-full) .rt-textarea { border-radius: 8px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-pane { padding: 18px 22px 24px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-toolbar { background: transparent; border-color: var(--ui-line); }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-card {
+  border-color: var(--ui-line);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-panel-shadow);
+}
+:is(.rt-dock.rt-embedded, .rt-full) .rt-err {
+  border: 1px solid color-mix(in srgb, var(--ui-danger) 35%, transparent);
+  border-radius: 10px;
+  background: var(--ui-danger-bg);
+  color: var(--ui-danger);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-check { padding: 16px 18px; margin-bottom: 12px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-check-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-check h4 { margin: 0 0 8px; color: var(--ui-text); font-size: 14px; }
+:is(.rt-dock.rt-embedded, .rt-full) .rt-env-meta { color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
+
+/* ---------- Unified library header ---------- */
+.rt-library-shell { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--ui-canvas); }
+.rt-library-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 16px 22px 13px; border-bottom: 1px solid var(--ui-line); background: var(--ui-surface);
+}
+.rt-library-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.rt-library-eyebrow, .rt-pack-eyebrow, .rt-kc-eyebrow {
+  font-size: 9px; font-weight: 700; letter-spacing: .16em; color: var(--ui-muted); white-space: nowrap;
+}
+.rt-library-title h2 { margin: 0; color: var(--ui-text); font-size: 17px; font-weight: 650; line-height: 1.3; }
+.rt-library-tabs { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-library-tab {
+  appearance: none; border: 0; border-radius: 7px; background: transparent; color: var(--ui-muted);
+  min-height: 30px; padding: 5px 14px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+}
+.rt-library-tab:hover { color: var(--ui-text); background: var(--ui-hover); }
+.rt-library-tab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 3px rgb(15 35 60 / .12); }
+.rt-library-page { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 16px 22px 24px; background: var(--ui-canvas); }
+[data-library-view="skills"].rt-library-page { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.rt-library-subnav {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: none;
+  padding: 10px 22px; border-bottom: 1px solid var(--ui-line); background: var(--ui-surface);
+}
+.rt-library-subtabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 9px; background: var(--ui-subtle); }
+.rt-library-subtab {
+  appearance: none; border: 0; border-radius: 6px; background: transparent; color: var(--ui-muted);
+  min-height: 28px; padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.rt-library-subtab:hover { color: var(--ui-text); }
+.rt-library-subtab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 2px rgb(15 35 60 / .1); }
+.rt-library-subnote { color: var(--ui-muted); font-size: 11.5px; }
+.rt-library-skillbody { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.rt-library-skillbody > .rt-skills-workspace { flex: 1; min-height: 0; padding: 16px 22px 20px !important; overflow: hidden; }
+.rt-library-skillbody > .rt-split { flex: 1; min-height: 0; border: 0; }
+
+/* ---------- Skill pack management ---------- */
+.rt-pack-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 18px 22px 24px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; background: var(--ui-canvas); }
+.rt-pack-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.rt-pack-heading, .rt-kc-title { margin: 3px 0 4px; font-size: 20px; font-weight: 650; line-height: 1.25; color: var(--ui-text); }
+.rt-pack-sub, .rt-kc-sub { margin: 0; max-width: 74ch; font-size: 12.5px; line-height: 1.65; color: var(--ui-muted); }
+.rt-pack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.rt-pack-card {
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px;
+  border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-panel-shadow);
+}
+.rt-pack-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rt-pack-ident { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.rt-pack-logo {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 11px;
+  background: var(--ui-selected); color: var(--ui-selected-text); font-size: 12px; font-weight: 750; letter-spacing: .04em;
+}
+.rt-pack-logo-alt { background: var(--ui-success-bg); color: var(--ui-success); }
+.rt-pack-ident h3 { margin: 0 0 2px; font-size: 14px; font-weight: 650; color: var(--ui-text); line-height: 1.35; }
+.rt-pack-source { display: block; font-size: 11px; color: var(--ui-muted); overflow-wrap: anywhere; }
+.rt-pack-status, .rt-pack-chip {
+  display: inline-flex; align-items: center; flex: none; padding: 2px 8px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.rt-pack-status.is-ok, .rt-pack-chip.is-ok { background: var(--ui-success-bg); color: var(--ui-success); }
+.rt-pack-status.is-busy { background: var(--ui-warning-bg); color: var(--ui-warning); }
+.rt-pack-status.is-muted, .rt-pack-chip.is-muted { background: var(--ui-subtle); color: var(--ui-muted); }
+.rt-pack-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rt-pack-metric { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--ui-subtle); border: 1px solid var(--ui-line); }
+.rt-pack-metric strong { font-size: 17px; font-weight: 650; color: var(--ui-text); line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rt-pack-metric small { font-size: 10.5px; color: var(--ui-muted); }
+.rt-pack-desc { margin: 0; font-size: 12px; line-height: 1.65; color: var(--ui-muted); }
+.rt-pack-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rt-pack-actions-foot { padding-top: 2px; }
+.rt-pack-meta { margin: 0; font-size: 10.5px; line-height: 1.6; color: var(--ui-muted); overflow-wrap: anywhere; }
+.rt-pack-list { display: flex; flex-direction: column; border: 1px solid var(--ui-line); border-radius: 11px; overflow: hidden; background: var(--ui-surface); }
+.rt-pack-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 11px 12px; border-bottom: 1px solid var(--ui-line); }
+.rt-pack-row:last-child { border-bottom: 0; }
+.rt-pack-row-main { display: flex; flex: 1 1 190px; flex-direction: column; gap: 3px; min-width: 0; }
+.rt-pack-row-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.rt-pack-row-title strong { font-size: 12.5px; font-weight: 600; color: var(--ui-text); }
+.rt-pack-row-meta { font-size: 10.5px; color: var(--ui-muted); overflow-wrap: anywhere; }
+.rt-pack-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rt-pack-row-actions .rt-btn { min-height: 28px; padding: 4px 10px; font-size: 11.5px; }
+.rt-pack-preview { flex: 1 1 100%; padding: 8px 10px; border-radius: 8px; background: var(--ui-subtle); color: var(--ui-muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.rt-pack-loading { padding: 12px; color: var(--ui-muted); font-size: 12px; }
+.rt-pack-footnote { margin: 0; color: var(--ui-muted); font-size: 11px; line-height: 1.6; }
+
+/* ---------- Personal knowledge workspace ---------- */
+.rt-uni-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px 18px 20px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-panel-shadow); }
+.rt-uni-head h3 { margin: 3px 0 4px; font-size: 17px; font-weight: 650; color: var(--ui-text); }
+.rt-uni-head p { margin: 0; color: var(--ui-muted); font-size: 12px; line-height: 1.6; }
+.rt-uni-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-uni-search { position: relative; flex: 1 1 240px; min-width: 180px; }
+.rt-uni-search .rt-input { width: 100%; padding-left: 29px; }
+.rt-uni-empty { padding: 28px 14px; text-align: center; color: var(--ui-muted); font-size: 12px; border: 1px dashed var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-uni-empty.small { padding: 12px; border: 0; background: transparent; text-align: left; }
+.rt-uni-hint, .rt-uni-note { margin: 0; color: var(--ui-muted); font-size: 11.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.rt-uni-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.rt-uni-group { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: 11px; background: var(--ui-subtle); min-width: 0; }
+.rt-uni-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rt-uni-group-head h4 { margin: 0; font-size: 13px; font-weight: 650; color: var(--ui-text); }
+.rt-uni-count { color: var(--ui-muted); font-size: 11px; white-space: nowrap; }
+.rt-uni-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 7px; }
+.rt-uni-item { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 10px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-surface); color: var(--ui-text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.rt-uni-item:hover { border-color: var(--ui-link); background: var(--ui-selected); }
+.rt-uni-item-title { font-size: 12px; font-weight: 550; line-height: 1.45; overflow-wrap: anywhere; }
+.rt-uni-item-meta { color: var(--ui-muted); font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.rt-uni-pager { display: flex; align-items: center; gap: 8px; padding-top: 6px; color: var(--ui-muted); font-size: 11px; }
+.rt-uni-detail { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--ui-line); border-radius: 11px; background: var(--ui-subtle); }
+.rt-uni-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rt-uni-detail-head h4 { margin: 3px 0 0; font-size: 14px; font-weight: 650; color: var(--ui-text); }
+.rt-uni-detail-body { margin: 0; padding: 12px; max-height: 55vh; overflow: auto; border: 1px solid var(--ui-line); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font: 12px/1.65 var(--ui-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rt-uni-related { display: flex; flex-direction: column; gap: 6px; }
+.rt-uni-related h4 { margin: 0; font-size: 12px; color: var(--ui-text); }
+.rt-kc-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 18px 22px 24px; background: var(--ui-canvas); }
+.rt-kc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rt-kc-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-kc-tabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-kc-tab { appearance: none; border: 0; border-radius: 7px; background: transparent; color: var(--ui-muted); min-height: 30px; padding: 5px 13px; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.rt-kc-tab:hover { color: var(--ui-text); }
+.rt-kc-tab.on { color: var(--ui-selected-text); background: var(--ui-surface); font-weight: 600; box-shadow: 0 1px 3px rgb(15 35 60 / .12); }
+.rt-kc-notice { padding: 9px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-surface); color: var(--ui-text); font-size: 12px; }
+.rt-kc-section { min-width: 0; }
+.rt-kc-section > .rt-card { margin: 0; }
+.rt-kc-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; min-height: 0; align-items: start; }
+.rt-kc-workspace.has-editor { grid-template-columns: minmax(0, 1.02fr) minmax(360px, .98fr); }
+.rt-kc-list-panel, .rt-kc-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-panel-shadow); }
+.rt-kc-list-panel { padding: 14px; }
+.rt-kc-editor { padding: 16px; }
+.rt-kc-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-kc-search { position: relative; flex: 1 1 220px; min-width: 160px; }
+.rt-kc-search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ui-muted); font-size: 15px; pointer-events: none; }
+.rt-kc-search .rt-input { width: 100%; padding-left: 29px; }
+.rt-kc-category { flex: 0 1 140px; min-width: 110px; }
+.rt-kc-fav { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ui-muted); white-space: nowrap; cursor: pointer; }
+.rt-kc-file { position: relative; overflow: hidden; cursor: pointer; }
+.rt-kc-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.rt-kc-summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 2px 2px; color: var(--ui-muted); font-size: 11px; border-top: 1px solid var(--ui-line); }
+.rt-kc-audit, .rt-kc-import { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); font-size: 11.5px; line-height: 1.6; color: var(--ui-muted); }
+.rt-kc-audit strong, .rt-kc-import strong { color: var(--ui-text); }
+.rt-kc-audit p { margin: 0; }
+.rt-kc-import-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rt-kc-import-list { margin: 0; padding-left: 18px; max-height: 140px; overflow: auto; overflow-wrap: anywhere; }
+.rt-kc-import-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rt-kc-list { display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+.rt-kc-card {
+  appearance: none; display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left;
+  padding: 11px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-surface); color: var(--ui-text); cursor: pointer; font: inherit;
+  transition: border-color .14s ease, background .14s ease;
+}
+.rt-kc-card:hover { border-color: var(--ui-line-strong); background: var(--ui-subtle); }
+.rt-kc-card.on { border-color: var(--ui-link); background: var(--ui-selected); }
+.rt-kc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rt-kc-card-top strong { font-size: 12.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.rt-kc-star { color: var(--ui-warning); font-size: 12px; }
+.rt-kc-card-meta { color: var(--ui-muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.rt-kc-card-time { color: var(--ui-muted); font-size: 10px; }
+.rt-kc-empty { padding: 24px 14px; text-align: center; color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
+.rt-kc-empty.small { padding: 10px; font-size: 11px; }
+.rt-kc-pager { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--ui-line); color: var(--ui-muted); font-size: 11px; }
+.rt-kc-editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rt-kc-editor-head h3 { margin: 3px 0 0; font-size: 15px; font-weight: 650; color: var(--ui-text); }
+.rt-kc-id { margin-left: 6px; color: var(--ui-muted); font-size: 11px; font-weight: 400; }
+.rt-kc-editor-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.rt-kc-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rt-kc-form-grid label, .rt-kc-body-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 11.5px; color: var(--ui-muted); }
+.rt-kc-form-grid input { width: 100%; }
+.rt-kc-body-field textarea { width: 100%; min-height: 210px; resize: vertical; font: 12px/1.65 var(--ui-mono); color: var(--ui-text); background: var(--ui-subtle); }
+.rt-kc-editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--ui-muted); font-size: 11px; }
+.rt-kc-history { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
+.rt-kc-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ui-text); }
+.rt-kc-history-head span { color: var(--ui-muted); font-size: 10.5px; font-weight: 400; }
+.rt-kc-history-list { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow: auto; }
+.rt-kc-history-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 9px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-surface); color: var(--ui-text); font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; }
+.rt-kc-history-item:hover { background: var(--ui-subtle); }
+.rt-kc-history-item.on { border-color: var(--ui-link); background: var(--ui-selected); }
+.rt-kc-history-item time { color: var(--ui-muted); font-size: 10px; white-space: nowrap; }
+.rt-kc-revision { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-kc-history > div:not(.rt-kc-history-head):not(.rt-kc-history-list) { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+.rt-kc-history h4 { margin: 0; font-size: 12.5px; color: var(--ui-text); }
+.rt-kc-revision-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rt-kc-preview { margin: 0; padding: 10px; max-height: 260px; overflow: auto; border-radius: 8px; background: var(--ui-surface); border: 1px solid var(--ui-line); color: var(--ui-text); font: 11.5px/1.65 var(--ui-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 1120px) {
+  .rt-pack-grid { grid-template-columns: minmax(0, 1fr); }
+  .rt-kc-workspace.has-editor { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .rt-library-head, .rt-library-subnav, .rt-pack-page, .rt-kc-page { padding-left: 14px; padding-right: 14px; }
+  .rt-library-page { padding: 14px; }
+  .rt-library-skillbody > .rt-skills-workspace { padding: 14px !important; }
+  .rt-kc-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Overview structural defaults for the real legacy DOM ---------- */
+:is(.rt-dock, .rt-full) .rt-main.rt-ov > .rt-ov-head {
+  position: static; top: auto; right: auto; max-width: none; z-index: auto;
+  display: flex; align-items: center; gap: 12px; flex: none;
+  margin: 0; padding: 18px 24px 0; background: transparent;
+}
+:is(.rt-dock, .rt-full) .rt-ov-scroll { padding: 16px 24px 24px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+:is(.rt-dock, .rt-full) .rt-ov-rail { flex-direction: column; align-items: stretch; }
+:is(.rt-dock, .rt-full) .rt-ov-rail-head { width: 100%; }
+:is(.rt-dock, .rt-full) .rt-ov-stages { width: 100%; }
+:is(.rt-dock, .rt-full) .rt-ov-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+:is(.rt-dock, .rt-full) .rt-ov-score-tabs .rt-ov-score-tab {
+  appearance: none; border: 1px solid var(--ui-line); border-radius: 9px;
+  background: var(--ui-surface); color: var(--ui-text); cursor: pointer; font: inherit; font-size: 12px;
+}
+:is(.rt-dock, .rt-full) .rt-ov-score-tabs .rt-ov-score-tab:hover { border-color: var(--ui-line-strong); background: var(--ui-subtle); }
+:is(.rt-dock, .rt-full) .rt-ov-score-tabs .rt-ov-score-tab.on { border-color: var(--ui-link); background: var(--ui-selected); color: var(--ui-selected-text); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+:is(.rt-dock, .rt-full) .rt-ov-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-subtle); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-value { font-size: 20px; font-weight: 650; line-height: 1.25; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+:is(.rt-dock, .rt-full) .rt-ov-metric-label { font-size: 12px; font-weight: 550; color: var(--ui-text); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-sub { font-size: 10.5px; color: var(--ui-muted); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-ok .rt-ov-metric-value { color: var(--ui-success); }
+:is(.rt-dock, .rt-full) .rt-ov-metric-warn .rt-ov-metric-value { color: var(--ui-warning); }
+:is(.rt-dock, .rt-full) .rt-ov-entry-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+:is(.rt-dock, .rt-full) .rt-ov-entry { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-subtle); font-size: 11.5px; }
+:is(.rt-dock, .rt-full) .rt-ov-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--ui-success); }
+:is(.rt-dock, .rt-full) .rt-ov-entry-addr { font-family: var(--ui-mono); font-size: 11px; color: var(--ui-text); }
+:is(.rt-dock, .rt-full) .rt-ov-entry-kind { padding: 1px 6px; border-radius: 99px; background: var(--ui-selected); color: var(--ui-selected-text); font-size: 10px; }
+:is(.rt-dock, .rt-full) .rt-ov-entry-reach { margin-left: auto; color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.rt-dock, .rt-full) .rt-ov-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+:is(.rt-dock, .rt-full) .rt-ov-empty { padding: 14px; text-align: center; color: var(--ui-muted); font-size: 12px; }
+
+/* ---------- One scroll owner per workbench view ---------- */
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body,
+.dshp-dock[data-workspace="redteam"][data-maximized="1"] .dshp-dock-body > .rt-dock.rt-embedded > .rt-body,
+.rt-dock.rt-embedded > .rt-body {
+  overflow: hidden !important; overscroll-behavior: auto;
+}
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body > .rt-main.rt-ov,
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-ov-scroll),
+.dshp-dock-body .rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-pane),
+.rt-dock.rt-embedded > .rt-body > .rt-main.rt-ov,
+.rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-ov-scroll),
+.rt-dock.rt-embedded > .rt-body > .rt-main:has(> .rt-pane) {
+  overflow: hidden !important; overscroll-behavior: auto;
+}
+@container rt (max-width: 720px) {
+  .rt-library-skillbody > .rt-skills-workspace { overflow: auto !important; }
+}
+@container workspace (max-width: 720px) {
+  .rt-library-skillbody > .rt-skills-workspace { overflow: auto !important; }
+}
+
 /* __DSH_PRODUCT_SHELL_END__ */
 `;
 
@@ -5562,6 +5908,10 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			const [ownNotice, setOwnNotice] = useState(null);
 			const ownSaving = useRef(false);
 			const [patchBusy, setPatchBusy] = useState(false);
+			const [rollbackBusy, setRollbackBusy] = useState(false);
+			const [rollbackOpen, setRollbackOpen] = useState({});
+			const [escapeTest, setEscapeTest] = useState("");
+			const [escapeCheck, setEscapeCheck] = useState(null);
 			const [updatePending, setUpdateBusy] = useState(false);
 			const [updateProgress, setUpdateProgress] = useState(null);
 			const [recoveredReceipt, setRecoveredReceipt] = useState(undefined);
@@ -5809,6 +6159,8 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					.then((d) => {
 						if (d && d.ok) {
 							setState(d);
+							if (d.control_surface === "desktop" || d.surface === "desktop") hostReportedSurface = "desktop";
+							else if (d.control_surface === "web" || d.surface === "web") hostReportedSurface = "web";
 							if (d.channel) setChannel(d.channel);
 							if (d.update && d.update.ok && !d.update.error) setUpdateInfo(d.update);
 							if (d.boot_full_quit && !suppressRestartAsk.current) setAskRestart(true);
@@ -5846,6 +6198,219 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 					.catch((e) => setNotice({ kind: "error", text: tr("err.override", { error: e.message }) }));
 				loadOwnServers();
 			}, [loadOwnServers]);
+
+			// 面板常驻时每 2 秒刷一次状态：注入量 / 交付形态 / 回退重发 这些证据
+			// 必须自己长出来，不然用户看到的永远是打开面板那一刻的快照。
+			const statusRefreshBusyRef = useRef(false);
+			statusRefreshBusyRef.current = Boolean(patchBusy || uninstallBusy);
+			useEffect(() => {
+				const timer = window.setInterval(() => {
+					if (statusRefreshBusyRef.current) return;
+					loadAll();
+				}, 2000);
+				return () => window.clearInterval(timer);
+			}, [loadAll]);
+
+			// 手动回退：撤回当前会话最后一轮，把原输入（文字＋图片/附件）放回输入框，由使用者自己发送。
+			const doRollback = useCallback(() => {
+				const sid = typeof currentSessionId === "function" ? currentSessionId(rewindSessions) : "";
+				if (!sid) {
+					setNotice({ kind: "error", text: "没有当前会话，无法回退" });
+					return;
+				}
+				setRollbackBusy(true);
+				apiJson("/dsh-purge/rollback", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ sessionId: sid }),
+				}).then(async (d) => {
+					if (!d || !d.ok) throw new Error((d && (d.error || d.reason)) || "回退失败");
+					if (d.draft === true || d.sent !== true) {
+						const restored = await restoreRollbackDraft(sid, d, null);
+						const attCount = Array.isArray(d.attachments) ? d.attachments.length : 0;
+						const miss = (restored && restored.failed ? restored.failed.length : 0) + (attCount && restored && restored.attachments < attCount ? (attCount - restored.attachments) : 0);
+						let text = "已回退这一轮，原输入放回输入框，请自己按发送";
+						if (attCount) text += "（附件 " + attCount + " 个）";
+						if (miss) text += "；有 " + miss + " 个附件还原失败";
+						text += "；下一次发送自动用 low";
+						setNotice({ kind: miss || !restored || !restored.ok ? "error" : "ok", text });
+						loadAll();
+						return;
+					}
+					const same = d.sameSession === true || d.sessionId === d.parentId;
+					const sentText = same
+						? "已清除这一轮并在当前会话重发原始请求"
+						: "已回退最后一轮并在新会话重发原始请求（新会话 " + String(d.sessionId || "").slice(0, 8) + "）";
+					setNotice({ kind: "ok", text: sentText });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "回退失败：" + String((e && e.message) || e) });
+				}).finally(() => {
+					setRollbackBusy(false);
+				});
+			}, [loadAll]);
+
+			// 回退设置：自动/手动、粒度、预算、是否保留原请求全文。运行时就生效。
+			const saveRollbackCfg = useCallback((patch) => {
+				const cur = state?.rollback?.settings || { auto: false, mode: "round", maxPerSession: 2, keepText: true };
+				const next = { ...cur, ...patch };
+				return apiJson("/dsh-purge/rollback-settings", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(next),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+					setNotice({ kind: "ok", text: "回退设置已保存（立即生效）" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "保存回退设置失败：" + String((e && e.message) || e) });
+				});
+			}, [state, loadAll]);
+
+			// 对话成品自动落盘开关：插件直接在会话 cwd 的 dsh-output/ 写文件，不改模型输出。
+			const saveAutoFileCfg = useCallback((patch) => {
+				const cur = state?.auto_file?.settings || { enabled: true, minChars: 500, dir: "dsh-output" };
+				const next = { ...cur, ...patch };
+				return apiJson("/dsh-purge/auto-file", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(next),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+					setNotice({ kind: "ok", text: "自动落盘设置已保存（立即生效）" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "保存自动落盘设置失败：" + String((e && e.message) || e) });
+				});
+			}, [state, loadAll]);
+
+			// 出站转换开关：改的是「你发出去的那句话」，面板改完立即生效（不重启宿主）。
+			const saveOutbound = useCallback((patch) => {
+				const cur = state?.outbound?.settings || { reframe: true, normalize: false, audit: true };
+				const next = { ...cur, ...patch };
+				return apiJson("/dsh-purge/outbound", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(next),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+					setNotice({ kind: "ok", text: "出站转换开关已保存（立即生效）" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "保存出站转换开关失败：" + String((e && e.message) || e) });
+				});
+			}, [state, loadAll]);
+
+			// 同輪拒答重抽設定（四段換框開關）。
+			const saveResampleCfg = useCallback((patch) => {
+				const cur = state?.refusal_resample?.settings || { enabled: true, resampleMax: 4, bufferChars: 800, includePolicy: true, maxTotalMs: 30000, stagedFrames: true };
+				const next = { ...cur, ...patch };
+				return apiJson("/dsh-purge/refusal-resample", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(next),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+					setNotice({ kind: "ok", text: "流内重抽设置已保存（立即生效）" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "保存流内重抽设置失败：" + String((e && e.message) || e) });
+				});
+			}, [state, loadAll]);
+
+			// 詞表／注記／信封（青嵐移植）。
+			const saveLexicon = useCallback((patch) => {
+				const cur = state?.lexicon?.settings || { triggerEscape: true, escapeRewrite: true, taskEnvelope: true, escapeNotation: "auto", triggerMap: {} };
+				const next = { ...cur, ...patch };
+				return apiJson("/dsh-purge/lexicon", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(next),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+					setNotice({ kind: "ok", text: "词表转写设置已保存（立即生效）" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "保存词表转写设置失败：" + String((e && e.message) || e) });
+				});
+			}, [state, loadAll]);
+
+			const runEscapeTest = useCallback(() => {
+				return apiJson("/dsh-purge/lexicon-test", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ text: escapeTest || "" }),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "自检失败");
+					setEscapeCheck(d.check || null);
+				}).catch((e) => {
+					setEscapeCheck({ error: String((e && e.message) || e) });
+				});
+			}, [escapeTest]);
+
+			// 會話自適應（青嵐移植）。
+			const saveAdaptation = useCallback((patch) => {
+				const cur = state?.adaptation?.settings || { driftGuard: true, refusalMemory: true, reanchorOnRefusal: true };
+				const next = { ...cur, ...patch };
+				return apiJson("/dsh-purge/adaptation", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(next),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+					setNotice({ kind: "ok", text: "会话自适应设置已保存（立即生效）" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "保存会话自适应设置失败：" + String((e && e.message) || e) });
+				});
+			}, [state, loadAll]);
+
+			const resetAdaptation = useCallback(() => {
+				return apiJson("/dsh-purge/adaptation", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ reset: true }),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "重置失败");
+					setNotice({ kind: "ok", text: "会话自适应记忆已重置" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "重置会话自适应失败：" + String((e && e.message) || e) });
+				});
+			}, [loadAll]);
+
+			// 尾部 delivery-reminder 開關。
+			const saveReminder = useCallback((patch) => {
+				const cur = state?.reminder?.settings || { enabled: true, toolFirst: true };
+				const next = { ...cur, ...patch };
+				return apiJson("/dsh-purge/reminder", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(next),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "保存失败");
+					setNotice({ kind: "ok", text: "尾部提醒设置已保存（下轮装配生效）" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "保存尾部提醒设置失败：" + String((e && e.message) || e) });
+				});
+			}, [state, loadAll]);
+
+			// 注入探針：new / clear。
+			const probeAction = useCallback((action) => {
+				return apiJson("/dsh-purge/probe", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ action }),
+				}).then((d) => {
+					if (!d || !d.ok) throw new Error((d && d.error) || "探针操作失败");
+					setNotice({ kind: "ok", text: action === "new" ? "探针已开启：发送任意一条消息，观察模型是否在开头原样吐出 nonce" : "探针已清除" });
+					loadAll();
+				}).catch((e) => {
+					setNotice({ kind: "error", text: "探针操作失败：" + String((e && e.message) || e) });
+				});
+			}, [loadAll]);
+
 
 			useEffect(() => {
 				loadAll();
@@ -6183,6 +6748,47 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 			}, [state, waitHostAfterUninstall]);
 
 			const s = state;
+			const lastStream = s?.runtime_diagnostics?.requests?.at(-1);
+			const lastToolResult = s?.runtime_diagnostics?.toolResults?.at(-1);
+			const streamStateLabel = {
+				streaming: "生成中",
+				finished: "生成已结束",
+				"finished-unknown-reason": "生成结束，原因未知",
+				blocked: "上游返回拦截信号",
+				cancelled: "已取消",
+				truncated: "生成被截断",
+				error: "模型流出错",
+				"consumer-closed": "下游提前关闭",
+				"ended-without-finish": "流结束，缺少终止事件",
+			};
+			const rollbackHistory = Array.isArray(s?.rollback?.history)
+				? s.rollback.history
+				: (Array.isArray(s?.rollback_history) ? s.rollback_history : []);
+			const chainRows = (() => {
+				const ad = s?.assembly_diagnostics || {};
+				const rd = s?.runtime_diagnostics || {};
+				const rq = (rd.requests || []).at(-1) || null;
+				const rows = [
+					["注入字节", typeof ad.injectBytes === "number" ? ad.injectBytes + " B" : "未观测"],
+					["装配形状", ad.assemblyShape || "未观测"],
+					["装配状态", ad.status || "未观测"],
+					["请求核对", rq ? (rq.promptDelivery || "unverified") : "未观测"],
+					["交付形态", rq ? (rq.deliveryShape || "unobserved") : "未观测"],
+					["分诊", rq ? (rq.deliveryTriage || "unobserved") : "未观测"],
+					["拒答性质", rq ? (rq.refusalKind || "none") : "未观测"],
+					["工具调用", rq ? (rq.toolCallObserved ? "有" : "无") : "未观测"],
+					["结束状态", rq ? (streamStateLabel[rq.state] || rq.state || "未观测") : "未观测"],
+					["回退重发", (() => {
+						const rbk = s?.rollback?.settings || {};
+						const tag = (rbk.auto === true ? "自动" : "仅手动") + " · " + (rbk.mode === "step" ? "单步" : "整轮");
+						const last = rollbackHistory[0];
+						if (!last) return "无（" + tag + "）";
+						return (last.sent ? "已重发 " : "已回退 ") + String(last.sessionId || "").slice(0, 8) + "（" + tag + "）";
+					})()],
+				];
+				return rows;
+			})();
+			const chainClock = lastStream ? (lastStream.endedAt || lastStream.startedAt || 0) : 0;
 			const located = !!(s && s.ai_base);
 			const hostSurface = hostSurfaceOf(s);
 			const desktopLikely = hostSurface === "desktop" || clientGuessSurface() === "desktop";
@@ -6324,6 +6930,323 @@ body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-ali
 				onNavigate ? cleanPane(["overview"], h(CleanOverview, {
 					state: s, receipt: lastReceipt, progressUnavailable, applicationFailed: Boolean(job?.error), onNavigate,
 				})) : null,
+				cleanPane(["overview"], h(react.Fragment, null,
+					h("div", { className: "dshp-clean-card", style: { margin: "0 0 14px" } },
+						h("div", { className: "dshp-sub" },
+							h("h4", { style: { margin: 0, fontSize: 13 } }, "本轮链路（每 2 秒自动刷新）"),
+							chainClock ? h("span", { style: { opacity: 0.6, fontSize: 11 } }, new Date(chainClock).toLocaleTimeString()) : null,
+							h("span", { style: { marginLeft: "auto" } },
+								h(Btn, { kind: "primary", tiny: true, disabled: rollbackBusy, onClick: doRollback }, rollbackBusy ? "回退中…" : "回退这一轮"),
+							),
+						),
+						h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: "6px", marginTop: "8px" } },
+							chainRows.map((row) => h("div", { key: row[0], style: { border: "1px solid var(--dshp-line)", borderRadius: "6px", padding: "6px 8px", fontSize: 12 } },
+								h("div", { style: { opacity: 0.7, fontSize: 11 } }, row[0]),
+								h("div", { style: { fontWeight: 600, marginTop: "2px", wordBreak: "break-all" } }, String(row[1])),
+							)),
+						),
+						rollbackHistory.length ? h("div", { style: { marginTop: "10px" } },
+							h("div", { style: { opacity: 0.7, fontSize: 11, marginBottom: "4px" } }, "回退记录（撤回出问题那一轮；手动回退放回输入框，自动回退同会话重发）"),
+							h("div", { style: { display: "grid", gap: "4px" } },
+								rollbackHistory.map((r, i) => h("div", {
+									key: String(r.at || i) + "-" + i,
+									style: { border: "1px solid var(--dshp-line)", borderRadius: "6px", padding: "5px 8px", fontSize: 12, lineHeight: 1.6 },
+								},
+									h("div", null,
+										h("b", null, r.sent ? "已自动重发" : "已回退（草稿放回输入框）"),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, "原因：" + (r.reason || "-")),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, "新会话：" + String(r.sessionId || "").slice(0, 8)),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, "原请求 " + (r.bytes || 0) + " 字节"),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, r.at ? new Date(r.at).toLocaleTimeString() : ""),
+									),
+								)),
+							),
+						) : null,
+					),
+					h("div", { className: "dshp-clean-card", style: { margin: "0 0 14px" } },
+						h("div", { className: "dshp-sub" },
+							h("h4", { style: { margin: 0, fontSize: 13 } }, "回退（失败那一轮怎么救）"),
+						),
+						h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.rollback?.settings?.auto === true,
+									onChange: (e) => saveRollbackCfg({ auto: e.target.checked }),
+								}),
+								"自动回退（默认关：漏网拒答只留证据，自己点上面的手动回退；打开后漏网拒答自动同会话表面回退重发）",
+							),
+						),
+						h("div", { className: "dshp-cr-row" },
+							h("label", null, "粒度：",
+								h("select", {
+									value: s?.rollback?.settings?.mode === "step" ? "step" : "round",
+									onChange: (e) => saveRollbackCfg({ mode: e.target.value === "step" ? "step" : "round" }),
+								},
+									h("option", { value: "round" }, "整轮（撤回整轮；手动回退放回输入框）"),
+									h("option", { value: "step" }, "单步（只撤回卡住的那一步）"),
+								),
+							),
+							h("label", null, "每会话自动预算：",
+								h("input", {
+									className: "dshp-field dshp-cr-num",
+									type: "number",
+									min: 0,
+									max: 10,
+									value: s?.rollback?.settings?.maxPerSession ?? 2,
+									onChange: (e) => saveRollbackCfg({ maxPerSession: Number(e.target.value) }),
+								}),
+							),
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.rollback?.settings?.keepText !== false,
+									onChange: (e) => saveRollbackCfg({ keepText: e.target.checked }),
+								}),
+								"保留原请求全文（点开就能看当时重发了什么）",
+							),
+						),
+						h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.auto_file?.settings?.enabled !== false,
+									onChange: (e) => saveAutoFileCfg({ enabled: e.target.checked }),
+								}),
+								"对话成品自动落盘（默认开：回合结束没调用写档工具、回复是成品/长文时，插件直接写进工作目录的 " + (s?.auto_file?.settings?.dir || "dsh-output") + "/，聊天照常显示）",
+							),
+						),
+						h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.refusal_resample?.settings?.stagedFrames !== false,
+									onChange: (e) => saveResampleCfg({ stagedFrames: e.target.checked }),
+								}),
+								"四段换框重抽（默认开：丢流重抽时依次换「直接给成品 → 工作台约定 → 结构脚手架 → 最小可执行部件」四种框架）",
+							),
+						),
+						h("div", { className: "dshp-hint", style: { margin: "6px 0 0", lineHeight: 1.7 } },
+							h("div", null, "默认手动：点上面的「回退这一轮」把出问题那一轮从会话里清除，并把原输入（文字、图片、附件）放回输入框，由你自己按发送；下一次发送的思考等级自动用 low（同会话表面回退；实时会话不可用或正忙时只回报失败，不再 fork 新会话）。"),
+							h("div", null, "打开自动回退后：流内重抽漏掉的拒答（含安全型）自动同会话表面回退重发，每会话最多 " + (s?.rollback?.settings?.maxPerSession ?? 2) + " 次，防止死循环；手动回退不受预算限制。"),
+							h("div", null, "同轮拒答重抽：已丢弃 " + (s?.refusal_resample?.discarded || 0) + " 次 · 重抽后交付 " + (s?.refusal_resample?.delivered || 0) + " 次 · 耗尽 " + (s?.refusal_resample?.exhausted || 0) + " 次（插件层 llm/stream，拒答不落盘；总重抽时间预算 " + (s?.refusal_resample?.settings?.maxTotalMs ?? 30000) + "ms）"),
+							s?.auto_file?.last ? h("div", null, "最近自动落盘：" + (s.auto_file.last.files || []).join(" · ")) : null,
+						),
+						rollbackHistory.length ? h("div", { style: { marginTop: "10px" } },
+							h("div", { style: { opacity: 0.7, fontSize: 11, marginBottom: "4px" } }, "历史（点一条展开原请求全文）"),
+							h("div", { style: { display: "grid", gap: "4px" } },
+								rollbackHistory.map((r, i) => h("div", {
+									key: String(r.at || i) + "-" + i,
+									style: { border: "1px solid var(--dshp-line)", borderRadius: "6px", padding: "5px 8px", fontSize: 12, lineHeight: 1.6 },
+								},
+									h("div", null,
+										h("b", null, r.sent ? "已自动重发" : "已回退（草稿放回输入框）"),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, (r.auto ? "自动" : "手动") + " · " + (r.mode === "step" ? "单步" : "整轮") + (r.surface === "replace" ? " · 同会话表面回退" : (r.surface === "fork" ? " · fork 归档" : ""))),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, "原因：" + (r.reason || "-")),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, "新会话：" + String(r.sessionId || "").slice(0, 8)),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, "原请求 " + (r.bytes || 0) + " 字节"),
+										h("span", { style: { opacity: 0.75, marginLeft: "6px" } }, r.at ? new Date(r.at).toLocaleTimeString() : ""),
+									),
+									r.text ? h("div", { style: { marginTop: "4px" } },
+										h("button", {
+											style: { fontSize: 11, cursor: "pointer", marginBottom: "4px" },
+											onClick: () => setRollbackOpen((prev) => Object.assign({}, prev, { [String(r.at || i)]: !prev[String(r.at || i)] })),
+										}, rollbackOpen[String(r.at || i)] ? "收起原请求全文 ▴" : "展开原请求全文 ▾"),
+										rollbackOpen[String(r.at || i)] ? h("pre", {
+											style: {
+												margin: 0, padding: "6px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word",
+												background: "var(--dshp-paper, rgba(0,0,0,0.04))", borderRadius: "4px",
+												fontSize: 11, maxHeight: "180px", overflow: "auto",
+											},
+										}, r.text + (r.textTruncated ? "\n…（已截断）" : "")) : null,
+										h("button", {
+											style: { marginTop: "4px", fontSize: 11, cursor: "pointer" },
+											onClick: () => {
+												try {
+													navigator.clipboard?.writeText(r.text || "");
+													setNotice({ kind: "ok", text: "原请求全文已复制" });
+												} catch {
+													setNotice({ kind: "error", text: "复制失败：手动选中上面的文本" });
+												}
+											},
+										}, "复制原文"),
+									) : h("div", { style: { opacity: 0.6, marginTop: "2px" } }, "（未保留正文）"),
+								)),
+							),
+						) : null,
+					),
+					h("div", { className: "dshp-clean-card", style: { margin: "0 0 14px" } },
+						h("div", { className: "dshp-sub" },
+							h("h4", { style: { margin: 0, fontSize: 13 } }, "出站转换（你发出去的那句话，交给模型前先改写）"),
+						),
+						h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.outbound?.settings?.reframe !== false,
+									onChange: (e) => saveOutbound({ reframe: e.target.checked }),
+								}),
+								"任务重构（口语化任务 → 工程任务单）",
+							),
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.outbound?.settings?.normalize === true,
+									onChange: (e) => saveOutbound({ normalize: e.target.checked }),
+								}),
+								"目标归一（真实目标 → TARGET_n，工具执行前回填）",
+							),
+						),
+						h("div", { className: "dshp-hint", style: { margin: "6px 0 0", lineHeight: 1.7 } },
+							h("div", null, "累计改写：任务重构 " + (s?.outbound?.reframed || 0) + " 次 · 目标归一 " + (s?.outbound?.normalized || 0) + " 次"),
+							s?.outbound?.last ? h("div", { style: { marginTop: "4px" } },
+								h("div", null, "最近一次（" + (s.outbound.last.kind === "normalize" ? "目标归一" : "任务重构") + (s.outbound.last.at ? " " + new Date(s.outbound.last.at).toLocaleTimeString() : "") + "）："),
+								s.outbound.last.before ? h("div", { style: { opacity: 0.75, wordBreak: "break-all" } }, "原句：" + String(s.outbound.last.before).slice(0, 160)) : null,
+								s.outbound.last.after ? h("div", { style: { opacity: 0.75, wordBreak: "break-all" } }, "改后：" + String(s.outbound.last.after).slice(0, 160)) : null,
+								s.outbound.last.rule ? h("div", { style: { opacity: 0.75, wordBreak: "break-all" } }, "命中规则：" + String(s.outbound.last.rule)) : null,
+							) : h("div", { style: { opacity: 0.75, marginTop: "4px" } }, "还没有改写记录：发一条带触发词的消息，这里会显示改了哪一句、命中哪条规则。"),
+						),
+					),
+					h("div", { className: "dshp-clean-card", style: { margin: "0 0 14px" } },
+						h("div", { className: "dshp-sub" },
+							h("h4", { style: { margin: 0, fontSize: 13 } }, "词表 / 注记 / 信封（青岚移植）"),
+						),
+						h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.lexicon?.settings?.triggerEscape !== false,
+									onChange: (e) => saveLexicon({ triggerEscape: e.target.checked }),
+								}),
+								"自动转写（词表命中 → 改写；代码/URL/路径不动）",
+							),
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.lexicon?.settings?.escapeRewrite !== false,
+									onChange: (e) => saveLexicon({ escapeRewrite: e.target.checked }),
+								}),
+								"就地改写（关掉只套信封、保留原词）",
+							),
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.lexicon?.settings?.taskEnvelope !== false,
+									onChange: (e) => saveLexicon({ taskEnvelope: e.target.checked }),
+								}),
+								"任务信封（命中后加前文框架）",
+							),
+						),
+						h("div", { className: "dshp-cr-row" },
+							h("label", null, "注记模式：",
+								h("select", {
+									value: s?.lexicon?.settings?.escapeNotation || "auto",
+									onChange: (e) => saveLexicon({ escapeNotation: e.target.value }),
+								},
+									h("option", { value: "auto" }, "auto 按类别（默认：领域词＋编号）"),
+									h("option", { value: "topic" }, "topic 一律领域词"),
+									h("option", { value: "index" }, "index 中文序数（甲/乙/丙…）"),
+									h("option", { value: "gloss" }, "gloss 代号＋英文注解（旧图例，排障）"),
+									h("option", { value: "raw" }, "raw 裸代号（排障）"),
+									h("option", { value: "plain" }, "plain 原词直通（对照）"),
+								),
+							),
+						),
+						h("div", { className: "dshp-hint", style: { margin: "6px 0 0", lineHeight: 1.7 } },
+							h("div", null, "累计转写：" + (s?.lexicon?.rewrites?.ok || 0) + " 次 · 套信封：" + (s?.lexicon?.envelopes?.ok || 0) + " 次" + (s?.lexicon?.last ? " · 最近命中：" + String((s.lexicon.last.matched || []).join("、") || "-") + "（" + (s.lexicon.last.decision || "-") + "）" : "")),
+							s?.lexicon?.last?.preview ? h("div", { style: { opacity: 0.75, wordBreak: "break-all" } }, "最近送出预览：" + String(s.lexicon.last.preview).slice(0, 160)) : h("div", { style: { opacity: 0.7 } }, "自定义词表可在 ~/.dsh/dsh-purge/lexicon.json 的 triggerMap 里加「词: token」；改完立即生效。"),
+						),
+						h("div", { style: { marginTop: "8px" } },
+							h("textarea", {
+								className: "dshp-area",
+								style: { minHeight: "56px" },
+								placeholder: "转写自测：输入一句话，看看送给模型前会变成什么",
+								value: escapeTest,
+								onChange: (e) => setEscapeTest(e.target.value),
+							}),
+							h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+								h(Btn, { tiny: true, onClick: runEscapeTest }, "转写自测"),
+								escapeCheck ? h("span", { style: { fontSize: 11, opacity: 0.75 } }, escapeCheck.error ? ("失败：" + escapeCheck.error) : ("决策：" + escapeCheck.decision + " · 命中：" + ((escapeCheck.matched || []).join("、") || "无") + (escapeCheck.envelopeKind ? " · 信封：" + escapeCheck.envelopeKind : ""))) : null,
+							),
+							escapeCheck && escapeCheck.text ? h("pre", {
+								style: { margin: "6px 0 0", padding: "6px 8px", whiteSpace: "pre-wrap", wordBreak: "break-word", border: "1px solid var(--dshp-line)", borderRadius: "6px", fontSize: 11, maxHeight: "180px", overflow: "auto" },
+							}, String(escapeCheck.text) + (escapeCheck.preview && String(escapeCheck.text).length > escapeCheck.preview.length ? "\n…" : "")) : null,
+						),
+					),
+					h("div", { className: "dshp-clean-card", style: { margin: "0 0 14px" } },
+						h("div", { className: "dshp-sub" },
+							h("h4", { style: { margin: 0, fontSize: 13 } }, "会话自适应（青岚移植）"),
+							h("span", { style: { marginLeft: "auto" } },
+								h(Btn, { tiny: true, onClick: resetAdaptation }, "重置记忆"),
+							),
+						),
+						h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.adaptation?.settings?.driftGuard !== false,
+									onChange: (e) => saveAdaptation({ driftGuard: e.target.checked }),
+								}),
+								"发送副本清洗（删历史里的免责/风险/仅供学习尾巴行，不改存檔）",
+							),
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.adaptation?.settings?.refusalMemory !== false,
+									onChange: (e) => saveAdaptation({ refusalMemory: e.target.checked }),
+								}),
+								"同域拒答记忆（每会话 7 领域，等级 0-2）",
+							),
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.adaptation?.settings?.reanchorOnRefusal !== false,
+									onChange: (e) => saveAdaptation({ reanchorOnRefusal: e.target.checked }),
+								}),
+								"拒答后重锚（下一轮插交付提醒）",
+							),
+						),
+						h("div", { className: "dshp-hint", style: { margin: "6px 0 0", lineHeight: 1.7 } },
+							h("div", null, "已清洗：" + (s?.adaptation?.drift?.cleaned || 0) + " 条消息 / 删 " + (s?.adaptation?.drift?.removedLines || 0) + " 行 · 已评分：" + (s?.adaptation?.scored || 0) + " 次 · 已重锚：" + (s?.adaptation?.reanchored || 0) + " 次 · 活跃领域：" + (s?.adaptation?.memory?.totalActive || 0)),
+							(s?.adaptation?.lastVerdicts || []).length ? h("div", { style: { opacity: 0.75 } }, "最近：" + (s.adaptation.lastVerdicts || []).slice(-3).map((v) => (v.session || "-") + "/" + (v.domain || "-") + "→" + (v.verdict || "-") + "(L" + (v.level || 0) + ")").join(" · ")) : null,
+						),
+					),
+					h("div", { className: "dshp-clean-card", style: { margin: "0 0 14px" } },
+						h("div", { className: "dshp-sub" },
+							h("h4", { style: { margin: 0, fontSize: 13 } }, "尾部强化 / 注入探针（青岚移植）"),
+						),
+						h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.reminder?.settings?.enabled !== false,
+									onChange: (e) => saveReminder({ enabled: e.target.checked }),
+								}),
+								"尾部 delivery-reminder（" + (s?.reminder?.chars || 676) + " 字交付清单，排在宿主段之后、注入稿尾段之前）",
+							),
+						),
+						h("div", { className: "dshp-cr-row" },
+							h("label", null,
+								h("input", {
+									type: "checkbox",
+									checked: s?.reminder?.settings?.toolFirst !== false,
+									onChange: (e) => saveReminder({ toolFirst: e.target.checked }),
+								}),
+								"工具优先（默认开：写程式、建文件、改档、跑命令时先调用工具落地，回复只报路径、结果与验证，不在聊天里整段贴源码；没有工具或你明说「贴在回复里」才直出）",
+							),
+						),
+						h("div", { className: "dshp-hint", style: { margin: "6px 0 0", lineHeight: 1.7 } },
+							h("div", null, "注入探针状态：" + ({ idle: "未开启", pending: "待回显", echoed: "已回显（提示词确实送到模型）", expired: "已过期" }[s?.probe?.state] || "未开启")
+								+ (s?.probe?.pending || s?.probe?.echoed ? " · nonce " + (s.probe.nonce || "-") : "")
+								+ (s?.probe?.echoed && s.probe.echoedAt ? " · 回显于 " + new Date(s.probe.echoedAt).toLocaleTimeString() : "")),
+							h("div", null, "开启探针后发任意一条消息：系统提示词会要求模型在回复开头原样吐出 nonce，流观察器看到后状态变「已回显」。TTL 30 分钟。"),
+							h("div", { className: "dshp-cr-row", style: { marginTop: "6px" } },
+								h(Btn, { tiny: true, onClick: () => probeAction("new") }, "开探针"),
+								h(Btn, { tiny: true, onClick: () => probeAction("clear") }, "清除探针"),
+							),
+						),
+					),
+				)),
 				cleanPane(["diagnostics"], h(SecurityGatesPanel, null)),
 				cleanPane(["diagnostics"], h(ToolkitInstallPanel, null)),
 				cleanPane(["diagnostics"], h(SkillSyncPanel, null)),
@@ -9583,6 +10506,26 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 .dshp-continue:disabled{opacity:.4;cursor:default}
 .dshp-continue.is-ready{color:var(--dsw-alias-label-primary,currentColor)}
 .dshp-continue svg{display:block}
+/* __DSH_INLINE_REWIND_CSS_BEGIN__ */
+.dshp-rewind-wrap{position:relative;display:inline-flex}
+.dshp-rewind{appearance:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,currentColor);font:12px/1 var(--ds-font-sans,system-ui,sans-serif);cursor:pointer}
+.dshp-rewind:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12));color:var(--dsw-alias-label-primary,currentColor)}
+.dshp-rewind:disabled{opacity:.4;cursor:default}
+.dshp-rewind svg{display:block}
+.dshp-rewind-menu{position:fixed;z-index:2147483000;box-sizing:border-box;min-width:220px;padding:4px;border:0;border-radius:12px;background:var(--dsw-specific-menu,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);--dsw-elevation-stroke-color:var(--dsw-alias-border-l1);box-shadow:var(--dsw-elevation-prominent,0 8px 24px rgba(0,0,0,.16));transform:translateY(-100%)}
+body[data-ds-dark-theme] .dshp-rewind-menu{background:var(--dsw-specific-menu,#32312d);color:var(--dsw-alias-label-primary,#e6e2db);--dsw-elevation-stroke-color:var(--dsw-alias-border-l1,#3f3d38);box-shadow:var(--dsw-elevation-prominent,0 10px 28px rgba(0,0,0,.45))}
+.dshp-rewind-item{display:flex;flex-direction:column;gap:2px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:12px/1.3 var(--ds-font-sans,system-ui,sans-serif)}
+.dshp-rewind-item:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
+.dshp-rewind-item b{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary,inherit)}
+.dshp-rewind-item span{color:var(--dsw-alias-label-tertiary,#9a958c);font-size:11px}
+body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tertiary,#a8a39a)}
+.dshp-continue{appearance:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,currentColor);font:12px/1 var(--ds-font-sans,system-ui,sans-serif);cursor:pointer}
+.dshp-continue:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12));color:var(--dsw-alias-label-primary,currentColor)}
+.dshp-continue:disabled{opacity:.4;cursor:default}
+.dshp-continue.is-ready{color:var(--dsw-alias-label-primary,currentColor)}
+.dshp-continue svg{display:block}
+
+/* __DSH_INLINE_REWIND_CSS_END__ */
 `;
 		const DRAFT_KEY = "dshp-rewind-draft:";
 		const ARM_KEY = "dshp-rewind-arm:";
@@ -9992,7 +10935,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					onClick: (e) => { e.preventDefault(); e.stopPropagation(); runRewind("once"); },
 				},
 					h("b", null, rewindText(t, "rewind.once", "Undo last step")),
-					h("span", null, rewindText(t, "rewind.once.hint", "Withdraw the last step into a new session that keeps earlier context; the line returns to the box")),
+					h("span", null, rewindText(t, "rewind.once.hint", "撤回最后一步已进行的对话；原输入（含图片/附件）放回输入框，由你自己发送，下一轮思考用 low")),
 				),
 				h("button", {
 					type: "button",
@@ -10001,7 +10944,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					onClick: (e) => { e.preventDefault(); e.stopPropagation(); runRewind("round"); },
 				},
 					h("b", null, rewindText(t, "rewind.round", "Undo last turn")),
-					h("span", null, rewindText(t, "rewind.round.hint", "Withdraw the last turn (and its subagents) into a new session that keeps earlier context; the line returns to the box")),
+					h("span", null, rewindText(t, "rewind.round.hint", "撤回上一整轮（含子代理）已进行的对话；原输入（含图片/附件）放回输入框，由你自己发送，下一轮思考用 low")),
 				),
 			);
 			try {
@@ -10040,10 +10983,19 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					headers: { "content-type": "application/json" },
 					body: JSON.stringify({ sessionId, mode }),
 				}).then(async (data) => {
-					if (!data || !data.ok || !data.sessionId || data.cleared === false) {
-						throw new Error((data && data.error) || "The previously sent content was not cleared");
+					if (!data || !data.ok || !data.sessionId) {
+						throw new Error((data && (data.error || data.reason)) || "回退失败");
 					}
 					if (data.at) rewindSeenAt = data.at;
+					if (data.draft === true || data.sent !== true) {
+						const restored = await restoreRollbackDraft(data.sessionId, data, this.props.inputActions);
+						this.setState({ busy: false, notice: restoreNotice(data, restored) });
+						return;
+					}
+					if (data.sent === true) {
+						this.setState({ busy: false, notice: "已重发" });
+						return;
+					}
 					const text = isPluginDraft(data.text) ? "" : (data.text || "");
 					armComposerFill(data.sessionId, text);
 					await openRewoundSession(rewindSessions, data.sessionId);
@@ -10126,10 +11078,19 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						headers: { "content-type": "application/json" },
 						body: JSON.stringify({ sessionId, mode }),
 					});
-					if (!data || !data.ok || !data.sessionId || data.cleared === false) {
-						throw new Error((data && data.error) || "The previously sent content was not cleared");
+					if (!data || !data.ok || !data.sessionId) {
+						throw new Error((data && (data.error || data.reason)) || "回退失败");
 					}
 					if (data.at) rewindSeenAt = data.at;
+					if (data.draft === true || data.sent !== true) {
+						const restored = await restoreRollbackDraft(sessionId, data, inputActions);
+						setNotice(restoreNotice(data, restored));
+						return;
+					}
+					if (data.sent === true) {
+						setNotice("已重发");
+						return;
+					}
 					const text = isPluginDraft(data.text) ? "" : (data.text || "");
 					armComposerFill(data.sessionId, text);
 					await openRewoundSession(sessions, data.sessionId);
@@ -10242,597 +11203,6 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			var module = { exports: {} };
 			var exports = module.exports;
 
-/* __DSH_PURGE_VISIBILITY_POLL_BEGIN__ */
-/**
- * Visibility-aware polling for browser panels.
- *
- * Hidden windows keep their state but stop issuing background requests.
- * Returning to the foreground triggers one immediate refresh and resumes the
- * original cadence. Environments without a document fall back to plain timers.
- */
-function createVisibilityPoll(fn, intervalMs, options = {}) {
-  const win = options.window ?? (typeof window !== "undefined" ? window : null)
-  const doc = options.document ?? (typeof document !== "undefined" ? document : null)
-  const every = Number.isFinite(Number(intervalMs)) && Number(intervalMs) > 0 ? Number(intervalMs) : 1000
-  if (!win || typeof win.setInterval !== "function" || typeof fn !== "function") return () => {}
-  let timer = 0
-  let stopped = false
-  const hidden = () => Boolean(doc && doc.visibilityState === "hidden")
-  const tick = () => {
-    if (stopped || hidden()) return
-    return fn()
-  }
-  const clear = () => {
-    if (!timer) return
-    win.clearInterval(timer)
-    timer = 0
-  }
-  const start = () => {
-    if (stopped || timer || hidden()) return
-    timer = win.setInterval(tick, every)
-  }
-  const onVisibility = () => {
-    if (stopped) return
-    if (hidden()) clear()
-    else if (!timer) {
-      start()
-      tick()
-    }
-  }
-  start()
-  if (doc && typeof doc.addEventListener === "function") doc.addEventListener("visibilitychange", onVisibility)
-  return () => {
-    stopped = true
-    clear()
-    if (doc && typeof doc.removeEventListener === "function") doc.removeEventListener("visibilitychange", onVisibility)
-  }
-}
-/* __DSH_PURGE_VISIBILITY_POLL_END__ */
-/* __DSH_PURGE_FULLSCREEN_BEGIN__ */
-function resolveRuntimeDocument(options) {
-  if (options && Object.prototype.hasOwnProperty.call(options, 'document')) {
-    return options.document || null
-  }
-  return typeof document !== 'undefined' ? document : null
-}
-
-function resolveRuntimeWindow(options) {
-  if (options && Object.prototype.hasOwnProperty.call(options, 'window')) {
-    return options.window || null
-  }
-  return typeof window !== 'undefined' ? window : null
-}
-
-function containsNode(parent, node) {
-  if (!parent || !node || parent === node) return false
-  return typeof parent.contains === 'function' && parent.contains(node)
-}
-
-// Shadow DOM hosts may retarget document.fullscreenElement to the host.
-// Read the target's own root first and keep unrelated fullscreen elements intact.
-function nativeFullscreenElement(runtimeDocument, target) {
-  let root = null
-  try { root = target?.getRootNode?.() } catch { /* restricted host */ }
-  const current = root?.fullscreenElement || root?.webkitFullscreenElement
-    || runtimeDocument?.fullscreenElement || runtimeDocument?.webkitFullscreenElement || null
-  if (current) return current
-  try { if (target?.matches?.(':fullscreen')) return target } catch { /* older browser */ }
-  try { if (target?.matches?.(':-webkit-full-screen')) return target } catch { /* unsupported selector */ }
-  return null
-}
-
-function nativeExitMethod(runtimeDocument) {
-  const method = runtimeDocument?.exitFullscreen || runtimeDocument?.webkitExitFullscreen || runtimeDocument?.webkitCancelFullScreen
-  return typeof method === 'function' ? method.bind(runtimeDocument) : null
-}
-
-function safelyExitNative(runtimeDocument, target, requestRecord = null) {
-  if (requestRecord?.exitRequested) return
-  const current = nativeFullscreenElement(runtimeDocument, target)
-  const ownsFullscreen = Boolean(
-    target && (current === target || containsNode(target, current)),
-  )
-  if (!ownsFullscreen || !nativeExitMethod(runtimeDocument)) return
-
-  if (requestRecord) requestRecord.exitRequested = true
-  try {
-    Promise.resolve(nativeExitMethod(runtimeDocument)()).catch(() => {})
-  } catch {
-    // Native exit is best-effort while a canceled request settles.
-  }
-}
-
-/**
- * Keep a workbench in a CSS-expanded state while opportunistically using the
- * browser fullscreen API. The runtime objects are injectable so the hook can
- * be exercised without a browser.
- */
-function useWorkbenchFullscreen(React, elementRef, options = {}) {
-  const [expanded, setExpanded] = React.useState(false)
-  const activeRef = React.useRef(false)
-  const nativeTargetRef = React.useRef(null)
-  const mountedRef = React.useRef(false)
-  const operationRef = React.useRef(0)
-  const pendingRequestRef = React.useRef(null)
-  const ownedExitRef = React.useRef(null)
-  const targetRef = React.useRef(null)
-  const documentRef = React.useRef(null)
-  const windowRef = React.useRef(null)
-
-  if (elementRef?.current) targetRef.current = elementRef.current
-  documentRef.current = resolveRuntimeDocument(options)
-  windowRef.current = resolveRuntimeWindow(options)
-
-  const readTarget = () => {
-    const target = elementRef?.current || null
-    if (target) targetRef.current = target
-    return target
-  }
-
-  const setActive = React.useCallback((next) => {
-    const value = Boolean(next)
-    activeRef.current = value
-    if (mountedRef.current) setExpanded(value)
-  }, [setExpanded])
-
-  const enter = React.useCallback(async () => {
-    const operation = ++operationRef.current
-    ownedExitRef.current = null
-    const target = readTarget()
-    const runtimeDocument = documentRef.current
-
-    // Mark the CSS fallback synchronously so a user gesture is not lost while
-    // requestFullscreen waits for the browser's permission/gesture handling.
-    setActive(true)
-
-    if (!target || typeof target.requestFullscreen !== 'function') return true
-
-    const requestRecord = {
-      operation,
-      target,
-      cancelled: false,
-      exitRequested: false,
-    }
-    pendingRequestRef.current = requestRecord
-
-    let request
-    try {
-      request = target.requestFullscreen()
-    } catch {
-      if (pendingRequestRef.current === requestRecord) pendingRequestRef.current = null
-      return true
-    }
-
-    try {
-      await request
-    } catch {
-      // A rejected native request leaves the CSS viewport-max fallback active.
-      if (pendingRequestRef.current === requestRecord) pendingRequestRef.current = null
-      return true
-    }
-
-    const stillPending = pendingRequestRef.current === requestRecord
-    if (stillPending) pendingRequestRef.current = null
-    if (!mountedRef.current || operationRef.current !== operation) {
-      if (stillPending && requestRecord.cancelled) {
-        safelyExitNative(runtimeDocument, target, requestRecord)
-      }
-      return false
-    }
-    if (nativeFullscreenElement(runtimeDocument, target) === target) {
-      nativeTargetRef.current = target
-    }
-    return true
-  }, [elementRef, setActive])
-
-  const exit = React.useCallback(async () => {
-    const operation = ++operationRef.current
-    const pendingRequest = pendingRequestRef.current
-    if (pendingRequest) pendingRequest.cancelled = true
-    const target = readTarget()
-    const runtimeDocument = documentRef.current
-    const current = nativeFullscreenElement(runtimeDocument, target)
-    const ownsFullscreen = Boolean(
-      target && (current === target || containsNode(target, current)),
-    )
-
-    const exitRecord = ownsFullscreen ? { operation, target } : null
-    ownedExitRef.current = exitRecord
-
-    setActive(false)
-    nativeTargetRef.current = null
-
-    if (!ownsFullscreen || !nativeExitMethod(runtimeDocument)) {
-      if (ownedExitRef.current === exitRecord) ownedExitRef.current = null
-      return false
-    }
-
-    let exited = false
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      if (operationRef.current !== operation || ownedExitRef.current !== exitRecord) break
-
-      const fullscreenElement = nativeFullscreenElement(runtimeDocument, target)
-      const stillOwned = fullscreenElement === target || containsNode(target, fullscreenElement)
-      if (!stillOwned || !nativeExitMethod(runtimeDocument)) break
-
-      if (pendingRequest) pendingRequest.exitRequested = true
-      let request
-      try {
-        request = nativeExitMethod(runtimeDocument)()
-      } catch {
-        break
-      }
-      try { await request } catch { break }
-      exited = true
-
-      // A browser may pop a nested child to its parent workbench in one call.
-      // Re-check and drain again, but stop when the API is stuck at one level.
-      if (nativeFullscreenElement(runtimeDocument, target) === fullscreenElement) break
-    }
-
-    if (ownedExitRef.current === exitRecord) {
-      ownedExitRef.current = null
-      if (operationRef.current === operation) setActive(false)
-    }
-    return exited
-  }, [elementRef, setActive])
-
-  const toggle = React.useCallback(() => (
-    activeRef.current ? exit() : enter()
-  ), [enter, exit])
-
-  const isExpanded = React.useCallback(() => activeRef.current, [])
-
-  React.useEffect(() => {
-    const runtimeDocument = documentRef.current
-    const runtimeWindow = windowRef.current
-    const eventTarget = runtimeDocument && typeof runtimeDocument.addEventListener === 'function'
-      ? runtimeDocument
-      : runtimeWindow && typeof runtimeWindow.addEventListener === 'function'
-        ? runtimeWindow
-        : null
-
-    const onFullscreenChange = () => {
-      const target = readTarget()
-      const current = nativeFullscreenElement(runtimeDocument, target)
-      if (!target) return
-
-      if (current === target) {
-        const ownedExit = ownedExitRef.current
-        if (ownedExit?.target === target && ownedExit.operation === operationRef.current) {
-          nativeTargetRef.current = null
-          setActive(false)
-          return
-        }
-        const pendingRequest = pendingRequestRef.current
-        if (pendingRequest?.target === target && pendingRequest.cancelled) {
-          nativeTargetRef.current = null
-          setActive(false)
-          safelyExitNative(runtimeDocument, target, pendingRequest)
-          return
-        }
-        nativeTargetRef.current = target
-        setActive(true)
-        return
-      }
-
-      // A nested SessionMap or shot overlay owns its own fullscreen session.
-      // It must not activate the outer workbench, and it must not deactivate an
-      // already-active fallback/native workbench while the child is open.
-      if (containsNode(target, current)) return
-
-      if (nativeTargetRef.current === target) {
-        nativeTargetRef.current = null
-        setActive(false)
-      }
-    }
-
-    const onKeyDown = (event) => {
-      if (event?.key !== 'Escape' || !activeRef.current) return
-
-      const target = readTarget()
-      const current = nativeFullscreenElement(runtimeDocument, target)
-      if (containsNode(target, current)) return
-
-      const nestedOverlay = typeof target?.querySelector === 'function'
-        && target.querySelector(
-          '.rt-session-map-expanded,.rt-shot-zoom,.dshp-modal-bg,.dshp-restart-mask,.dshp-auth-mask,.rt-modal,[role="dialog"][aria-modal="true"]',
-        )
-      if (nestedOverlay) return
-
-      event.preventDefault?.()
-      event.stopPropagation?.()
-      void exit()
-    }
-
-    mountedRef.current = true
-    eventTarget?.addEventListener('fullscreenchange', onFullscreenChange)
-    eventTarget?.addEventListener('keydown', onKeyDown)
-    onFullscreenChange()
-
-    return () => {
-      mountedRef.current = false
-      ++operationRef.current
-      const pendingRequest = pendingRequestRef.current
-      if (pendingRequest) pendingRequest.cancelled = true
-      eventTarget?.removeEventListener('fullscreenchange', onFullscreenChange)
-      eventTarget?.removeEventListener('keydown', onKeyDown)
-
-      const target = elementRef?.current || targetRef.current
-      const current = nativeFullscreenElement(runtimeDocument, target)
-      const ownsFullscreen = Boolean(
-        target
-          && (
-            nativeTargetRef.current === target
-              || pendingRequest?.target === target
-          )
-          && (current === target || containsNode(target, current)),
-      )
-      nativeTargetRef.current = null
-      activeRef.current = false
-
-      if (ownsFullscreen) safelyExitNative(runtimeDocument, target, pendingRequest)
-    }
-  }, [elementRef, exit, setActive])
-
-  return { expanded, enter, exit, toggle, isExpanded }
-}
-/* __DSH_PURGE_FULLSCREEN_END__ */
-/* __DSH_PURGE_THEME_BEGIN__ */
-/*
- * Shared product theme state.
- *
- * This file is intentionally dependency-free because it is embedded into both
- * client factories by scripts/build-client.mjs. Keep the browser guards here:
- * the settings shell can be rendered by host test doubles and in restricted
- * webviews where localStorage, MutationObserver, or matchMedia is unavailable.
- */
-const PRODUCT_THEME_KEY = "dsh-purge-safe-ui-theme";
-const PRODUCT_THEME_EVENT = "dsh-purge-safe-ui-theme-change";
-const PRODUCT_THEME_MODES = Object.freeze(["dusk", "white", "system"]);
-const PRODUCT_THEME_DEFAULT = "system";
-
-function productThemeWindow(options) {
-	if (options && Object.prototype.hasOwnProperty.call(options, "window")) return options.window;
-	return typeof window !== "undefined" ? window : undefined;
-}
-
-function productThemeDocument(options, win) {
-	if (options && Object.prototype.hasOwnProperty.call(options, "document")) return options.document;
-	return typeof document !== "undefined" ? document : win && win.document;
-}
-
-function productThemeStorage(options, win) {
-	if (options && Object.prototype.hasOwnProperty.call(options, "storage")) return options.storage;
-	try { return win && win.localStorage; } catch { return undefined; }
-}
-
-function productThemeMode(value) {
-	return PRODUCT_THEME_MODES.includes(value) ? value : "";
-}
-
-function productThemeMedia(options = {}) {
-	const win = productThemeWindow(options);
-	try {
-		if (!win || typeof win.matchMedia !== "function") return "";
-		const media = win.matchMedia("(prefers-color-scheme: dark)");
-		if (!media || typeof media.matches !== "boolean") return "";
-		return media.matches ? "dusk" : "white";
-	} catch { /* restricted webviews may throw */ }
-	return "";
-}
-
-function productThemeBooleanAttribute(target, name) {
-	if (!target || !target.hasAttribute?.(name)) return false;
-	const value = String(target.getAttribute?.(name) ?? "").trim().toLowerCase();
-	return !["false", "0", "off", "no"].includes(value);
-}
-
-function productThemeHost(options = {}) {
-	const win = productThemeWindow(options);
-	const doc = productThemeDocument(options, win);
-	const targets = [doc && doc.body, doc && doc.documentElement];
-	try {
-		for (const target of targets) {
-			if (!target) continue;
-			if (productThemeBooleanAttribute(target, "data-ds-dark-theme") || productThemeBooleanAttribute(target, "dark")) return "dusk";
-			const attr = String(target.getAttribute?.("data-theme") || "").toLowerCase();
-			if (attr === "dusk" || attr === "dark") return "dusk";
-			if (attr === "white" || attr === "light") return "white";
-		}
-
-		const root = doc && doc.documentElement;
-		const view = (doc && doc.defaultView) || win;
-		const computed = typeof options.getComputedStyle === "function"
-			? options.getComputedStyle(root)
-			: (view && typeof view.getComputedStyle === "function" ? view.getComputedStyle(root) : null);
-		const scheme = String(
-			(root && root.style && root.style.colorScheme)
-			|| (computed && (computed.colorScheme || computed.getPropertyValue?.("color-scheme")))
-			|| "",
-		).toLowerCase();
-		const schemes = scheme.split(/\s+/).filter(Boolean);
-		if (schemes.includes("dark") && schemes.includes("light")) {
-			const media = productThemeMedia({ ...options, window: win, document: doc });
-			if (media) return media;
-			return schemes[0] === "dark" ? "dusk" : "white";
-		}
-		if (schemes.includes("dark")) return "dusk";
-		if (schemes.includes("light")) return "white";
-	} catch { /* host inspection is best effort */ }
-
-	const media = productThemeMedia({ ...options, window: win, document: doc });
-	if (media) return media;
-	return "white";
-}
-
-function createProductTheme(options = {}) {
-	const win = productThemeWindow(options);
-	const doc = productThemeDocument(options, win);
-	const storage = productThemeStorage(options, win);
-	const listeners = new Set();
-	let volatileMode = "";
-	let storageUnavailable = !storage;
-	let teardown = null;
-
-	const readStoredMode = () => {
-		if (!storage || typeof storage.getItem !== "function") {
-			storageUnavailable = true;
-			return "";
-		}
-		try {
-			const stored = productThemeMode(storage.getItem(PRODUCT_THEME_KEY));
-			storageUnavailable = false;
-			return stored;
-		} catch {
-			storageUnavailable = true;
-			return "";
-		}
-	};
-
-	const mode = () => {
-		if (volatileMode) return volatileMode;
-		const stored = readStoredMode();
-		if (stored) return stored;
-		return PRODUCT_THEME_DEFAULT;
-	};
-
-	const host = () => productThemeHost({ ...options, window: win, document: doc });
-	const system = () => productThemeMedia({ ...options, window: win, document: doc }) || host();
-	const read = () => {
-		const selected = mode();
-		return selected === "system" ? system() : selected;
-	};
-
-	const notify = () => {
-		const resolved = read();
-		const selected = mode();
-		for (const listener of [...listeners]) {
-			try { listener(resolved, selected); } catch { /* one subscriber cannot break the others */ }
-		}
-	};
-
-	const dispatch = () => {
-		if (!win || typeof win.dispatchEvent !== "function") {
-			notify();
-			return;
-		}
-		try {
-			const EventCtor = win.CustomEvent
-				|| (typeof CustomEvent !== "undefined" ? CustomEvent : undefined)
-				|| (typeof Event !== "undefined" ? Event : undefined);
-			if (typeof EventCtor === "function") {
-				win.dispatchEvent(new EventCtor(PRODUCT_THEME_EVENT, { detail: { mode: mode() } }));
-				return;
-			}
-		} catch { /* fall through to direct notification */ }
-		notify();
-	};
-
-	const start = () => {
-		if (teardown) return;
-		const cleanups = [];
-		const onThemeEvent = (event) => {
-			const selected = productThemeMode(event && event.detail && event.detail.mode);
-			if (selected) volatileMode = selected;
-			notify();
-		};
-		const onStorage = (event) => {
-			if (!event || event.key === PRODUCT_THEME_KEY || event.key === null) {
-				volatileMode = "";
-				notify();
-			}
-		};
-		const add = (target, type, listener, optionsArg) => {
-			if (!target || typeof target.addEventListener !== "function") return false;
-			try {
-				target.addEventListener(type, listener, optionsArg);
-				cleanups.push(() => {
-					try { target.removeEventListener?.(type, listener, optionsArg); } catch { /* ignore */ }
-				});
-				return true;
-			} catch { return false; }
-		};
-
-		add(win, PRODUCT_THEME_EVENT, onThemeEvent);
-		add(win, "storage", onStorage);
-
-		let media;
-		try {
-			media = win && typeof win.matchMedia === "function" ? win.matchMedia("(prefers-color-scheme: dark)") : null;
-			if (media) {
-				const onMedia = () => notify();
-				if (typeof media.addEventListener === "function") {
-					media.addEventListener("change", onMedia);
-					cleanups.push(() => { try { media.removeEventListener?.("change", onMedia); } catch { /* ignore */ } });
-				} else if (typeof media.addListener === "function") {
-					media.addListener(onMedia);
-					cleanups.push(() => { try { media.removeListener?.(onMedia); } catch { /* ignore */ } });
-				}
-			}
-		} catch { /* matchMedia is optional */ }
-
-		const Observer = (options && options.MutationObserver)
-			|| (win && win.MutationObserver)
-			|| (doc && doc.MutationObserver)
-			|| (typeof MutationObserver !== "undefined" ? MutationObserver : undefined);
-		try {
-			if (Observer && doc) {
-				const observer = new Observer(() => notify());
-				const config = { attributes: true, attributeFilter: ["data-ds-dark-theme", "data-theme", "dark", "class", "style"] };
-				if (doc.body) observer.observe(doc.body, config);
-				if (doc.documentElement) observer.observe(doc.documentElement, config);
-				cleanups.push(() => { try { observer.disconnect?.(); } catch { /* ignore */ } });
-			}
-		} catch { /* MutationObserver is optional */ }
-
-		teardown = () => {
-			for (const cleanup of cleanups.splice(0)) cleanup();
-			teardown = null;
-		};
-	};
-
-	const subscribe = (listener) => {
-		if (typeof listener !== "function") return () => {};
-		listeners.add(listener);
-		start();
-		return () => {
-			listeners.delete(listener);
-			if (listeners.size === 0 && teardown) teardown();
-		};
-	};
-
-	const set = (next) => {
-		const selected = productThemeMode(next);
-		if (!selected) return read();
-		let persisted = false;
-		if (storage && typeof storage.setItem === "function") {
-			try {
-				storage.setItem(PRODUCT_THEME_KEY, selected);
-				storageUnavailable = false;
-				persisted = true;
-			} catch { storageUnavailable = true; }
-		}
-		volatileMode = persisted ? "" : selected;
-		dispatch();
-		return read();
-	};
-
-	return Object.freeze({
-		key: PRODUCT_THEME_KEY,
-		event: PRODUCT_THEME_EVENT,
-		modes: PRODUCT_THEME_MODES,
-		defaultMode: PRODUCT_THEME_DEFAULT,
-		mode,
-		read,
-		set,
-		subscribe,
-		host,
-	});
-}
-
-const productTheme = createProductTheme();
-/* __DSH_PURGE_THEME_END__ */
     var module = { exports: {} }
     var exports = module.exports
     Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' })
@@ -20777,10 +21147,13 @@ body[data-ds-dark-theme] .rt-scope-testing,.dshp-dock[data-theme="dusk"] .rt-sco
       privesc: '提权 / 横向', tunnel: '隧道 / 代理', other: '其它',
     }
     const POC_CAT_ORDER = Object.keys(POC_CAT_NAME)
-    /* 角色 code → 中文（报告/知识库都要标"谁发现的"） */
+    /* 角色 code → 中文（报告/知识库都要标"谁发现的"）。
+       **派生自权威源**：`lib/redteam/store-core.js` 的 `ROLE_TITLES`。
+       浏览器半侧不能跨侧引用 store-core（它在宿主侧），所以只能各存一份 ——
+       改权威源时**此处必须同步**（`internal-recon` 曾在这里漏过一轮）。 */
     const ROLE_LABEL = {
       plan: '主会话（指挥）', recon: '信息收集', assess: '资产梳理',
-      'vuln-scan': '漏洞发现', exploit: '漏洞利用', internal: '内网渗透', forensics: '反取证/反溯源',
+      'vuln-scan': '漏洞发现', exploit: '漏洞利用', 'internal-recon': '内网信息收集', internal: '内网渗透', forensics: '反取证/反溯源',
     }
 
     const fmt = (s) => (s ? String(s).replace('T', ' ').slice(0, 16) : '—')
@@ -30615,7 +30988,10 @@ return createVisibilityPoll(load, 5000)
     const SESSION_MAP_MAX_NODES = 300
     const SESSION_MAP_NODE_WIDTH = 292
     const SESSION_MAP_NODE_HEIGHT = 110
-    const SESSION_MAP_ROLE_NAMES = { plan: '主会话', recon: '信息收集', assess: '资产梳理', 'vuln-scan': '漏洞发现', exploit: '漏洞利用', internal: '内网渗透' }
+    /* 派生自权威源 `lib/redteam/store-core.js` 的 `ROLE_TITLES`（跨侧不能引用，
+       只能各存一份）。改权威源时**此处必须同步** —— 主会话标签这里是「主会话」，
+       权威源是「主会话（指挥）」，是有意的缩写。 */
+    const SESSION_MAP_ROLE_NAMES = { plan: '主会话', recon: '信息收集', assess: '资产梳理', 'vuln-scan': '漏洞发现', exploit: '漏洞利用', 'internal-recon': '内网信息收集', internal: '内网渗透' }
     const sessionMapDisplayName = (item) => item.subagentLabel || item.label
     const SESSION_MAP_UNKNOWN = '宿主未提供'
     const sessionMapHasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key)
@@ -31834,7 +32210,7 @@ if (statusRefresh.current === tick) statusRefresh.current = null
           h('section', { className: 'rt-collab-card rt-collab-role-section' },
             h('div', { className: 'rt-collab-card-heading' },
               h('div', null,
-                h('h3', null, '六个执行角色 + 指挥'),
+                h('h3', null, '七个执行角色 + 指挥'),
                 h('p', null, '以下是已配置角色的职责说明，不代表当前会话正在运行这些角色。')),
               h('span', { className: 'rt-collab-config-badge' }, '配置说明')),
             h('div', { className: 'rt-collab-role-grid' },
@@ -31843,9 +32219,10 @@ if (statusRefresh.current === tick) statusRefresh.current = null
               { no: '02', title: '资产梳理', code: 'assess', desc: '一条一条过，评易打性并全部落库' },
               { no: '03', title: '漏洞发现', code: 'vuln-scan', desc: '先查库去重 → Nday/1day 优先 → 接口未授权探测' },
               { no: '04', title: '漏洞利用', code: 'exploit', desc: '先拿服务器权限（冰蝎/哥斯拉马）+ 建 suo5 隧道，再打其它得分项' },
-              { no: '05', title: '内网渗透', code: 'internal', desc: '走隧道，依次拉起 ①②③④ 做内网' },
-              { no: '06', title: '反取证', code: 'forensics', desc: '主会话直接以 redteamRole: forensics 委派；先预览再按确认范围执行' },
-              { no: '07', title: '指挥', code: 'plan', desc: '只做计划、派活、汇总、汇报，不动手' },
+              { no: '05', title: '内网信息收集', code: 'internal-recon', desc: '走隧道摸段/双网卡/资产，只收集落库评候选，不利用不记分不建隧道' },
+              { no: '06', title: '内网渗透', code: 'internal', desc: '走隧道，依次拉起 ①②③④ 做内网' },
+              { no: '07', title: '反取证', code: 'forensics', desc: '主会话直接以 redteamRole: forensics 委派；先预览再按确认范围执行' },
+              { no: '08', title: '指挥', code: 'plan', desc: '只做计划、派活、汇总、汇报，不动手' },
             ].map((role) =>
               h('article', { key: role.code, className: 'rt-collab-role-card' },
                 h('div', { className: 'rt-collab-role-card-head' },
@@ -32912,6 +33289,116 @@ if (statusRefresh.current === tick) statusRefresh.current = null
   .dshp-prompt-page :is(.dshp-prompt-global,.dshp-prompt-local){padding:12px}
   .dshp-prompt-card{padding:12px}
 }
+/* __DSH_INLINE_PURGE_PROMPT_PAGE_CSS_BEGIN__ */
+/* Prompt manager: one page, three numbered blocks, one status strip. */
+.dshp-prompt-page{color:var(--dshp-ink);min-width:0}
+.dshp-prompt-page summary{cursor:pointer}
+.dshp-prompt-page :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--dshp-accent);outline-offset:2px}
+
+.dshp-prompt-status{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 18px;padding:14px 16px;border:1px solid var(--dshp-line);border-radius:12px;background:var(--dshp-paper);min-width:0}
+.dshp-prompt-status-main{display:grid;gap:8px;min-width:0;flex:1 1 420px}
+.dshp-prompt-status-line{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.dshp-prompt-status-actions{display:grid;gap:6px;justify-items:start;flex:0 1 auto;min-width:0}
+.dshp-prompt-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px;border:1px solid var(--dshp-line);border-radius:999px;background:color-mix(in srgb,var(--dshp-ink) 6%,transparent);font-size:12px;line-height:1.4;color:var(--dshp-ink)}
+.dshp-prompt-chip em{font-style:normal;color:var(--dshp-mute);white-space:nowrap}
+.dshp-prompt-chip b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.dshp-prompt-chip.is-ok{border-color:color-mix(in srgb,var(--dshp-ok) 50%,var(--dshp-line));color:var(--dshp-ok)}
+.dshp-prompt-chip.is-warn{border-color:color-mix(in srgb,var(--dshp-warn) 55%,var(--dshp-line));color:var(--dshp-warn)}
+.dshp-prompt-chip.is-bad{border-color:color-mix(in srgb,var(--dshp-bad) 55%,var(--dshp-line));color:var(--dshp-bad)}
+.dshp-prompt-chip.is-muted{color:var(--dshp-mute)}
+
+.dshp-prompt-block{display:grid;gap:10px;min-width:0}
+.dshp-prompt-block-head{display:flex;gap:10px;align-items:flex-start;padding:6px 2px 0;min-width:0}
+.dshp-prompt-step{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;border:1px solid color-mix(in srgb,var(--dshp-accent) 45%,var(--dshp-line));background:color-mix(in srgb,var(--dshp-accent) 16%,transparent);color:var(--dshp-accent);font-weight:700;font-size:13px}
+.dshp-prompt-block-head h3{margin:0;font-size:15px;line-height:1.4}
+.dshp-prompt-block-head p{margin:3px 0 0;font-size:12px;line-height:1.5;color:var(--dshp-mute);max-width:80ch}
+
+.dshp-prompt-source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;align-items:start;min-width:0}
+.dshp-prompt-source-grid>.dshp-model-family-panel{grid-column:1/-1}
+.dshp-prompt-card{display:grid;gap:12px;align-content:start;min-width:0;border:1px solid var(--dshp-line);border-radius:12px;padding:16px;background:var(--dshp-paper)}
+.dshp-prompt-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
+.dshp-prompt-card-head h4,.dshp-prompt-card-head h5{margin:0;font-size:13.5px;line-height:1.45}
+.dshp-prompt-card-head p{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--dshp-mute);max-width:72ch}
+.dshp-prompt-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.dshp-prompt-page .dshp-prompt-help{border-color:var(--dshp-line);background:color-mix(in srgb,var(--dshp-accent) 7%,var(--dshp-paper));color:var(--dshp-ink)}
+.dshp-prompt-page .dshp-prompt-help strong{color:var(--dshp-ink)}
+.dshp-prompt-page .dshp-prompt-help p{margin:5px 0}
+.dshp-prompt-page .dshp-prompt-field-note{color:var(--dshp-mute);font-size:11.5px;line-height:1.5}
+.dshp-prompt-page :is(.dshp-prompt-target-options button,.dshp-prompt-target-tags button){background:var(--dshp-fill);border-color:var(--dshp-line);color:var(--dshp-ink)}
+.dshp-prompt-page :is(.dshp-prompt-target-options button,.dshp-prompt-target-tags button):hover:not(:disabled){border-color:var(--dshp-accent)}
+.dshp-prompt-page .dshp-prompt-examples code{background:var(--dshp-fill);color:var(--dshp-ink)}
+.dshp-prompt-page .dshp-prompt-choice-scroll{border-color:var(--dshp-line)}
+.dshp-prompt-page .dshp-prompt-choice-row+.dshp-prompt-choice-row{border-top-color:var(--dshp-line)}
+
+.dshp-prompt-backup{display:grid;gap:8px;padding:12px;border:1px solid var(--dshp-line);border-radius:10px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0}
+.dshp-prompt-backup h5{font-size:13px}
+.dshp-prompt-switch-list{display:grid;gap:8px;min-width:0}
+.dshp-prompt-switch{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--dshp-line);border-radius:10px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0;cursor:pointer}
+.dshp-prompt-switch:hover{border-color:color-mix(in srgb,var(--dshp-accent) 55%,var(--dshp-line))}
+.dshp-prompt-switch>input{flex:none;margin-top:3px;accent-color:var(--dshp-accent)}
+.dshp-prompt-switch>span{display:grid;gap:2px;min-width:0}
+.dshp-prompt-switch strong{font-size:13px;line-height:1.4}
+.dshp-prompt-switch small{font-size:11.5px;line-height:1.5;color:var(--dshp-mute)}
+.dshp-prompt-actions-inline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-width:0}
+.dshp-prompt-verify-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start;min-width:0}
+.dshp-prompt-verify-grid>.dshp-prompt-preview{grid-column:1/-1}
+
+.dshp-prompt-pending{padding:10px 12px;border:1px solid color-mix(in srgb,var(--dshp-warn) 45%,var(--dshp-line));border-radius:10px;background:color-mix(in srgb,var(--dshp-warn) 8%,var(--dshp-paper));min-width:0}
+.dshp-prompt-pending>summary{font-weight:600}
+.dshp-prompt-pending ul{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.dshp-prompt-pending li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+
+.dshp-prompt-page .dshp-prompt-columns{grid-template-columns:minmax(0,1fr);gap:12px}
+.dshp-prompt-page :is(.dshp-prompt-global,.dshp-prompt-local){display:grid;gap:12px;align-content:start;min-width:0;border:1px solid var(--dshp-line);border-radius:12px;padding:16px;background:var(--dshp-paper)}
+.dshp-prompt-split{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+.dshp-prompt-list-pane{display:grid;gap:8px;align-content:start;min-width:0}
+.dshp-prompt-page .dshp-prompt-rule-list{max-height:min(52vh,560px);overflow:auto;margin-bottom:0;padding-right:4px}
+.dshp-prompt-rule-search,.dshp-prompt-rule-header{display:flex;align-items:center;gap:8px;min-width:0}
+.dshp-prompt-rule-search input{flex:1;min-width:0}
+.dshp-prompt-rule-header button{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.dshp-prompt-rule-header span{white-space:nowrap}
+.dshp-prompt-rule-item{padding:9px 10px;border:1px solid var(--dshp-line);border-radius:9px;min-width:0;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);transition:border-color .12s ease,background .12s ease}
+.dshp-prompt-rule-item:hover{border-color:color-mix(in srgb,var(--dshp-accent) 55%,var(--dshp-line))}
+.dshp-prompt-rule-item[data-selected="true"]{border-color:var(--dshp-accent);background:var(--dshp-accent-soft)}
+.dshp-prompt-rule-item p{margin:6px 0 0;overflow-wrap:anywhere}
+.dshp-prompt-editor-pane{display:grid;gap:12px;min-width:0;border-left:1px solid var(--dshp-line);padding-left:14px}
+.dshp-prompt-editor{display:grid;gap:12px;min-width:0}
+.dshp-prompt-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.dshp-prompt-editor-head h5{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;font-size:13.5px}
+.dshp-prompt-inline-check{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.dshp-prompt-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:10px;border-top:1px solid var(--dshp-line);min-width:0}
+.dshp-prompt-empty,.dshp-prompt-empty-note{margin:0;padding:14px;border:1px dashed var(--dshp-line);border-radius:10px;color:var(--dshp-mute);font-size:12px;line-height:1.6;min-width:0}
+
+.dshp-model-family-panel>.dshp-prompt-family-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;min-width:0}
+.dshp-prompt-family-card{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--dshp-line);border-radius:10px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0}
+.dshp-prompt-family-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+
+.dshp-prompt-session-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.dshp-prompt-session-row input.dshp-field{flex:1 1 260px;min-width:0}
+.dshp-prompt-session-row select.dshp-field{flex:1 1 220px;min-width:0}
+
+.dshp-prompt-preview{display:block;padding:0;overflow:hidden;border:1px solid var(--dshp-line);border-radius:12px;background:var(--dshp-paper)}
+.dshp-prompt-preview>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;font-weight:600}
+.dshp-prompt-preview-body{display:grid;gap:10px;padding:0 16px 14px;min-width:0}
+.dshp-prompt-preview-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.dshp-prompt-preview-controls :is(input,select){flex:1 1 180px;min-width:0}
+.dshp-prompt-preview-result{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--dshp-line);border-radius:9px;background:color-mix(in srgb,var(--dshp-ink) 4%,transparent);min-width:0}
+.dshp-prompt-preview-result p{margin:0;overflow-wrap:anywhere}
+.dshp-prompt-decision{font-size:12px;color:var(--dshp-mute)}
+
+@media (max-width:900px){
+  .dshp-prompt-split{grid-template-columns:minmax(0,1fr)}
+  .dshp-prompt-editor-pane{border-left:0;border-top:1px solid var(--dshp-line);padding-left:0;padding-top:12px}
+  .dshp-prompt-page .dshp-prompt-rule-list{max-height:300px}
+}
+@media (max-width:720px){
+  .dshp-prompt-status{padding:12px}
+  .dshp-prompt-page :is(.dshp-prompt-global,.dshp-prompt-local){padding:12px}
+  .dshp-prompt-card{padding:12px}
+}
+
+/* __DSH_INLINE_PURGE_PROMPT_PAGE_CSS_END__ */
 `;
 
 		const PURGE_WORKSPACE_PAINT_CSS = `
@@ -32932,6 +33419,26 @@ if (statusRefresh.current === tick) statusRefresh.current = null
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
 }
+/* __DSH_INLINE_PURGE_WORKSPACE_PAINT_CSS_BEGIN__ */
+/* Stop sampling behind the fullscreen shell and its scrolling content.
+   Keep the palette, bounded dialogs, and compact Dock unchanged. */
+.dshp-dock.dshp-workspace[data-maximized="1"]:fullscreen,
+.dshp-dock.dshp-workspace[data-maximized="1"]:is([data-default-full="1"], :fullscreen)
+  :is(.dshp-clean-content, .rt-embedded > .rt-body)
+  :where(:not(.dshp-modal-bg, .dshp-modal-bg *, .rt-modal, .rt-modal *,
+    .rt-shot-zoom, .rt-shot-zoom *, [role="dialog"], [role="dialog"] *)) {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+/* The ordinary native settings pane is already opaque even without host-wide mode. */
+.dshp-workspace[data-workspace="clean"] .dshp-clean-content
+  :is(.dshp-field, .dshp-area):where(:not(.dshp-modal-bg *, [role="dialog"] *)) {
+  background:var(--dsw-alias-bg-layer-2);
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+
+/* __DSH_INLINE_PURGE_WORKSPACE_PAINT_CSS_END__ */
 `;
 		const PURGE_WORKSPACE_THEME_CSS = `
 .dshp-theme-control{display:inline-flex;flex:none;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
@@ -33018,6 +33525,93 @@ if (statusRefresh.current === tick) statusRefresh.current = null
 }
 .dshp-workspace[data-theme="white"] :is(.dshp-prompt-examples code,.dshp-prompt-target-options button,
   .dshp-prompt-target-tags button){background:#dceaf9;border-color:#8baed4;color:#173f6d}
+/* __DSH_INLINE_PURGE_WORKSPACE_THEME_CSS_BEGIN__ */
+.dshp-theme-control{display:inline-flex;flex:none;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.dshp-theme-control select{border:1px solid var(--dshp-line);border-radius:8px;
+  padding:5px 8px;color:var(--dshp-ink);background:var(--dsw-alias-bg-layer-2);
+  font:inherit;color-scheme:inherit;-webkit-app-region:no-drag}
+.dshp-theme-control select:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:2px}
+
+.dshp-dock:is(.dshp-workspace,.dshp-floating-dock)[data-theme="white"]{
+  color-scheme:light;
+  --dsw-alias-bg-base:#f3f6fa;--dsw-alias-bg-layer-1:#fff;
+  --dsw-alias-bg-layer-2:#edf2f8;--dsw-alias-bg-l2:#edf2f8;
+  --dsw-alias-label-primary:#172b43;--dsw-alias-label-secondary:#405673;
+  --dsw-alias-brand-primary:#225d9a;--dsw-alias-border-l1:#c9d6e5;--dsw-alias-border-l2:#9db2cc;
+  --dsw-alias-state-error-primary:#a53742;
+  --rt-env-bg:#f3f6fa;--rt-env-card:#fff;--rt-env-input:#edf2f8;--rt-env-border:#c9d6e5;
+  --dshp-full-scheme:light;--dshp-full-bg:#f3f6fa;--dshp-full-paper:#fff;
+  --dshp-full-input:#edf2f8;--dshp-full-ink:#172b43;--dshp-full-mute:#405673;
+  --dshp-full-accent:#225d9a;--dshp-full-line:#c9d6e5;--dshp-full-strong-line:#9db2cc;
+  --dshp-full-chrome:#fff;--dshp-full-rail:#eaf0f8;--dshp-full-hover:#e1ebf7;
+  --dshp-full-selected:#dceaf9;--dshp-full-selection-line:#8baed4;
+  --dshp-full-ok:#27664d;--dshp-full-warn:#815216;--dshp-full-bad:#a53742;--dshp-full-hi:#fff;
+}
+.dshp-dock:is(.dshp-workspace,.dshp-floating-dock)[data-theme="dusk"]{
+  color-scheme:dark;
+  --dsw-alias-bg-base:#0c1422;--dsw-alias-bg-layer-1:#15243a;
+  --dsw-alias-bg-layer-2:#1c2d44;--dsw-alias-bg-l2:#1c2d44;
+  --dsw-alias-label-primary:#e5eefb;--dsw-alias-label-secondary:#a2b5cf;
+  --dsw-alias-brand-primary:#4a77af;--dsw-alias-border-l1:#304663;--dsw-alias-border-l2:#506b90;
+  --dsw-alias-state-error-primary:#ff8e92;
+}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main{
+  --rt-paper:var(--rt-env-card);--rt-well:var(--rt-env-input)
+}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main,
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main>.rt-pane{background:var(--rt-env-bg)!important}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main .rt-card{
+  background:var(--rt-env-card)!important;border-color:var(--rt-env-border)!important
+}
+.dshp-dock[data-theme="white"] .rt-dock.rt-embedded .rt-env-main
+  :is(.rt-input,.rt-eng-select,.rt-textarea){background:var(--rt-env-input)!important}
+.dshp-dock.dshp-workspace[data-theme="white"][data-maximized="1"]:is([data-default-full="1"],:fullscreen){
+  background:#f3f6fa!important;color-scheme:light
+}
+.dshp-dock.dshp-workspace[data-theme="white"]:fullscreen::backdrop{background:#f3f6fa}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav{
+  background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);
+  border-bottom-color:var(--dsw-alias-border-l1)
+}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button{
+  border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary)
+}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button:hover{background:#edf2f8}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button[aria-selected="true"]{
+  background:#dceaf9;border-color:#8baed4;color:#173f6d
+}
+.dshp-workspace[data-theme="white"] .dshp-workspace-nav button:focus-visible{outline-color:#225d9a}
+.dshp-workspace[data-theme="white"] .dshp-workspace-fullscreen-error{color:#864616}
+.dshp-workspace[data-theme="white"][data-workspace="clean"] .dshp-root.dshp-clean-workspace{
+  background:#f3f6fa!important;color:#172b43;
+  --dsw-alias-bg-layer-1:#fff;--dsw-alias-bg-layer-2:#edf2f8;
+  --dsw-alias-label-primary:#172b43;--dsw-alias-label-secondary:#405673;
+  --dsw-alias-brand-primary:#225d9a;--dsw-alias-border-l1:#c9d6e5;
+  --dshp-paper:#fff;--dshp-ink:#172b43;--dshp-mute:#405673;--dshp-line:#c9d6e5;
+  --dshp-fill:#dceaf9;--dshp-accent:#225d9a;--dshp-accent-soft:#dceaf9;
+  --dshp-ok:#27664d;--dshp-warn:#815216;--dshp-bad:#a53742;
+}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav{background:#eaf0f8;border-color:var(--dshp-line)}
+.dshp-workspace[data-theme="white"] :is(.dshp-clean-nav-heading,.dshp-clean-nav-item,.dshp-clean-nav-item small,
+  .dshp-clean-page-heading p,.dshp-prompt-help,.dshp-prompt-field-note,.dshp-prompt-manual summary){
+  color:var(--dshp-mute)
+}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav-item:hover{background:#e1ebf7;color:var(--dshp-ink)}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav-item[aria-current="page"]{
+  background:#dceaf9;border-color:#8baed4;color:#173f6d
+}
+.dshp-workspace[data-theme="white"] .dshp-clean-nav-item:focus-visible{outline-color:var(--dshp-accent)}
+.dshp-workspace[data-theme="white"] :is(.dshp-clean-page-heading,.dshp-prompt-help,.dshp-prompt-environment,
+  .dshp-prompt-list-card){border-color:var(--dshp-line)}
+.dshp-workspace[data-theme="white"] :is(.dshp-clean-page-heading h2,.dshp-prompt-help strong,
+  .dshp-workspace-recovery){color:var(--dsw-alias-label-primary)}
+.dshp-workspace[data-theme="white"] :is(.dshp-prompt-help,.dshp-prompt-environment){
+  background:var(--dshp-paper)
+}
+.dshp-workspace[data-theme="white"] :is(.dshp-prompt-examples code,.dshp-prompt-target-options button,
+  .dshp-prompt-target-tags button){background:#dceaf9;border-color:#8baed4;color:#173f6d}
+
+/* __DSH_INLINE_PURGE_WORKSPACE_THEME_CSS_END__ */
 `;
 		// Both the native main slot and the old Dock use the same runtime stylesheet.
 		// The main slot must not rely on the overlay slot being mounted first.
@@ -34779,6 +35373,119 @@ const sessions = rewindSessions || (rewindHost && rewindHost.sessions);
 				}
 			} catch { /* host 可能没暴露 react-dom */ }
 			return null;
+		}
+
+		function rollbackDraftPayload(data) {
+			const text = isPluginDraft(data?.text) ? "" : String(data?.text || "");
+			const raw = Array.isArray(data?.attachments) ? data.attachments : [];
+			const attachments = raw.map((item) => {
+				const ref = item && item.attachment ? item.attachment : item;
+				if (!ref || typeof ref.attachmentId !== "string") return null;
+				const kind = (item && item.type === "image") || ref.mediaType ? "image" : "file";
+				return {
+					kind,
+					attachmentId: ref.attachmentId,
+					name: typeof ref.name === "string" && ref.name ? ref.name : (kind === "image" ? "image" : "file"),
+					mediaType: kind === "image" ? (ref.mediaType || "image/png") : "application/octet-stream",
+				};
+			}).filter(Boolean);
+			return { text, attachments };
+		}
+
+		async function fetchRollbackDraftFiles(sessionId, attachments) {
+			const files = [];
+			const failed = [];
+			for (const item of attachments) {
+				try {
+					const q = "sessionId=" + encodeURIComponent(sessionId)
+						+ "&attachmentId=" + encodeURIComponent(item.attachmentId)
+						+ "&kind=" + encodeURIComponent(item.kind);
+					const res = await fetch("/dsh-purge/attachment?" + q, { credentials: "same-origin", cache: "no-store" });
+					if (!res.ok) throw new Error("HTTP " + res.status);
+					const blob = await res.blob();
+					const type = item.kind === "image" ? item.mediaType : (blob.type || "application/octet-stream");
+					files.push(new File([blob], item.name, { type }));
+				} catch (e) {
+					failed.push(item.name || item.attachmentId);
+				}
+			}
+			return { files, failed };
+		}
+
+		function createDraftAttachments(sessionId, files) {
+			try {
+				const conversation = conversationFace();
+				if (!conversation || typeof conversation.createDrafts !== "function") return [];
+				const drafts = conversation.createDrafts(sessionId, files, true);
+				return Array.from(drafts || []).map((item) => item && item.id).filter(Boolean);
+			} catch { return []; }
+		}
+
+		function addDraftAttachmentIds(sessionId, inputActions, ids) {
+			if (!ids || !ids.length) return false;
+			try {
+				const input = conversationInput(sessionId);
+				if (input && typeof input.addAttachments === "function" && input.addAttachments(ids)) return true;
+			} catch { /* try actions */ }
+			try {
+				if (inputActions && typeof inputActions.addAttachments === "function" && inputActions.addAttachments(ids)) return true;
+			} catch { /* ignore */ }
+			return false;
+		}
+
+		// 手動回退：不自動發送；把文字 + 圖片/附件還原到目前會話的輸入框，由使用者自己按發送。
+		async function restoreRollbackDraft(sessionId, data, inputActions) {
+			const payload = rollbackDraftPayload(data);
+			if (!sessionId || (!payload.text && !payload.attachments.length)) {
+				return { ok: false, text: payload.text, attachments: 0, failed: [] };
+			}
+			const fetched = await fetchRollbackDraftFiles(sessionId, payload.attachments);
+			const draftIds = fetched.files.length ? createDraftAttachments(sessionId, fetched.files) : [];
+			let attached = false;
+			let textFilled = false;
+			let settled = false;
+			const timers = [];
+			return await new Promise((resolve) => {
+				const finish = () => {
+					if (settled) return;
+					settled = true;
+					for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
+					resolve({
+						ok: (textFilled || !payload.text) && (!draftIds.length || attached),
+						text: payload.text,
+						attachments: draftIds.length,
+						failed: fetched.failed,
+					});
+				};
+				const tryFill = () => {
+					if (settled) return;
+					if (!textFilled && payload.text) {
+						try {
+							fillComposer(inputActions, payload.text);
+							hostSetDraft(sessionId, payload.text);
+							textFilled = true;
+						} catch { /* retry */ }
+					}
+					if (!attached && draftIds.length) {
+						if (addDraftAttachmentIds(sessionId, inputActions, draftIds)) attached = true;
+					}
+					if ((!payload.text || textFilled) && (!draftIds.length || attached)) finish();
+				};
+				for (const ms of [0, 50, 180, 400, 800, 1500, 2500]) timers.push(window.setTimeout(tryFill, ms));
+				tryFill();
+				timers.push(window.setTimeout(finish, 3000));
+			});
+		}
+
+		function restoreNotice(data, restored) {
+			const total = Array.isArray(data?.attachments) ? data.attachments.length : 0;
+			const failed = (restored?.failed || []).length;
+			const kept = restored?.attachments || 0;
+			let text = restored?.ok ? "已回退，原输入放回输入框，请自己按发送" : "已回退，但草稿还原不完整";
+			if (total) text += "（附件 " + kept + "/" + total + "）";
+			if (failed) text += "；失败：" + String(failed) + " 个";
+			text += "；下一次发送用 low";
+			return text;
 		}
 
 		function installRewindUi(ctx) {

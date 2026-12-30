@@ -3,6 +3,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -26,7 +27,7 @@ function seed(store, id) {
 
 test('monetize: facts, valuation, channels and quote are derived from real records', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'purge-monetize-'))
-  const store = new RedteamStore(home)
+  const store = new RedteamStore(home, { secretKey: randomBytes(32).toString('hex') })
   t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }) })
   const { id } = store.openEngagement('monetize-fixture', ['192.0.2.0/24'], { bindCurrent: false })
   seed(store, id)

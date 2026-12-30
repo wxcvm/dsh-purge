@@ -136,7 +136,9 @@ test("launcher replacement failure rolls back earlier entry and keeps junction",
   fs.symlinkSync(f.runtime, f.link, "junction");
   const rename = fs.renameSync;
   t.mock.method(fs, "renameSync", (from, to) => {
-    if (to === shim) throw Object.assign(new Error("simulated launcher lock"), { code: "EACCES" });
+    // EIO 非锁错误：上游 3.0.0 的 atomicWrite 对 Windows 的 EACCES/EBUSY 会重试并直写
+    // 回退（判为可重试锁），所以这里用不可重试的 EIO 来模拟写 shim 失败。
+    if (to === shim) throw Object.assign(new Error("simulated launcher write failure"), { code: "EIO" });
     return rename(from, to);
   });
   const result = migrateWindowsRuntime(f.exe);
