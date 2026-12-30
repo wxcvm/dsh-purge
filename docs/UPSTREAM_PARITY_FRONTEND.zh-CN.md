@@ -127,3 +127,13 @@
 - `lib/identity.js` 未采用上游 3.0.0 的 `rewritePromptAssembly` 拆分（system-head / inject-tail 桶排序），保留本地单一 `dsh-purge` 注入段契约（14 个 prompt-* 测试锁定）。
 - `lib/index.js` 未采用上游 `peEnhance.handle`；`lib/continue-retry.js` 保持 `autoContinue=false` 默认；`presets/redteam/agent.cordis.yml` 保留本地增强段并合入 worker 预设配置。
 - 源码中 `dsh-purge-safe:*` 段名/前缀与本地 `dsh-purge:*` 约定并存的点（如 probe/reminder 段名）按上游原文保留，接线处用本地前缀。
+
+---
+
+# 第三轮：实机反馈后的可见对齐（2026-12-30 晚）
+
+- **样式基线**：6 个与上游有差异的 CSS 文件改为 upstream/main 原文（ui-theme.css 的 #f1f4f8 画布 / 16px 圆角 / 玻璃 .66 透明度 / 13px 正文 / 22px 标题 / 深色 #111820；product-shell.css；overview-workbench.css；workbench-layout.css；workspace-skin.css；responsive-dock.css）。本地独有规则（含 --ui-control-outline 描边、.rt-full 三行网格、无障碍修正等）迁入新文件 `lib/redteam/local-overrides.css`，在 STYLE_LAYERS 的 overlay 层（polish.css 之前）恢复。
+- **顶部入口芯片对齐上游**：client.js 的 HeroNewSessionMount/TabRowPurgeMount 改用上游 3.0.0 的 `NativeChipMount`（hero/tab 共用，portal 注入；tab 芯片并入最后一个官方页签之后，MutationObserver + 2s 轮询校正）；芯片 CSS 换成上游中性胶囊（32px 高 / currentColor 22% 边框），移除本地绿色 !important 覆盖与 live-dot。
+- **信息架构**：`navigation-model.js` 新增清洗台页 `runtime`（运行控制，归入「提示词」组）；概览只保留「本轮链路」，回退 / 出站转换 / 词表 / 会话自适应 / 尾部强化+探针 5 张卡迁到「运行控制」页。
+- **状态轮询防护**：`/dsh-purge/status` 后端对 `gatherState()` 做 1.5s TTL 共享缓存 + 单飞合并（`statusGatherCached`）；前端 loadAll 单飞（`statusPollInFlight`）并在刷新失败时保留上一份状态（不再把界面打回「还没定位到本机 Harness」）。
+- 验证：npm run verify rc=0；npm test 3295 / 3264 pass / 0 fail / 31 skipped；build-client --check 通过。

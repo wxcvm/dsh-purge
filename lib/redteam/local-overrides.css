@@ -1,0 +1,665 @@
+/* local-overrides.css — 本仓（wxcvm/dsh-purge）相对上游 dsh-purge-safe 3.0.0 的样式增量。
+ *
+ * 加载顺序（scripts/build-client.mjs 的 STYLE_LAYERS）：
+ *   tokens → base/views → components → overlay(local-overrides.css → polish.css)
+ * 上游 CSS 文件按 upstream/main 原文落地；本仓独有的无障碍修正、布局修复与增强规则
+ * 全部集中在本文件，不再回写上游基线文件。
+ */
+
+/* ── 1. 字段描边 token（上游 3.0.0 删去 --ui-control-outline；本仓字段可辨识度与
+ *       forced-colors 修复仍依赖它，按原亮/暗作用域补回） ─────────────────── */
+:where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full) {
+  --ui-control-outline:#8293a9;
+}
+@media (prefers-color-scheme:dark) {
+  :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=white]):not([data-theme=light])) {
+    --ui-control-outline:#75869b;
+  }
+}
+:where([dark],[data-theme=dusk],[data-theme=dark],html[data-ds-dark-theme],body[data-ds-dark-theme]) :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=white]):not([data-theme=light])),
+:where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):is([dark],[data-theme=dusk],[data-theme=dark]) {
+  --ui-control-outline:#75869b;
+}
+:where([data-theme=white],[data-theme=light]) :where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):where(:not([data-theme=dusk]):not([data-theme=dark]):not([dark])),
+:where(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full):is([data-theme=white],[data-theme=light]) {
+  --ui-control-outline:#8293a9;
+}
+
+/* Essential field boundaries are distinct from decorative separators. */
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) :is(.dshp-field,.rt-input,.rt-eng-select,select):where(:not(:disabled):not(:focus):not([aria-invalid="true"]):not([type="checkbox"]):not([type="radio"])) {
+  border-color:var(--ui-control-outline);
+}
+
+/* Preserve native controls and keyboard focus in high-contrast mode. */
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.dshp-auth-mask,.dshp-modal-bg,.dshp-restart-mask,.rt-dock,.rt-full) :where(button,input,select,textarea,summary,[tabindex]):focus-visible {
+    outline:2px solid Highlight !important;
+    outline-offset:2px;
+  }
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) select {
+    appearance:auto !important;
+    background-image:none !important;
+  }
+}
+
+/* ── 2. 提示词增强按钮（宿主输入框右侧 conversation.input.right 槽位；上游 3.0.0 的
+ *      product-shell.css 删去了这段，本仓提示词增强 v2 入口仍在用） ────────── */
+/* -------------------------------------------------------------------------
+ * 提示词增强按钮（渲染在宿主输入框右侧 conversation.input.right 槽位里，
+ * 用的是外壳样式而不是演练台 CSS，所以规则必须留在这一层）。
+ * 槽位宽度有限：只放一枚 28×28 图标按钮，不要整排工具栏。
+ * ---------------------------------------------------------------------- */
+@keyframes dshp-pe-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+[data-dsh-purge-prompt-enhance]:hover:not(:disabled){
+  background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))!important}
+[data-dsh-purge-prompt-enhance]:focus-visible{
+  outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){
+  [data-dsh-purge-prompt-enhance] svg{animation:none!important}}
+
+/* ── 3. 通用排版/卡片修复（本地 workbench-layout.css 相对上游多出的 104 行：
+ *      卡片标题层级、弹窗 focus-visible、资源中心子导航换行、访问会话 Fulcrum 卡、
+ *      凭据卡与页签栏不压扁、概览回顾区滚动接管等） ──────────────────────── */
+/* Shared presentation only: do not change page ownership or actions. */
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) {
+  min-inline-size:0;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h2,h3,h4) {
+  margin-block:0 var(--ui-space-3);
+  line-height:var(--ui-leading-title);
+  color:var(--ui-text);
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > h2 {
+  font-size:var(--ui-text-title);
+}
+:is(.dshp-root .dshp-panel,.rt-dock .rt-card,.rt-full .rt-card) > :is(h3,h4) {
+  font-size:var(--ui-text-section);
+  font-weight:600;
+}
+
+/* Text may reflow at high zoom without imposing a second scroll container. */
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-note,.rt-empty,.dshp-runtime-empty) {
+  overflow-wrap:anywhere;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) {
+  flex-wrap:wrap;
+  min-inline-size:0;
+}
+:is(.dshp-root,.rt-dock,.rt-full) :is(.rt-toolbar,.dshp-clean-filters) > :is(button,input,select) {
+  max-inline-size:100%;
+}
+:is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+  outline:2px solid var(--ui-link);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  :is(.dshp-dock,.dshp-root,.rt-dock,.rt-full) [role="dialog"] :focus-visible {
+    outline-color:Highlight;
+  }
+}
+
+/* ── 资源中心拆成五页后的子导航 ─────────────────────────────────────────────
+   五个入口一行放不下时，按钮会互相压住（现场：知识库 / 技能库 / 情报 重叠）。
+   允许换行 + 按钮自己截断，不靠父级 overflow 硬撑。 */
+:is(.rt-dock,.rt-full) > .rt-subnav,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav{
+  flex-wrap:wrap;
+  row-gap:6px;
+  min-width:0;
+}
+:is(.rt-dock,.rt-full) > .rt-subnav .rt-tab,
+:is(.rt-dock,.rt-full) .rt-page-content .rt-subnav .rt-tab{
+  white-space:nowrap;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* ── 访问会话卡：5 个字段，5 列；窄屏改成两行 ─────────────────────────────── */
+.rt-access-card{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto minmax(0,.8fr) minmax(0,1.2fr);
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-bottom:1px solid var(--rt-border,var(--dsw-alias-border-l1));
+  font-size:12px;
+}
+.rt-access-card:hover{background:var(--rt-bg-subtle,var(--dsw-alias-bg-layer-2))}
+@media (max-width:720px){
+  .rt-access-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}
+}
+
+/* 凭据列表：卡片之间留白，不靠 .rt-cred 的 margin-bottom 撑 */
+.rt-credential-list{display:flex;flex-direction:column;gap:8px;padding:14px 18px}
+
+/* ── 页签栏：五个入口不要把按钮压扁 ───────────────────────────────────────
+   .rt-tabs 是 nowrap + overflow-x:auto，按钮默认会被压缩，文字互相压住。 */
+.rt-tabs .rt-tab-group{flex:none;min-width:0}
+.rt-tabs .rt-tab{flex:none;white-space:nowrap}
+
+/* ── 凭据卡 ────────────────────────────────────────────────────────────────
+   一行「主机 + 账号/类型标签 + 复制」，值单独一行；窄屏时标签换行，不撑破卡片。 */
+.rt-credential-header{flex-wrap:wrap;row-gap:4px;min-width:0}
+.rt-credential-host{min-width:0;overflow-wrap:anywhere}
+.rt-credential-copy{flex:none}
+.rt-credential-secret{min-width:0}
+.rt-credential-secret .rt-secret{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+.rt-credential-secret .rt-secret > span{min-width:0;overflow-wrap:anywhere}
+.rt-access-card{min-width:0;overflow-wrap:anywhere}
+/* summary 允许换行：折叠箭头是绝对定位，overflow:hidden 会把它裁掉。 */
+
+/* ── 概览：仪表盘下方的回顾区 ──────────────────────────────────────────────
+   OverviewWorkReview 自带 .rt-pane（内部滚动）。放进 .rt-ov-scroll 后
+   会出现两条滚动条，这里让它跟随外层一起滚。 */
+.rt-ov-workreview{display:block;min-width:0}
+.rt-ov-workreview>.rt-pane,
+.rt-ov-workreview>.rt-main{overflow:visible!important;padding:0 0 8px}
+.rt-ov-workreview .rt-ops-hero{margin-top:12px}
+
+/* ── 4. 总览（OverviewWorkbench）：本地修复版（a44141c7）相对上游把作用域从
+ *      .rt-studio 放宽到全部 .rt-dock/.rt-full，并补了 .rt-ov/.rt-ov-scroll 伸缩。
+ *      上游 3.0.0 基线的 rt-studio 作用域在非 studio 外壳上会丢样式，这里保留本地全量规则。 ── */
+/* Overview composition. All values are real snapshot/score data; this module
+ * changes the visual hierarchy without replacing the existing controls. */
+:is(.rt-dock,.rt-full) .rt-ov { flex:1 1 auto; min-height:0; }
+:is(.rt-dock,.rt-full) .rt-ov-scroll {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  padding-bottom:24px;
+}
+:is(.rt-dock,.rt-full) .rt-ov-head {
+  min-height:34px;
+  margin-bottom:12px;
+  align-items:center;
+}
+:is(.rt-dock,.rt-full) .rt-ov-title-row {gap:8px;}
+:is(.rt-dock,.rt-full) .rt-ov-title {
+  max-width:55ch;
+  font-size:var(--ui-text-body);
+  font-weight:500;
+  color:var(--ui-muted);
+}
+:is(.rt-dock,.rt-full) .rt-ov-facts {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-radius-panel);
+  background:var(--ui-surface);
+  box-shadow:var(--ui-panel-shadow);
+}
+:is(.rt-dock,.rt-full) .rt-ov-fact {
+  position:relative;
+  display:grid;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:4px 12px;
+  padding:14px 20px;
+  border:0;
+  border-right:1px solid var(--ui-line);
+  background:transparent;
+  color:var(--ui-text);
+  text-align:left;
+  cursor:pointer;
+  font:inherit;
+}
+:is(.rt-dock,.rt-full) .rt-ov-fact:last-child {border-right:0;}
+:is(.rt-dock,.rt-full) .rt-ov-fact:hover {background:var(--ui-hover);}
+:is(.rt-dock,.rt-full) .rt-ov-fact-label {
+  color:var(--ui-muted);
+  font-size:var(--ui-text-label);
+}
+:is(.rt-dock,.rt-full) .rt-ov-fact-value {
+  grid-column:1;
+  font-size:var(--ui-text-metric);
+  font-weight:600;
+  line-height:1.25;
+  font-variant-numeric:tabular-nums;
+}
+:is(.rt-dock,.rt-full) .rt-ov-fact-go {
+  grid-column:2;
+  grid-row:1/3;
+  align-self:center;
+  color:var(--ui-muted);
+  font-size:16px;
+}
+:is(.rt-dock,.rt-full) .rt-ov-hero {
+  display:grid;
+  grid-template-columns:minmax(240px,.72fr) minmax(0,1.65fr);
+  gap:16px;
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature {
+  position:relative;
+  display:grid;
+  min-height:184px;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto 1fr auto;
+  gap:12px;
+  padding:20px 24px;
+  border:1px solid var(--ui-feature-line);
+  border-radius:var(--ui-radius-panel);
+  background:var(--ui-feature-surface);
+  color:var(--ui-feature-text);
+  box-shadow:var(--ui-panel-shadow);
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature::before {
+  content:"";
+  position:absolute;
+  top:20px;
+  bottom:20px;
+  left:0;
+  width:3px;
+  border-radius:0 2px 2px 0;
+  background:var(--ui-feature-accent);
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-label {
+  grid-column:1/-1;
+  font-size:var(--ui-text-label);
+  color:var(--ui-feature-muted);
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-num {
+  grid-column:1/-1;
+  align-self:center;
+  color:var(--ui-feature-text);
+  font-size:var(--ui-text-display);
+  font-weight:600;
+  line-height:1.1;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-num small {
+  margin-left:8px;
+  color:var(--ui-feature-muted);
+  font-size:var(--ui-text-section);
+  font-weight:400;
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature .rt-ov-score-sub {
+  grid-column:1/-1;
+  grid-row:3;
+  padding-bottom:44px;
+  color:var(--ui-feature-muted);
+  font-size:var(--ui-text-helper);
+  line-height:var(--ui-leading-body);
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature>.rt-btn-inverse {
+  position:absolute;
+  right:20px;
+  bottom:16px;
+  margin:0;
+  background:transparent;
+  border-color:var(--ui-feature-line);
+  color:var(--ui-feature-text);
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-feature>.rt-btn-inverse:hover:not(:disabled) {
+  background:var(--ui-feature-hover);
+  border-color:var(--ui-feature-muted);
+  color:var(--ui-feature-text);
+}
+:is(.rt-dock,.rt-full) .rt-ov-rail {
+  display:flex;
+  justify-content:flex-start;
+  padding:20px;
+  border:1px solid var(--ui-line);
+  background:var(--ui-surface);
+  box-shadow:var(--ui-panel-shadow);
+}
+:is(.rt-dock,.rt-full) .rt-ov-rail-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:20px;
+  font-size:var(--ui-text-section);
+  font-weight:600;
+  color:var(--ui-text);
+}
+:is(.rt-dock,.rt-full) .rt-ov-rail-caption {
+  color:var(--ui-muted);
+  font-size:var(--ui-text-helper);
+  font-weight:400;
+}
+:is(.rt-dock,.rt-full) .rt-ov-stages {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:8px;
+  align-items:stretch;
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage {
+  position:relative;
+  min-width:0;
+  padding:0 8px 10px;
+  background:transparent;
+  border-radius:var(--ui-radius-control);
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage.on {background:var(--ui-selected);}
+:is(.rt-dock,.rt-full) .rt-ov-node {
+  display:grid;
+  width:28px;
+  height:28px;
+  margin-bottom:12px;
+  place-items:center;
+  border:1px solid var(--ui-line-strong);
+  border-radius:50%;
+  background:var(--ui-subtle);
+  color:var(--ui-muted);
+  font-size:var(--ui-text-label);
+  font-weight:600;
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage.has .rt-ov-node {
+  border-color:var(--ui-primary);
+  background:var(--ui-primary);
+  color:var(--ui-on-primary);
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage:not(:last-child)::after {
+  top:14px;
+  left:44px;
+  right:-8px;
+  height:1px;
+  background:var(--ui-line);
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage-name {
+  min-height:2.6em;
+  font-size:var(--ui-text-label);
+  font-weight:500;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage-pts {
+  margin:6px 0 2px;
+  font-size:var(--ui-text-section);
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage-cum {
+  color:var(--ui-muted);
+  font-size:var(--ui-text-helper);
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage-share {
+  height:3px;
+  margin-top:12px;
+  overflow:hidden;
+  border-radius:2px;
+  background:var(--ui-line);
+}
+:is(.rt-dock,.rt-full) .rt-ov-stage-share i {
+  display:block;
+  height:100%;
+  background:var(--ui-link);
+}
+:is(.rt-dock,.rt-full) .rt-ov-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr);
+  grid-template-rows:auto auto;
+  gap:16px;
+  margin:0;
+  align-items:start;
+}
+:is(.rt-dock,.rt-full) .rt-ov-card {
+  min-width:0;
+  padding:18px 20px;
+  border:1px solid var(--ui-line);
+  border-radius:var(--ui-radius-panel);
+  background:var(--ui-surface);
+  box-shadow:var(--ui-panel-shadow);
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-detail {
+  grid-column:1;
+  grid-row:1/3;
+  min-height:100%;
+}
+:is(.rt-dock,.rt-full) .rt-ov-entry-card {grid-column:2;grid-row:1;}
+:is(.rt-dock,.rt-full) .rt-ov-team-card {grid-column:2;grid-row:2;}
+:is(.rt-dock,.rt-full) .rt-ov-card-head {margin-bottom:14px;gap:8px;}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:0 0 8px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--ui-line);
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab {
+  display:flex;
+  min-width:0;
+  flex:0 1 auto;
+  align-items:center;
+  gap:8px;
+  padding:8px 12px;
+  text-align:left;
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab :is(.rt-ov-score-tab-label,.rt-ov-score-tab-value,.rt-ov-score-tab-sub) {
+  display:inline;
+  margin:0;
+  font-size:var(--ui-text-control);
+  line-height:var(--ui-leading-control);
+  color:inherit;
+}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab .rt-ov-score-tab-value {font-weight:600;}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab .rt-ov-score-tab-sub {font-size:var(--ui-text-helper);opacity:.8;}
+:is(.rt-dock,.rt-full) .rt-ov-gaps {gap:0;}
+:is(.rt-dock,.rt-full) .rt-ov-gap {
+  display:grid;
+  min-width:0;
+  grid-template-columns:24px minmax(0,1fr) auto;
+  gap:12px;
+  padding:14px 0;
+  border:0;
+  border-bottom:1px solid var(--ui-line);
+  border-radius:0;
+  background:transparent;
+}
+:is(.rt-dock,.rt-full) .rt-ov-gap:last-child {border-bottom:0;}
+:is(.rt-dock,.rt-full) .rt-ov-gap:hover {background:var(--ui-hover);}
+:is(.rt-dock,.rt-full) .rt-ov-rank {
+  display:grid;
+  width:24px;
+  height:24px;
+  place-items:center;
+  border:1px solid var(--ui-line);
+  border-radius:4px;
+  background:var(--ui-subtle);
+  color:var(--ui-muted);
+  font-size:var(--ui-text-helper);
+  font-variant-numeric:tabular-nums;
+}
+:is(.rt-dock,.rt-full) .rt-ov-gap-name {font-size:var(--ui-text-body);font-weight:500;line-height:var(--ui-leading-body);}
+:is(.rt-dock,.rt-full) .rt-ov-gap-meta {margin-top:3px;font-size:var(--ui-text-helper);color:var(--ui-muted);}
+:is(.rt-dock,.rt-full) .rt-ov-bar {height:3px;margin-top:8px;border-radius:2px;}
+:is(.rt-dock,.rt-full) .rt-ov-pts {align-self:center;font-size:var(--ui-text-section);font-weight:600;font-variant-numeric:tabular-nums;}
+:is(.rt-dock,.rt-full) .rt-ov-metric-row {gap:12px;}
+:is(.rt-dock,.rt-full) .rt-ov-metric {padding:0 12px 0 0;border:0;border-right:1px solid var(--ui-line);border-radius:0;background:transparent;}
+:is(.rt-dock,.rt-full) .rt-ov-metric:last-child {border-right:0;}
+:is(.rt-dock,.rt-full) .rt-ov-entry-list {margin-top:14px;}
+:is(.rt-dock,.rt-full) .rt-ov-actions {margin-top:14px;gap:8px;}
+:is(.rt-dock,.rt-full) .rt-ov-empty {padding:12px 0;color:var(--ui-muted);font-size:var(--ui-text-helper);}
+
+@container rt (max-width:1000px) {
+  :is(.rt-dock,.rt-full) .rt-ov-hero {grid-template-columns:minmax(210px,.7fr) minmax(0,1.6fr);}
+  :is(.rt-dock,.rt-full) .rt-ov-score-feature {padding:18px;}
+  :is(.rt-dock,.rt-full) .rt-ov-rail {padding:18px 14px;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage {padding-right:4px;padding-left:4px;}
+  :is(.rt-dock,.rt-full) .rt-ov-rail-caption {max-width:15ch;text-align:right;}
+}
+@container rt (max-width:760px) {
+  :is(.rt-dock,.rt-full) .rt-ov-hero,
+  :is(.rt-dock,.rt-full) .rt-ov-grid {grid-template-columns:minmax(0,1fr);}
+  :is(.rt-dock,.rt-full) :is(.rt-ov-score-detail,.rt-ov-entry-card,.rt-ov-team-card) {grid-column:1;grid-row:auto;}
+  :is(.rt-dock,.rt-full) .rt-ov-score-feature {min-height:176px;}
+  :is(.rt-dock,.rt-full) .rt-ov-facts {grid-template-columns:repeat(2,minmax(0,1fr));}
+  :is(.rt-dock,.rt-full) .rt-ov-fact:nth-child(2) {border-right:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-fact:nth-child(-n+2) {border-bottom:1px solid var(--ui-line);}
+}
+@container rt (max-width:460px) {
+  :is(.rt-dock,.rt-full) .rt-ov-stages {grid-template-columns:minmax(0,1fr);gap:8px;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage {display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;padding:10px;}
+  :is(.rt-dock,.rt-full) .rt-ov-node {grid-row:1/3;margin:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-name {min-height:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-pts {grid-column:3;grid-row:1;margin:0;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-cum {grid-column:2;grid-row:2;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage-share {grid-column:2/4;margin-top:4px;}
+  :is(.rt-dock,.rt-full) .rt-ov-stage:not(:last-child)::after {display:none;}
+  :is(.rt-dock,.rt-full) .rt-ov-rail-head {align-items:flex-start;}
+  :is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab {flex:1 1 100%;flex-wrap:wrap;}
+}
+
+/* Project context and refresh share the workspace heading rather than a row. */
+:is(.rt-dock,.rt-full)>.rt-body[data-page=overview]>.rt-workspace-pagehead{padding-right:480px}
+:is(.rt-dock,.rt-full) .rt-ov-head{position:absolute;top:18px;right:24px;max-width:430px;margin:0;padding:0;z-index:1}
+:is(.rt-dock,.rt-full) .rt-ov-title-row{flex-wrap:nowrap}
+:is(.rt-dock,.rt-full) .rt-ov-title{max-width:25ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.rt-dock,.rt-full) .rt-ov-score-tabs .rt-ov-score-tab{flex-direction:row}
+@container rt (max-width:1000px){
+ :is(.rt-dock,.rt-full)>.rt-body[data-page=overview]>.rt-workspace-pagehead{padding-right:24px}
+ :is(.rt-dock,.rt-full) .rt-ov-head{position:static;max-width:none;margin-bottom:12px;padding:0 var(--rt-page-x);z-index:auto}
+}
+
+/* 「现在有什么需要我吗」——原型 panel 的第一问。
+ * 排队为空且没有覆盖度缺口时整块不渲染，所以这里不需要空态样式。 */
+:is(.rt-dock,.rt-full) .rt-ov-attn {
+  /* .rt-ov-scroll 是 column flex，默认 flex-shrink:1 会把这整块压成 2px 高。
+     它是要人立刻看见的第一屏，必须钉住自身高度。 */
+  flex:0 0 auto;
+  border:1px solid var(--ui-line);
+  border-left:3px solid var(--ui-warning);
+  border-radius:var(--ui-radius-panel);
+  background:var(--ui-surface);
+  box-shadow:var(--ui-panel-shadow);
+  overflow:hidden;
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-live {
+  border-left-color:var(--ui-danger);
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-head {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 16px;
+  border-bottom:1px solid var(--ui-line);
+  background:var(--ui-subtle);
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-title {
+  font-size:var(--ui-text-control);
+  font-weight:600;
+  color:var(--ui-text);
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-count {
+  display:inline-flex;
+  min-width:20px;
+  height:20px;
+  align-items:center;
+  justify-content:center;
+  padding:0 6px;
+  border-radius:99px;
+  background:var(--ui-warning-bg);
+  color:var(--ui-warning);
+  font-size:var(--ui-text-label);
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-live .rt-ov-attn-count {
+  background:var(--ui-danger-bg);
+  color:var(--ui-danger);
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-list {
+  display:flex;
+  flex-direction:column;
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-row {
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:10px 16px;
+  border-bottom:1px solid var(--ui-line);
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-row:last-child {border-bottom:0;}
+:is(.rt-dock,.rt-full) .rt-ov-attn-stage {
+  flex:0 0 auto;
+  min-width:64px;
+  padding:2px 8px;
+  border-radius:var(--ui-radius-control);
+  font-size:var(--ui-text-label);
+  font-weight:600;
+  text-align:center;
+  white-space:nowrap;
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-ask {background:var(--ui-warning-bg);color:var(--ui-warning);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-review {background:var(--ui-selected);color:var(--ui-selected-text);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-bad {background:var(--ui-danger-bg);color:var(--ui-danger);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-run {background:var(--ui-subtle);color:var(--ui-muted);}
+:is(.rt-dock,.rt-full) .rt-ov-attn-main {
+  min-width:0;
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-who {
+  font-size:var(--ui-text-control);
+  font-weight:500;
+  color:var(--ui-text);
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-reason {
+  font-size:var(--ui-text-label);
+  color:var(--ui-muted);
+  overflow-wrap:anywhere;
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-needs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:2px;
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-empty {
+  padding:14px 16px;
+  color:var(--ui-muted);
+  font-size:var(--ui-text-label);
+}
+:is(.rt-dock,.rt-full) .rt-ov-attn-foot {
+  display:flex;
+  gap:8px;
+  padding:10px 16px;
+  border-top:1px solid var(--ui-line);
+}
+/* Summary numbers use readable semantic tones in both product themes. */
+:is(.rt-dock,.rt-full) .rt-ov-metric-ok .rt-ov-metric-value { color:var(--ui-success); }
+:is(.rt-dock,.rt-full) .rt-ov-metric-warn .rt-ov-metric-value { color:var(--ui-warning); }
+
+/* ── 5. 演练台全窗口（.rt-full）三行网格：上游 workspace-skin.css 把 .rt-full 并入
+ *      .rt-embedded 的 216px/64px 网格、responsive-dock.css 又在 1180/960px 下改两列/五列；
+ *      它们面向 .rt-chrome>.rt-nav 版 DOM，而本地真实 DOM 是 .rt-head/.rt-tabs/.rt-body/.rt-foot，
+ *      本地 client.js 自带 224px + 990px 单列布局。这里按本地真实布局恢复。 ── */
+.rt-full{grid-template-columns:224px minmax(0,1fr);grid-template-rows:68px minmax(0,1fr) 44px}
+.rt-full>.rt-head{grid-column:1/-1;grid-row:1;min-width:0}
+.rt-full>.rt-tabs{grid-column:1;grid-row:2;min-height:0;min-width:0}
+.rt-full>.rt-body{grid-column:2;grid-row:2;min-width:0;min-height:0;max-width:none;width:auto;margin:0}
+.rt-full>.rt-foot{grid-column:1/-1;grid-row:3;min-width:0}
+@media(max-width:990px){
+  .rt-full{grid-template-columns:minmax(0,1fr);grid-template-rows:58px auto minmax(0,1fr) 44px}
+  .rt-full .rt-head{grid-column:1;grid-row:1}
+  .rt-full .rt-tabs{grid-column:1;grid-row:2;flex-direction:row;align-items:center;gap:12px;min-height:50px;padding:5px 12px!important;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid #30435d}
+  .rt-full .rt-tabs::before,.rt-full .rt-tab-group-title{display:none}
+  .rt-full .rt-tab-group{flex-direction:row;width:auto;align-items:center;gap:4px;padding:0;border-bottom:0;flex:none}
+  .rt-full .rt-tab{min-height:37px;width:auto;padding:7px 9px;white-space:nowrap}
+  .rt-full .rt-body{grid-column:1;grid-row:3}
+  .rt-full .rt-foot{grid-column:1;grid-row:4}
+}
+@media(max-width:700px){
+  .rt-full .rt-head{gap:7px;flex-wrap:wrap;align-content:center}
+  .rt-full .rt-toolbar{padding:10px 12px!important}
+  .rt-full .rt-pane{padding:12px}
+  .rt-full .rt-privacy-pane,.rt-full .rt-survey-pane{grid-template-columns:minmax(0,1fr);gap:10px}
+  .rt-full .rt-privacy-pane>.rt-card:first-of-type{grid-column:auto}
+  .rt-full .rt-card{padding:12px}
+  .rt-full .rt-tab{font-size:11.5px}
+}

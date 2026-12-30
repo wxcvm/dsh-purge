@@ -121,13 +121,13 @@ const STYLE_LAYERS = Object.freeze({
       "studio-skin.css", "overview-workbench.css", "responsive-dock.css",
     ].map((name) => "lib/redteam/" + name) },
     { layer: "components", files: ["lib/glass-skin.css", "lib/redteam/detail-surfaces.css", "lib/redteam/workbench-layout.css"] },
-    { layer: "overlay", files: ["lib/redteam/polish.css"] },
+    { layer: "overlay", files: ["lib/redteam/local-overrides.css", "lib/redteam/polish.css"] },
   ]),
   shell: Object.freeze([
     { layer: "tokens", files: ["lib/ui-theme.css"] },
     { layer: "base", files: ["lib/product-shell.css"] },
     { layer: "components", files: ["lib/glass-skin.css", "lib/redteam/workbench-layout.css"] },
-    { layer: "overlay", files: ["lib/redteam/polish.css"] },
+    { layer: "overlay", files: ["lib/redteam/local-overrides.css", "lib/redteam/polish.css"] },
   ]),
 });
 

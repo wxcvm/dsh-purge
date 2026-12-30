@@ -110,7 +110,7 @@ test('导航文案：入口改叫会话隧道，不再用「技能与知识库�
 
 test('布局不重叠：秘密行、访问会话行、页签栏都有明确约束', () => {
   const source = read(drill)
-  const css = readFileSync(new URL('../lib/redteam/workbench-layout.css', import.meta.url), 'utf8')
+  const css = ['../lib/redteam/workbench-layout.css', '../lib/redteam/local-overrides.css'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
 
   /* 1) 值 + 按钮必须是一行里的兄弟节点；放 .rt-foot（flex+上边框）会把按钮挤走。 */
   const secretStart = source.indexOf('    function SecretText(props) {')

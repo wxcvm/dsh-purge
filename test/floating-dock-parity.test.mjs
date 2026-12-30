@@ -116,16 +116,16 @@ test('a host without the native workspace slots still mounts the floating layer'
   assert.ok(overlay > 0 && guard > 0 && overlay < guard, 'shell.overlay 必须最先注册，不能被可选服务挡住')
 })
 
-test('the tab chip is anchored outside the host React tree', () => {
-  /* 宿主的页签排是 visibleTabs.map() 渲染的 React 子树：往里面插节点，
-     每次重渲染都会被删掉，表现就是"上面那一排始终没有 dsh-purge"。 */
-  const mount = slice('function TabRowPurgeMount() {', '\n\t\t/* #208：')
-  assert.match(mount, /document\.body\.appendChild\(el\)/)
-  assert.doesNotMatch(mount, /placeTabChip\(/)
-  assert.doesNotMatch(mount, /row\.appendChild/)
-  assert.match(mount, /position:fixed;z-index:2147482600/)
-  assert.match(mount, /getBoundingClientRect\(\)/)
-  assert.match(mount, /data-dsh-purge-tab-host/)
+test('顶部入口芯片采用上游 3.0.0 的 NativeChipMount（hero/tab 共用 portal 注入）', () => {
+  /* 与上游 3.0.0 对齐：hero 与 tab 共用 NativeChipMount；tab 芯片插到最后一个官方页签之后，
+     由 MutationObserver + 2s 轮询持续校正；按钮是中性胶囊样式（32px、currentColor 22% 边框）。 */
+  assert.ok(client.includes('function NativeChipMount(props) {'))
+  assert.ok(client.includes('return h(NativeChipMount, { kind: "hero" });'))
+  assert.ok(client.includes('return h(NativeChipMount, { kind: "tab" });'))
+  assert.ok(client.includes('placeInConversationRow(el)'))
+  assert.ok(client.includes('rd.createPortal(btn, host)'))
+  assert.ok(!client.includes('data-dsh-purge-tab-host'))
+  assert.ok(client.includes('.dshp-hero-chip-btn,.dshp-tab-btn{appearance:none;display:inline-flex;align-items:center;height:32px;padding:0 14px;border:1px solid color-mix(in srgb,currentColor 22%,transparent)'))
 })
 
 test('the overlay still mounts when locale, effect and inject are missing or throwing', () => {

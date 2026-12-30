@@ -11,7 +11,7 @@ test('build-client 声明唯一 STYLE_LAYERS 并包含全部皮肤源文件', ()
   const src = read('scripts/build-client.mjs')
   assert.match(src, /const STYLE_LAYERS = Object\.freeze\(/)
   for (const file of [
-    'lib/ui-theme.css', 'lib/product-shell.css', 'lib/glass-skin.css', 'lib/redteam/polish.css',
+    'lib/ui-theme.css', 'lib/product-shell.css', 'lib/glass-skin.css', 'lib/redteam/polish.css', 'lib/redteam/local-overrides.css',
     'lib/redteam/workbench-layout.css', 'lib/redteam/detail-surfaces.css', 'studio-skin.css',
   ]) assert.ok(src.includes(file), 'STYLE_LAYERS 缺少 ' + file)
   assert.match(src, /function buildLayerCss\(layers\)/, '必须由层叠函数统一拼装样式')
