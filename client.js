@@ -952,7 +952,7 @@ const productTheme = createProductTheme();
 		let CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS;
 		try { ({ CLEAN_PAGES, CLEAN_NAV_GROUPS, WORKBENCH_PAGES, WORKBENCH_NAV_GROUPS } = require("dsh-purge-navigation")); } catch { /* isolated unit-test harness */ }
 
-		const CLIENT_BUILD_ID = "6d8fb37e5c483084";
+		const CLIENT_BUILD_ID = "62e151462f54831d";
 		const name = "dsh-purge";
 		const inject = ["slots", "locale", "uiConversation"];
 		const NS = "settings.dsh-purge";
@@ -9954,6 +9954,9 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						? rewindText(t, "continue.limit", "Continue limit reached")
 						: rewindText(t, "continue.aria", "Continue after an abnormal stop")));
 			// Keep the composer uncluttered: show the recovery action only while it is usable.
+			// 宿主 0.4.1+ 自带蓝色 ▶「继续生成」(conversationContinuation)：同一种可续跑失败让位给宿主，
+			// 不再并排渲染插件自己的「继续」，避免两个继续按钮打架。
+			if (info && info.nativeContinue) return null;
 			if (!canContinue && !busy && !notice) return null;
 			return h("button", {
 				type: "button",
